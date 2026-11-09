@@ -194,69 +194,101 @@ $format = strtolower(trim($_GET['format'] ?? 'xlsx'));
 
 try {
     $currentUser = get_current_user_or_null($pdo);
+    if (!$currentUser && !empty($_GET['current_user_id'])) {
+        $cId = trim($_GET['current_user_id']);
+        $cCode = trim($_GET['current_user_code'] ?? '');
+        try {
+            $uStmt = $pdo->prepare("SELECT * FROM users WHERE id = :id OR uid = :uid OR employee_code = :code LIMIT 1");
+            $uStmt->execute([':id' => $cId, ':uid' => $cId, ':code' => $cCode]);
+            $currentUser = $uStmt->fetch();
+        } catch (\Throwable $e) {}
+    }
+
     $userRole = canonical_role($currentUser['role_id'] ?? $_GET['role'] ?? 'EMPLOYEE');
-    $userCode = $currentUser['employee_code'] ?? $_GET['employee_code'] ?? '';
-    $userUid = $currentUser['uid'] ?? $currentUser['id'] ?? $_GET['uid'] ?? '';
-    $userDept = $currentUser['department'] ?? '';
+    $userCode = $currentUser['employee_code'] ?? $_GET['current_user_code'] ?? '';
+    $userUid = $currentUser['uid'] ?? $currentUser['id'] ?? $_GET['current_user_id'] ?? '';
+    $userDept = $currentUser['department'] ?? $_GET['current_user_dept'] ?? '';
 
     if (!in_array($userRole, ['ADMIN', 'HR', 'OPS', 'COMPLIANCE', 'MANAGER', 'TL', 'EMPLOYEE'])) {
         json_out(["success" => false, "error" => "Access denied. Insufficient permissions to export data."], 403);
     }
 
     // -------------------------------------------------------------------------
-    // 1. ATTENDANCE SUMMARY / MUSTER EXPORT (EXACT RADENEXTHR 18-COLUMN FORMAT)
+    // 1. ATTENDANCE SUMMARY / MUSTER EXPORT (EXACT RADENEXTHR SPECIFICATION)
+    // Supports Monthly Date or Custom Selected Date Ranges with Total Days
     // -------------------------------------------------------------------------
     if (in_array($type, ['attendance', 'muster', 'monthly_attendance', 'monthly', 'summary'])) {
         $headers = [
-            'Emp Code', 'Employee Name', 'Department', 'Designation', 'Month',
-            'Year', 'Working Days', 'Present', 'Absent', 'Half Days',
+            'Emp Code', 'Employee Name', 'Department', 'Designation', 'Period / Month',
+            'Year', 'Total Days', 'Working Days', 'Present', 'Absent', 'Half Days',
             'Paid Leave', 'LWP', 'OT Hours', 'Holidays', 'Week Off',
             'Worked H/WO', 'Payable Days', 'Finalized'
         ];
-        $colWidths = [12, 22, 18, 25, 14, 10, 14, 10, 10, 11, 12, 10, 11, 11, 11, 13, 14, 11];
+        $colWidths = [14, 25, 20, 25, 22, 10, 12, 14, 10, 10, 11, 12, 10, 11, 11, 11, 13, 14, 11];
 
-        // Parse Target Year and Month
+        // Parse Target Year and Month or Custom Selected Date Range
+        $rawStartDate = trim($_GET['start_date'] ?? '');
+        $rawEndDate = trim($_GET['end_date'] ?? '');
         $rawMonth = trim($_GET['month'] ?? '');
         $rawYear = trim($_GET['year'] ?? '');
 
-        $targetYear = !empty($rawYear) && is_numeric($rawYear) ? intval($rawYear) : intval(date('Y'));
-        $targetMonth = intval(date('n'));
-        if (!empty($rawMonth)) {
-            if (strpos($rawMonth, '-') !== false) {
-                list($pY, $pM) = explode('-', $rawMonth, 2);
-                if (is_numeric($pY)) $targetYear = intval($pY);
-                if (is_numeric($pM)) $targetMonth = intval($pM);
-            } elseif (is_numeric($rawMonth)) {
-                $targetMonth = intval($rawMonth);
-            } else {
-                $parsedM = date_parse($rawMonth);
-                if ($parsedM && !empty($parsedM['month'])) {
-                    $targetMonth = $parsedM['month'];
-                    if (!empty($parsedM['year']) && empty($rawYear)) {
-                        $targetYear = $parsedM['year'];
+        if (!empty($rawStartDate) && !empty($rawEndDate)) {
+            $startDate = date('Y-m-d', strtotime($rawStartDate));
+            $endDate = date('Y-m-d', strtotime($rawEndDate));
+            if ($startDate > $endDate) {
+                $tmp = $startDate;
+                $startDate = $endDate;
+                $endDate = $tmp;
+            }
+            $targetYear = intval(date('Y', strtotime($startDate)));
+            $targetMonth = intval(date('n', strtotime($startDate)));
+            $monthNameStr = date('d M Y', strtotime($startDate)) . ' to ' . date('d M Y', strtotime($endDate));
+            $startTs = strtotime($startDate);
+            $endTs = strtotime($endDate);
+            $totalDays = max(1, intval(round(($endTs - $startTs) / 86400)) + 1);
+        } else {
+            $targetYear = !empty($rawYear) && is_numeric($rawYear) ? intval($rawYear) : intval(date('Y'));
+            $targetMonth = intval(date('n'));
+            if (!empty($rawMonth)) {
+                if (strpos($rawMonth, '-') !== false) {
+                    list($pY, $pM) = explode('-', $rawMonth, 2);
+                    if (is_numeric($pY)) $targetYear = intval($pY);
+                    if (is_numeric($pM)) $targetMonth = intval($pM);
+                } elseif (is_numeric($rawMonth)) {
+                    $targetMonth = intval($rawMonth);
+                } else {
+                    $parsedM = date_parse($rawMonth);
+                    if ($parsedM && !empty($parsedM['month'])) {
+                        $targetMonth = $parsedM['month'];
+                        if (!empty($parsedM['year']) && empty($rawYear)) {
+                            $targetYear = $parsedM['year'];
+                        }
                     }
                 }
             }
+            if ($targetMonth < 1 || $targetMonth > 12) $targetMonth = intval(date('n'));
+
+            $startDate = sprintf('%04d-%02d-01', $targetYear, $targetMonth);
+            $totalDays = intval(date('t', strtotime($startDate)));
+            $endDate = sprintf('%04d-%02d-%02d', $targetYear, $targetMonth, $totalDays);
+            $monthNameStr = date('F Y', strtotime($startDate));
         }
-        if ($targetMonth < 1 || $targetMonth > 12) $targetMonth = intval(date('n'));
 
-        $monthNameStr = date('F Y', strtotime(sprintf('%04d-%02d-01', $targetYear, $targetMonth)));
-        $startDate = sprintf('%04d-%02d-01', $targetYear, $targetMonth);
-        $daysInMonth = intval(date('t', strtotime($startDate)));
-        $endDate = sprintf('%04d-%02d-%02d', $targetYear, $targetMonth, $daysInMonth);
-
-        // Count Sundays
+        // Count Sundays (Week-Offs) strictly within period
         $sundaysCount = 0;
         $sundayDates = [];
-        for ($d = 1; $d <= $daysInMonth; $d++) {
-            $curDateStr = sprintf('%04d-%02d-%02d', $targetYear, $targetMonth, $d);
-            if (date('w', strtotime($curDateStr)) == 0) {
+        $curTs = strtotime($startDate);
+        $maxTs = strtotime($endDate);
+        while ($curTs <= $maxTs) {
+            $cDateStr = date('Y-m-d', $curTs);
+            if (date('w', $curTs) == 0) {
                 $sundaysCount++;
-                $sundayDates[$curDateStr] = true;
+                $sundayDates[$cDateStr] = true;
             }
+            $curTs = strtotime('+1 day', $curTs);
         }
 
-        // Count Holidays strictly within the target month (only count if in that month)
+        // Count Holidays strictly within period (only count if in that range)
         $holidayDates = [];
         try {
             $hStmt = $pdo->prepare("SELECT date, name FROM holidays WHERE date BETWEEN :s AND :e");
@@ -266,18 +298,20 @@ try {
             }
         } catch (\Throwable $e) {}
 
-        // Holidays only count if in that month; if 0 declared, it is strictly 0
         $holidaysCount = count($holidayDates);
 
-        // Working Days = Total Days in Month - Holidays
-        $workingDays = max(0, $daysInMonth - $holidaysCount);
+        // Working Days = Total Days in Period - Holidays
+        $workingDays = max(0, $totalDays - $holidaysCount);
 
-        // Fetch Employees
+        // Fetch Employees for the Census Export
         $empSql = "
-            SELECT e.id, e.employee_code, e.full_name, e.department, e.designation, e.user_id,
-                   e.team_lead_id, e.manager_id
+            SELECT e.id, e.employee_code,
+                   COALESCE(NULLIF(e.full_name, ''), CONCAT(COALESCE(e.first_name, ''), ' ', COALESCE(e.last_name, ''))) as full_name,
+                   COALESCE(NULLIF(e.department, ''), 'Operations') as department,
+                   COALESCE(NULLIF(e.designation, ''), 'Executive') as designation,
+                   e.user_id, e.team_lead_id, e.manager_id, e.team_id
             FROM employees e
-            WHERE (e.employment_status IS NULL OR e.employment_status = 'ACTIVE' OR e.employment_status = 'PROBATION')
+            WHERE (e.employment_status IS NULL OR UPPER(e.employment_status) IN ('ACTIVE', 'PROBATION', '') OR UPPER(COALESCE(e.status, 'ACTIVE')) = 'ACTIVE')
         ";
         $empParams = [];
 
@@ -287,31 +321,85 @@ try {
             $empParams[':self_uid'] = $userUid;
             $empParams[':self_code'] = $userCode;
         } elseif ($userRole === 'TL') {
-            $tlName = $currentUser['display_name'] ?? trim(($currentUser['first_name'] ?? '') . ' ' . ($currentUser['last_name'] ?? ''));
+            $myCode = $userCode;
+            $myName = $currentUser['display_name'] ?? trim(($currentUser['first_name'] ?? '') . ' ' . ($currentUser['last_name'] ?? ''));
+            $tlDocId = $userUid;
+            $myTeamId = $currentUser['team_id'] ?? 0;
+            try {
+                $tlDocStmt = $pdo->prepare("SELECT id, team_id, department FROM employees WHERE user_id = :uid OR employee_code = :c OR id = :id LIMIT 1");
+                $tlDocStmt->execute([':uid' => $userUid, ':c' => $myCode, ':id' => $userUid]);
+                $tlDoc = $tlDocStmt->fetch();
+                if ($tlDoc) {
+                    if (!empty($tlDoc['id'])) $tlDocId = $tlDoc['id'];
+                    if (!empty($tlDoc['team_id'])) $myTeamId = $tlDoc['team_id'];
+                }
+            } catch (\Throwable $e) {}
+
             $empSql .= " AND (
-                e.team_lead_id = :tlid 
-                OR e.team_lead_id = :tlcode 
-                OR e.team_lead LIKE :tlname
-                OR e.manager_id = :tlid
-                OR e.manager_id = :tlcode
-                OR e.manager LIKE :tlpattern
-                OR e.id = :self_uid 
-                OR e.employee_code = :self_code
+                e.team_lead_id = :myTLId 
+                OR e.team_lead_id = :myTLDocId
+                OR e.team_lead_id = :myTLCode 
+                OR e.team_lead LIKE :myTLName
+                OR e.team_lead LIKE :myTLCodePattern
+                OR e.manager_id = :myTLId 
+                OR e.manager_id = :myTLDocId
+                OR e.manager_id = :myTLCode 
+                OR e.manager LIKE :myTLName
+                OR e.manager LIKE :myTLCodePattern
+                OR (:myTeamId > 0 AND e.team_id = :myTeamId)
+                OR (e.team_id IN (SELECT id FROM teams WHERE lead_employee_id = :myTLId OR lead_employee_id = :myTLDocId OR lead_employee_id = :myTLCode OR lead_name LIKE :myTLName2))
+                OR e.id = :myTLId 
+                OR e.id = :myTLDocId
+                OR e.employee_code = :myTLCode
+                OR e.user_id = :myTLId
             )";
-            $empParams[':tlid'] = $userUid;
-            $empParams[':tlcode'] = $userCode;
-            $empParams[':tlname'] = '%' . trim($tlName) . '%';
-            $empParams[':tlpattern'] = '%' . trim($userCode ?: $tlName) . '%';
-            $empParams[':self_uid'] = $userUid;
-            $empParams[':self_code'] = $userCode;
-        } elseif ($userRole === 'MANAGER' && !empty($userDept)) {
-            $empSql .= " AND (e.department = :dept OR e.manager_id = :mgr_uid OR e.manager_id = :mgr_code OR e.id = :self_uid OR e.employee_code = :self_code)";
-            $empParams[':dept'] = $userDept;
-            $empParams[':mgr_uid'] = $userUid;
-            $empParams[':mgr_code'] = $userCode;
-            $empParams[':self_uid'] = $userUid;
-            $empParams[':self_code'] = $userCode;
+            $empParams[':myTLId'] = $userUid;
+            $empParams[':myTLDocId'] = $tlDocId;
+            $empParams[':myTLCode'] = $myCode;
+            $empParams[':myTLName'] = '%' . trim($myName) . '%';
+            $empParams[':myTLName2'] = '%' . trim($myName) . '%';
+            $empParams[':myTLCodePattern'] = '%' . trim($myCode ?: '___none___') . '%';
+            $empParams[':myTeamId'] = $myTeamId ?: 0;
+        } elseif ($userRole === 'MANAGER') {
+            $myCode = $userCode;
+            $myName = $currentUser['display_name'] ?? trim(($currentUser['first_name'] ?? '') . ' ' . ($currentUser['last_name'] ?? ''));
+            $mgrDocId = $userUid;
+            $myDept = $userDept;
+            try {
+                $mDocStmt = $pdo->prepare("SELECT id, department FROM employees WHERE user_id = :uid OR employee_code = :c OR id = :id LIMIT 1");
+                $mDocStmt->execute([':uid' => $userUid, ':c' => $myCode, ':id' => $userUid]);
+                $mDoc = $mDocStmt->fetch();
+                if ($mDoc) {
+                    if (!empty($mDoc['id'])) $mgrDocId = $mDoc['id'];
+                    if (!empty($mDoc['department'])) $myDept = $mDoc['department'];
+                }
+            } catch (\Throwable $e) {}
+
+            $empSql .= " AND (
+                e.manager_id = :myMgrId 
+                OR e.manager_id = :myMgrDocId
+                OR e.manager_id = :myMgrCode 
+                OR e.manager LIKE :myMgrName
+                OR e.manager LIKE :myMgrCodePattern
+                OR e.team_lead LIKE :myMgrName
+                OR e.team_lead LIKE :myMgrCodePattern
+                OR (e.department IS NOT NULL AND e.department != '' AND e.department = :myDept)
+                OR e.team_lead_id IN (SELECT id FROM employees WHERE manager_id = :myMgrId OR manager_id = :myMgrDocId OR manager_id = :myMgrCode OR manager LIKE :myMgrName2 OR manager LIKE :myMgrCodePattern2)
+                OR e.id = :myMgrId 
+                OR e.id = :myMgrDocId
+                OR e.employee_code = :myMgrCode
+                OR e.user_id = :myMgrId
+            )";
+            $empParams[':myMgrId'] = $userUid;
+            $empParams[':myMgrDocId'] = $mgrDocId;
+            $empParams[':myMgrCode'] = $myCode;
+            $empParams[':myMgrName'] = '%' . trim($myName) . '%';
+            $empParams[':myMgrName2'] = '%' . trim($myName) . '%';
+            $empParams[':myMgrCodePattern'] = '%' . trim($myCode ?: '___none___') . '%';
+            $empParams[':myMgrCodePattern2'] = '%' . trim($myCode ?: '___none___') . '%';
+            $empParams[':myDept'] = $myDept;
         }
+        // ADMIN, HR, OPS, COMPLIANCE have full company-wide census visibility!
 
         $filterDept = trim($_GET['department'] ?? '');
         if (!empty($filterDept) && $filterDept !== 'All' && $filterDept !== 'All Departments') {
@@ -319,8 +407,12 @@ try {
             $empParams[':filter_dept'] = $filterDept;
         }
 
-        $empFilter = trim($_GET['employee_id'] ?? $_GET['employee_code'] ?? '');
-        if (!empty($empFilter)) {
+        // Targeted employee filter (only when explicitly requested by user)
+        $empFilter = trim($_GET['target_employee_id'] ?? $_GET['filter_employee_id'] ?? '');
+        if (empty($empFilter) && !empty($_GET['employee_id']) && !isset($_GET['current_user_id'])) {
+            $empFilter = trim($_GET['employee_id']);
+        }
+        if (!empty($empFilter) && $empFilter !== 'All' && $empFilter !== 'all') {
             $empSql .= " AND (e.id = :emp_filter OR e.employee_code = :emp_filter)";
             $empParams[':emp_filter'] = $empFilter;
         }
@@ -420,35 +512,41 @@ try {
                 }
             }
 
-            // Absent Days
+            // Absent Days (Working days unaccounted for)
             $absentCount = max(0, $workingDays - $presentCount - $halfDaysCount - $paidLeaveCount - $lwpCount);
 
-            // Payable Days
-            $payableDays = round($presentCount + $paidLeaveCount + $holidaysCount + ($halfDaysCount * 0.5) + $workedHWO, 1);
+            // Payable Days (Total calendar days minus absent/unpaid days)
+            $payableDays = round(max(0, $totalDays - $absentCount - $lwpCount - ($halfDaysCount * 0.5) + ($workedHWO > 0 ? $workedHWO : 0)), 1);
 
             $rows[] = [
-                'Emp Code'      => $ecode,
-                'Employee Name' => $emp['full_name'],
-                'Department'    => $emp['department'] ?: 'Operations',
-                'Designation'   => $emp['designation'] ?: 'Executive',
-                'Month'         => $monthNameStr,
-                'Year'          => $targetYear,
-                'Working Days'  => $workingDays,
-                'Present'       => $presentCount,
-                'Absent'        => $absentCount,
-                'Half Days'     => $halfDaysCount,
-                'Paid Leave'    => $paidLeaveCount,
-                'LWP'           => $lwpCount,
-                'OT Hours'      => $otHours,
-                'Holidays'      => $holidaysCount,
-                'Week Off'      => $sundaysCount,
-                'Worked H/WO'   => $workedHWO,
-                'Payable Days'  => $payableDays,
-                'Finalized'     => 'No'
+                'Emp Code'        => $ecode,
+                'Employee Name'   => $emp['full_name'],
+                'Department'      => $emp['department'] ?: 'Operations',
+                'Designation'     => $emp['designation'] ?: 'Executive',
+                'Period / Month'  => $monthNameStr,
+                'Year'            => $targetYear,
+                'Total Days'      => $totalDays,
+                'Working Days'    => $workingDays,
+                'Present'         => $presentCount,
+                'Absent'          => $absentCount,
+                'Half Days'       => $halfDaysCount,
+                'Paid Leave'      => $paidLeaveCount,
+                'LWP'             => $lwpCount,
+                'OT Hours'        => $otHours,
+                'Holidays'        => $holidaysCount,
+                'Week Off'        => $sundaysCount,
+                'Worked H/WO'     => $workedHWO,
+                'Payable Days'    => $payableDays,
+                'Finalized'       => 'No'
             ];
         }
 
-        $filename = "Diallo_Attendance_Summary_{$targetYear}_" . str_pad($targetMonth, 2, '0', STR_PAD_LEFT);
+        if (!empty($rawStartDate) && !empty($rawEndDate)) {
+            $filename = "Diallo_Attendance_Summary_{$startDate}_to_{$endDate}";
+        } else {
+            $filename = "Diallo_Attendance_Summary_{$targetYear}_" . str_pad($targetMonth, 2, '0', STR_PAD_LEFT);
+        }
+
         if ($format === 'csv') {
             stream_csv_download($filename . ".csv", $headers, $rows);
         } else {
@@ -512,34 +610,94 @@ try {
             $params[':self_code'] = $userCode;
             $params[':self_uid'] = $userUid;
         } elseif ($userRole === 'TL') {
-            $tlName = $currentUser['display_name'] ?? trim(($currentUser['first_name'] ?? '') . ' ' . ($currentUser['last_name'] ?? ''));
+            $myCode = $userCode;
+            $myName = $currentUser['display_name'] ?? trim(($currentUser['first_name'] ?? '') . ' ' . ($currentUser['last_name'] ?? ''));
+            $tlDocId = $userUid;
+            $myTeamId = $currentUser['team_id'] ?? 0;
+            try {
+                $tlDocStmt = $pdo->prepare("SELECT id, team_id, department FROM employees WHERE user_id = :uid OR employee_code = :c OR id = :id LIMIT 1");
+                $tlDocStmt->execute([':uid' => $userUid, ':c' => $myCode, ':id' => $userUid]);
+                $tlDoc = $tlDocStmt->fetch();
+                if ($tlDoc) {
+                    if (!empty($tlDoc['id'])) $tlDocId = $tlDoc['id'];
+                    if (!empty($tlDoc['team_id'])) $myTeamId = $tlDoc['team_id'];
+                }
+            } catch (\Throwable $e) {}
+
             $sql .= " AND (
-                e.team_lead_id = :tlid 
-                OR e.team_lead_id = :tlcode 
-                OR e.team_lead LIKE :tlname
-                OR e.manager_id = :tlid
-                OR e.manager_id = :tlcode
-                OR e.manager LIKE :tlpattern
-                OR e.employee_code = :self_code 
-                OR e.id = :self_uid
+                e.team_lead_id = :myTLId 
+                OR e.team_lead_id = :myTLDocId
+                OR e.team_lead_id = :myTLCode 
+                OR e.team_lead LIKE :myTLName
+                OR e.team_lead LIKE :myTLCodePattern
+                OR e.manager_id = :myTLId 
+                OR e.manager_id = :myTLDocId
+                OR e.manager_id = :myTLCode 
+                OR e.manager LIKE :myTLName
+                OR e.manager LIKE :myTLCodePattern
+                OR (:myTeamId > 0 AND e.team_id = :myTeamId)
+                OR (e.team_id IN (SELECT id FROM teams WHERE lead_employee_id = :myTLId OR lead_employee_id = :myTLDocId OR lead_employee_id = :myTLCode OR lead_name LIKE :myTLName2))
+                OR a.employee_code = :myTLCode
+                OR a.employee_id = :myTLId
+                OR a.employee_id = :myTLDocId
             )";
-            $params[':tlid'] = $userUid;
-            $params[':tlcode'] = $userCode;
-            $params[':tlname'] = '%' . trim($tlName) . '%';
-            $params[':tlpattern'] = '%' . trim($userCode ?: $tlName) . '%';
-            $params[':self_code'] = $userCode;
-            $params[':self_uid'] = $userUid;
-        } elseif ($userRole === 'MANAGER' && !empty($userDept)) {
-            $sql .= " AND (e.department = :dept OR e.manager_id = :mgr_uid OR e.manager_id = :mgr_code OR e.employee_code = :self_code OR e.id = :self_uid)";
-            $params[':dept'] = $userDept;
-            $params[':mgr_uid'] = $userUid;
-            $params[':mgr_code'] = $userCode;
-            $params[':self_code'] = $userCode;
-            $params[':self_uid'] = $userUid;
+            $params[':myTLId'] = $userUid;
+            $params[':myTLDocId'] = $tlDocId;
+            $params[':myTLCode'] = $myCode;
+            $params[':myTLName'] = '%' . trim($myName) . '%';
+            $params[':myTLName2'] = '%' . trim($myName) . '%';
+            $params[':myTLCodePattern'] = '%' . trim($myCode ?: '___none___') . '%';
+            $params[':myTeamId'] = $myTeamId ?: 0;
+        } elseif ($userRole === 'MANAGER') {
+            $myCode = $userCode;
+            $myName = $currentUser['display_name'] ?? trim(($currentUser['first_name'] ?? '') . ' ' . ($currentUser['last_name'] ?? ''));
+            $mgrDocId = $userUid;
+            $myDept = $userDept;
+            try {
+                $mDocStmt = $pdo->prepare("SELECT id, department FROM employees WHERE user_id = :uid OR employee_code = :c OR id = :id LIMIT 1");
+                $mDocStmt->execute([':uid' => $userUid, ':c' => $myCode, ':id' => $userUid]);
+                $mDoc = $mDocStmt->fetch();
+                if ($mDoc) {
+                    if (!empty($mDoc['id'])) $mgrDocId = $mDoc['id'];
+                    if (!empty($mDoc['department'])) $myDept = $mDoc['department'];
+                }
+            } catch (\Throwable $e) {}
+
+            $sql .= " AND (
+                e.manager_id = :myMgrId 
+                OR e.manager_id = :myMgrDocId
+                OR e.manager_id = :myMgrCode 
+                OR e.manager LIKE :myMgrName
+                OR e.manager LIKE :myMgrCodePattern
+                OR e.team_lead LIKE :myMgrName
+                OR e.team_lead LIKE :myMgrCodePattern
+                OR (e.department IS NOT NULL AND e.department != '' AND e.department = :myDept)
+                OR e.team_lead_id IN (SELECT id FROM employees WHERE manager_id = :myMgrId OR manager_id = :myMgrDocId OR manager_id = :myMgrCode OR manager LIKE :myMgrName2 OR manager LIKE :myMgrCodePattern2)
+                OR a.employee_code = :myMgrCode
+                OR a.employee_id = :myMgrId
+                OR a.employee_id = :myMgrDocId
+            )";
+            $params[':myMgrId'] = $userUid;
+            $params[':myMgrDocId'] = $mgrDocId;
+            $params[':myMgrCode'] = $myCode;
+            $params[':myMgrName'] = '%' . trim($myName) . '%';
+            $params[':myMgrName2'] = '%' . trim($myName) . '%';
+            $params[':myMgrCodePattern'] = '%' . trim($myCode ?: '___none___') . '%';
+            $params[':myMgrCodePattern2'] = '%' . trim($myCode ?: '___none___') . '%';
+            $params[':myDept'] = $myDept;
         }
 
-        $empFilter = trim($_GET['employee_id'] ?? $_GET['employee_code'] ?? '');
-        if (!empty($empFilter)) {
+        $filterDept = trim($_GET['department'] ?? '');
+        if (!empty($filterDept) && $filterDept !== 'All' && $filterDept !== 'All Departments') {
+            $sql .= " AND e.department = :filter_dept";
+            $params[':filter_dept'] = $filterDept;
+        }
+
+        $empFilter = trim($_GET['target_employee_id'] ?? $_GET['filter_employee_id'] ?? '');
+        if (empty($empFilter) && !empty($_GET['employee_id']) && !isset($_GET['current_user_id'])) {
+            $empFilter = trim($_GET['employee_id']);
+        }
+        if (!empty($empFilter) && $empFilter !== 'All' && $empFilter !== 'all') {
             $sql .= " AND (a.employee_id = :emp_filter OR a.employee_code = :emp_filter)";
             $params[':emp_filter'] = $empFilter;
         }
@@ -593,24 +751,37 @@ try {
                 e.team_lead_id = :tlid 
                 OR e.team_lead_id = :tlcode 
                 OR e.team_lead LIKE :tlname
+                OR e.team_lead LIKE :tlcode_pattern
                 OR e.manager_id = :tlid
                 OR e.manager_id = :tlcode
-                OR e.manager LIKE :tlpattern
+                OR e.manager LIKE :tlname
+                OR e.manager LIKE :tlcode_pattern
                 OR e.employee_code = :self_code 
                 OR e.id = :self_uid
             )";
             $params[':tlid'] = $userUid;
             $params[':tlcode'] = $userCode;
             $params[':tlname'] = '%' . trim($tlName) . '%';
-            $params[':tlpattern'] = '%' . trim($userCode ?: $tlName) . '%';
+            $params[':tlcode_pattern'] = '%' . trim($userCode ?: '___none___') . '%';
             $params[':self_code'] = $userCode;
             $params[':self_uid'] = $userUid;
         } elseif ($userRole === 'MANAGER' && !empty($userDept)) {
-            $sql .= " AND (e.department = :dept OR e.manager_id = :mgr_uid OR e.manager_id = :mgr_code OR e.manager LIKE :mgr_name OR e.employee_code = :self_code OR e.id = :self_uid)";
+            $sql .= " AND (
+                e.department = :dept 
+                OR e.manager_id = :mgr_uid 
+                OR e.manager_id = :mgr_code 
+                OR e.manager LIKE :mgr_name 
+                OR e.manager LIKE :mgr_code_pattern
+                OR e.team_lead LIKE :mgr_name 
+                OR e.team_lead LIKE :mgr_code_pattern
+                OR e.employee_code = :self_code 
+                OR e.id = :self_uid
+            )";
             $params[':dept'] = $userDept;
             $params[':mgr_uid'] = $userUid;
             $params[':mgr_code'] = $userCode;
             $params[':mgr_name'] = '%' . trim($currentUser['display_name'] ?? '') . '%';
+            $params[':mgr_code_pattern'] = '%' . trim($userCode ?: '___none___') . '%';
             $params[':self_code'] = $userCode;
             $params[':self_uid'] = $userUid;
         }

@@ -152,16 +152,16 @@ const ComplianceView = {
       : {};
 
     const overview = policies.companyOverview || {
-      name: 'Diallo % (Diallo India Private Limited)',
+      name: 'Diallo (Diallo India Private Limited)',
       location: 'HQ - Mumbai, Maharashtra',
-      workingDays: '6 Days (Monday to Saturday)',
-      workingHours: '9 Hours (10:00 AM – 07:00 PM)',
+      workingDays: '6 Days (Monday to Saturday • Saturday Half Day)',
+      workingHours: 'Mon–Fri: 10:00 AM – 07:00 PM (8h Work + 1h Break, 9 Hours Total) • Sat: 10:00 AM – 04:00 PM (5h Work + 1h Break, 6 Hours Total Half Day)',
       weeklyOff: 'Sunday and Declared Government Holidays',
       hrContact: '9372868617'
     };
 
     const timings = policies.timingsAndDressCode || {
-      officeTimings: '10:00 AM to 07:00 PM',
+      officeTimings: 'Mon–Fri: 10:00 AM to 07:00 PM | Sat: 10:00 AM to 04:00 PM (Half Day)',
       dressCode: 'Monday to Wednesday: Formal | Thursday to Saturday: Casual'
     };
 
@@ -443,8 +443,8 @@ const ComplianceView = {
         id: 'CUTOFF_LATE',
         title: 'Reporting After 11:30 AM',
         penalty: 'Automatic Half-Day Salary Deduction',
-        condition: 'Punching in past 11:10:00 AM (more than 70 minutes after official shift start).',
-        explanation: 'Arrival after 11:10 AM is automatically categorized as Half-Day work. The afternoon shift must still be completed until 07:00 PM.',
+        condition: 'Punching in past 11:30:00 AM (more than 90 minutes after official shift start).',
+        explanation: 'Arrival after 11:30 AM is automatically categorized as Half-Day work. The afternoon shift must still be completed until 07:00 PM (or 04:00 PM on Saturdays).',
         severity: 'MEDIUM'
       },
       {
@@ -558,8 +558,8 @@ const ComplianceView = {
               </tr>
               <tr>
                 <td style="font-weight: 700; color: var(--text-muted); text-align: center;">4</td>
-                <td><strong style="color: #d97706;">Late Arrival Past 11:10 AM</strong></td>
-                <td>Reporting more than 70 minutes after shift start</td>
+                <td><strong style="color: #d97706;">Late Arrival Past 11:30 AM</strong></td>
+                <td>Reporting more than 90 minutes after shift start</td>
                 <td><span class="badge badge-warning">Automatic Half-Day Deduction</span></td>
                 <td>None (Marked as Half Day automatically)</td>
               </tr>
@@ -568,11 +568,11 @@ const ComplianceView = {
                 <td><strong style="color: var(--primary);">Excess Break Duration</strong></td>
                 <td>Total break time exceeds 60 minutes</td>
                 <td><span class="badge badge-neutral">Non-Work Hours Reduction</span></td>
-                <td>60 Minutes total break included in 9h shift</td>
+                <td>60 Minutes total break included in shift</td>
               </tr>
               <tr>
                 <td style="font-weight: 700; color: var(--text-muted); text-align: center;">6</td>
-                <td><strong style="color: #d97706;">Early Departure Before 07:00 PM</strong></td>
+                <td><strong style="color: #d97706;">Early Departure Before 07:00 PM (04:00 PM Sat)</strong></td>
                 <td>Punching out before shift end without prior approval</td>
                 <td><span class="badge badge-warning">Half-Day Deduction</span></td>
                 <td>Must be pre-approved by Reporting Manager</td>

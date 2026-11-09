@@ -381,7 +381,7 @@ const CommsView = {
         </div>
         <div class="card-body">
           <div class="flex flex-col gap-4">
-            ${['leave', 'attendance', 'payroll', 'expenses', 'documents', 'announcements'].map(cat => `
+            ${['leave', 'attendance', 'expenses', 'announcements'].map(cat => `
               <div style="padding: 14px; background: var(--bg-hover); border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
                 <div>
                   <strong style="text-transform: capitalize; font-size: 0.95rem;">${cat} Notifications</strong>
@@ -596,7 +596,7 @@ const CommsView = {
 
   async savePreferences() {
     const prefs = {};
-    ['leave', 'attendance', 'payroll', 'expenses', 'documents', 'announcements'].forEach(cat => {
+    ['leave', 'attendance', 'expenses', 'announcements'].forEach(cat => {
       prefs[cat] = {
         inApp: true,
         push: document.getElementById(`pref-push-${cat}`)?.checked || false,

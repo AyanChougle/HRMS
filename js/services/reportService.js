@@ -61,9 +61,13 @@ const reportService = {
     params.set('format', format);
     if (token) params.set('token', token);
     if (user.roleId || user.role) params.set('role', user.roleId || user.role);
-    if (user.employeeId || user.id) params.set('employee_id', user.employeeId || user.id);
-    if (user.employeeCode) params.set('employee_code', user.employeeCode);
+    
+    // Pass caller identity metadata so backend knows caller without filtering target workforce
+    if (user.employeeId || user.id) params.set('current_user_id', user.employeeId || user.id);
+    if (user.employeeCode) params.set('current_user_code', user.employeeCode);
+    if (user.department) params.set('current_user_dept', user.department);
 
+    // Apply explicit extra parameters (such as department filter, target_employee_id, date range, etc.)
     Object.entries(extraParams || {}).forEach(([k, v]) => {
       if (v !== undefined && v !== null && v !== '') {
         params.set(k, v);
@@ -78,7 +82,7 @@ const reportService = {
     link.click();
     document.body.removeChild(link);
     if (typeof Toast !== 'undefined') {
-      Toast.success(`Generated official ${format.toUpperCase()} export from MySQL database.`);
+      Toast.success(`Generating ${format.toUpperCase()} attendance muster for all personnel from database.`);
     }
   },
 

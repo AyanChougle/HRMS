@@ -103,7 +103,7 @@ const TrainerDashboardView = {
               <div style="min-width: 0; flex: 1;">
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
                   <span style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Work Duration</span>
-                  <span style="font-size: 0.7rem; font-weight: 600; color: var(--text-muted); background: var(--bg-hover, #f1f5f9); padding: 2px 6px; border-radius: 4px; letter-spacing: 0.02em;">8h Target</span>
+                  <span id="emp-work-target-badge" style="font-size: 0.7rem; font-weight: 600; color: var(--text-muted); background: var(--bg-hover, #f1f5f9); padding: 2px 6px; border-radius: 4px; letter-spacing: 0.02em;">${new Date().getDay() === 6 ? '5h' : '8h'} Target</span>
                 </div>
                 <div style="margin-top: 3px; display: flex; align-items: baseline; gap: 6px;">
                   <span id="emp-live-timer" style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; font-size: 1.85rem; font-weight: 700; color: var(--text-main, #0f172a); letter-spacing: 0.03em; line-height: 1.1;">
@@ -111,7 +111,7 @@ const TrainerDashboardView = {
                   </span>
                 </div>
                 <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                  Status: <strong id="emp-timer-substatus">${ESSView.isShiftCompletedToday ? "Shift completed & punched out" : !ESSView.isPunchedIn ? "Ready to Check In (Opens 09:30 AM)" : ESSView.isOnBreak ? "Paused for Break" : "Active On Duty"}</strong>
+                  Status: <strong id="emp-timer-substatus">${ESSView.isShiftCompletedToday ? "Shift completed & punched out" : !ESSView.isPunchedIn ? "Ready to Check In (Opens 09:30 AM)" : ESSView.isOnBreak ? "Paused for Break" : `Active On Duty (${new Date().getDay() === 6 ? '5h' : '8h'} Work Target)`}</strong>
                 </div>
               </div>
             </div>
@@ -171,11 +171,14 @@ const TrainerDashboardView = {
                 </button>
                 
                 <!-- 3. Break Button -->
-                <button class="btn timecard-action-btn ${ESSView.isShiftCompletedToday ? "btn-secondary disabled" : ESSView.isOnBreak ? "btn-warning" : "btn-secondary"}" id="emp-break-btn" onclick="ESSView.toggleBreak()" style="${ESSView.isShiftCompletedToday ? "opacity: 0.55; cursor: not-allowed;" : !ESSView.isOnBreak && ESSView.isPunchedIn ? "color: #d97706; border-color: #fcd34d;" : ""}" ${ESSView.isShiftCompletedToday ? "disabled" : ""}>
-                  <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${ESSView.isOnBreak ? "M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z M21 12a9 9 0 11-18 0 9 9 0 0118 0z" : "M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z M6 1v3M10 1v3M14 1v3"}"/>
+                <button class="btn timecard-action-btn ${ESSView.isShiftCompletedToday ? "btn-secondary disabled" : !ESSView.isPunchedIn ? "btn-secondary disabled" : ESSView.isOnBreak ? "btn-warning" : "btn-secondary"}" id="emp-break-btn" onclick="ESSView.toggleBreak()" style="${ESSView.isShiftCompletedToday || !ESSView.isPunchedIn ? "opacity: 0.55; cursor: not-allowed;" : ESSView.isOnBreak ? "background: #d97706; border-color: #d97706; color: #ffffff;" : "color: #d97706; border-color: #fcd34d;"}" ${ESSView.isShiftCompletedToday || !ESSView.isPunchedIn ? "disabled" : ""}>
+                  <svg width="17" height="17" fill="${ESSView.isOnBreak ? "currentColor" : "none"}" viewBox="0 0 24 24" stroke="${ESSView.isOnBreak ? "none" : "currentColor"}">
+                    ${ESSView.isOnBreak
+                      ? '<polygon points="5 3 19 12 5 21 5 3"></polygon>'
+                      : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z M6 1v3M10 1v3M14 1v3"/>'
+                    }
                   </svg>
-                  <span>${ESSView.isShiftCompletedToday ? "Break" : ESSView.isOnBreak ? "Resume" : "Break"}</span>
+                  <span id="break-btn-text">${ESSView.isShiftCompletedToday ? "Break" : ESSView.isOnBreak ? "Resume" : "Break"}</span>
                 </button>
 
                 <!-- 4. Apply Leave Button -->
@@ -281,11 +284,11 @@ const TrainerDashboardView = {
               </svg>
               <span>Onboard New Trainee</span>
             </button>
-            <button class="btn btn-secondary" onclick="Router.navigate('documents')" style="justify-content: flex-start; padding: 14px 16px;">
+            <button class="btn btn-secondary" onclick="Router.navigate('training')" style="justify-content: flex-start; padding: 14px 16px;">
               <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="color: var(--success); margin-right: 8px;">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
               </svg>
-              <span>Training Materials</span>
+              <span>7-Day Training Modules</span>
             </button>
           </div>
         </div>

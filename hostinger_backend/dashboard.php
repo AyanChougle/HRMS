@@ -33,30 +33,36 @@ try {
     // Role-based Scoping
     if ($userRole === 'TL') {
         // Scoped to team led by this TL
-        $teamStmt = $pdo->prepare("SELECT id FROM teams WHERE team_lead_id = :tlid OR team_lead_id = :tlcode LIMIT 1");
-        $teamStmt->execute([':tlid' => $userUid, ':tlcode' => $userCode]);
+        $teamStmt = $pdo->prepare("SELECT id FROM teams WHERE lead_employee_id = :tlid OR lead_employee_id = :tlcode OR lead_name LIKE :tlname LIMIT 1");
+        $teamStmt->execute([':tlid' => $userUid, ':tlcode' => $userCode, ':tlname' => '%' . trim($userName) . '%']);
         $team = $teamStmt->fetch();
         $teamId = $team ? $team['id'] : 0;
 
-        $empScopeSql .= " AND (team_id = :team_id OR team_lead_id = :tlid OR team_lead_id = :tlcode OR id = :self_uid OR employee_code = :self_code)";
+        $empScopeSql .= " AND (team_id = :team_id OR team_lead_id = :tlid OR team_lead_id = :tlcode OR team_lead LIKE :tlname_p OR manager LIKE :tlname_p2 OR id = :self_uid OR employee_code = :self_code)";
         $empScopeParams[':team_id'] = $teamId;
         $empScopeParams[':tlid'] = $userUid;
         $empScopeParams[':tlcode'] = $userCode;
+        $empScopeParams[':tlname_p'] = '%' . trim($userName) . '%';
+        $empScopeParams[':tlname_p2'] = '%' . trim($userName) . '%';
         $empScopeParams[':self_uid'] = $userUid;
         $empScopeParams[':self_code'] = $userCode;
 
         // For attendance & leaves of team members
-        $attScopeSql .= " AND employee_id IN (SELECT id FROM employees WHERE team_id = :att_team_id OR team_lead_id = :att_tlid OR team_lead_id = :att_tlcode OR id = :att_self_uid OR employee_code = :att_self_code)";
+        $attScopeSql .= " AND employee_id IN (SELECT id FROM employees WHERE team_id = :att_team_id OR team_lead_id = :att_tlid OR team_lead_id = :att_tlcode OR team_lead LIKE :att_tlname OR manager LIKE :att_tlname2 OR id = :att_self_uid OR employee_code = :att_self_code)";
         $attScopeParams[':att_team_id'] = $teamId;
         $attScopeParams[':att_tlid'] = $userUid;
         $attScopeParams[':att_tlcode'] = $userCode;
+        $attScopeParams[':att_tlname'] = '%' . trim($userName) . '%';
+        $attScopeParams[':att_tlname2'] = '%' . trim($userName) . '%';
         $attScopeParams[':att_self_uid'] = $userUid;
         $attScopeParams[':att_self_code'] = $userCode;
 
-        $leaveScopeSql .= " AND employee_id IN (SELECT id FROM employees WHERE team_id = :l_team_id OR team_lead_id = :l_tlid OR team_lead_id = :l_tlcode OR id = :l_self_uid OR employee_code = :l_self_code)";
+        $leaveScopeSql .= " AND employee_id IN (SELECT id FROM employees WHERE team_id = :l_team_id OR team_lead_id = :l_tlid OR team_lead_id = :l_tlcode OR team_lead LIKE :l_tlname OR manager LIKE :l_tlname2 OR id = :l_self_uid OR employee_code = :l_self_code)";
         $leaveScopeParams[':l_team_id'] = $teamId;
         $leaveScopeParams[':l_tlid'] = $userUid;
         $leaveScopeParams[':l_tlcode'] = $userCode;
+        $leaveScopeParams[':l_tlname'] = '%' . trim($userName) . '%';
+        $leaveScopeParams[':l_tlname2'] = '%' . trim($userName) . '%';
         $leaveScopeParams[':l_self_uid'] = $userUid;
         $leaveScopeParams[':l_self_code'] = $userCode;
 

@@ -26,23 +26,33 @@ function trigger_auto_punchout_maintenance($pdo) {
     try {
         $today = date('Y-m-d');
         $nowTime = date('H:i');
+        $isTodaySat = (date('N') == 6);
 
         $sql = "
             UPDATE attendance_records
-            SET check_out = '09:00 PM',
-                check_out_iso = CONCAT(date, ' 21:00:00'),
+            SET check_out = CASE WHEN DAYOFWEEK(date) = 7 THEN '04:00 PM' ELSE '09:00 PM' END,
+                check_out_iso = CASE WHEN DAYOFWEEK(date) = 7 THEN CONCAT(date, ' 16:00:00') ELSE CONCAT(date, ' 21:00:00') END,
                 status = 'HALF_DAY',
                 is_on_break = 0,
                 device = CASE 
-                    WHEN device IS NULL OR device = '' THEN 'Auto Punched Out (9:00 PM System)'
-                    WHEN device NOT LIKE '%Auto Punched Out%' THEN CONCAT(device, ' | Auto Punched Out (9:00 PM System)')
+                    WHEN device IS NULL OR device = '' THEN 'Auto Punched Out (System)'
+                    WHEN device NOT LIKE '%Auto Punched Out%' THEN CONCAT(device, ' | Auto Punched Out (System)')
                     ELSE device
                 END,
-                gross_minutes = GREATEST(0, TIMESTAMPDIFF(MINUTE, STR_TO_DATE(CONCAT(date, ' ', check_in), '%Y-%m-%d %h:%i %p'), STR_TO_DATE(CONCAT(date, ' 09:00 PM'), '%Y-%m-%d %h:%i %p'))),
+                gross_minutes = GREATEST(0, TIMESTAMPDIFF(MINUTE, 
+                    STR_TO_DATE(CONCAT(date, ' ', check_in), '%Y-%m-%d %h:%i %p'), 
+                    CASE WHEN DAYOFWEEK(date) = 7 THEN STR_TO_DATE(CONCAT(date, ' 04:00 PM'), '%Y-%m-%d %h:%i %p') ELSE STR_TO_DATE(CONCAT(date, ' 09:00 PM'), '%Y-%m-%d %h:%i %p') END
+                )),
                 gross_hours_formatted = CONCAT(
-                    FLOOR(GREATEST(0, TIMESTAMPDIFF(MINUTE, STR_TO_DATE(CONCAT(date, ' ', check_in), '%Y-%m-%d %h:%i %p'), STR_TO_DATE(CONCAT(date, ' 09:00 PM'), '%Y-%m-%d %h:%i %p'))) / 60),
+                    FLOOR(GREATEST(0, TIMESTAMPDIFF(MINUTE, 
+                        STR_TO_DATE(CONCAT(date, ' ', check_in), '%Y-%m-%d %h:%i %p'), 
+                        CASE WHEN DAYOFWEEK(date) = 7 THEN STR_TO_DATE(CONCAT(date, ' 04:00 PM'), '%Y-%m-%d %h:%i %p') ELSE STR_TO_DATE(CONCAT(date, ' 09:00 PM'), '%Y-%m-%d %h:%i %p') END
+                    )) / 60),
                     'h ',
-                    LPAD(MOD(GREATEST(0, TIMESTAMPDIFF(MINUTE, STR_TO_DATE(CONCAT(date, ' ', check_in), '%Y-%m-%d %h:%i %p'), STR_TO_DATE(CONCAT(date, ' 09:00 PM'), '%Y-%m-%d %h:%i %p'))), 60), 2, '0'),
+                    LPAD(MOD(GREATEST(0, TIMESTAMPDIFF(MINUTE, 
+                        STR_TO_DATE(CONCAT(date, ' ', check_in), '%Y-%m-%d %h:%i %p'), 
+                        CASE WHEN DAYOFWEEK(date) = 7 THEN STR_TO_DATE(CONCAT(date, ' 04:00 PM'), '%Y-%m-%d %h:%i %p') ELSE STR_TO_DATE(CONCAT(date, ' 09:00 PM'), '%Y-%m-%d %h:%i %p') END
+                    )), 60), 2, '0'),
                     'm'
                 ),
                 updated_at = CURRENT_TIMESTAMP
@@ -50,7 +60,7 @@ function trigger_auto_punchout_maintenance($pdo) {
               AND (check_out IS NULL OR check_out = '' OR check_out = '-')
               AND (
                   date < :today
-                  OR (date = :today AND :now_time >= '21:00')
+                  OR (date = :today AND ((DAYOFWEEK(date) = 7 AND :now_time >= '17:00') OR :now_time >= '21:00'))
               )
         ";
         $stmt = $pdo->prepare($sql);
@@ -471,11 +481,15 @@ try {
                 OR e.team_lead_id = :myTLDocId
                 OR e.team_lead_id = :myTLCode 
                 OR e.team_lead LIKE :myTLName
+                OR e.team_lead LIKE :myTLCodePattern
                 OR e.manager_id = :myTLId 
                 OR e.manager_id = :myTLDocId
                 OR e.manager_id = :myTLCode 
-                OR e.manager LIKE :myTLPattern
+                OR e.manager LIKE :myTLName
+                OR e.manager LIKE :myTLCodePattern
                 OR (e.team_id > 0 AND e.team_id = :myTeamId)
+                OR (e.team_id IN (SELECT id FROM teams WHERE lead_employee_id = :myTLId OR lead_employee_id = :myTLDocId OR lead_employee_id = :myTLCode OR lead_name LIKE :myTLName2))
+                OR (e.team_name IN (SELECT name FROM teams WHERE lead_employee_id = :myTLId OR lead_employee_id = :myTLDocId OR lead_employee_id = :myTLCode OR lead_name LIKE :myTLName3))
                 OR a.employee_id = :myTLId 
                 OR a.employee_id = :myTLDocId
                 OR a.employee_code = :myTLCode
@@ -484,14 +498,16 @@ try {
             $params[':myTLDocId'] = $tlDocId;
             $params[':myTLCode'] = $myCode;
             $params[':myTLName'] = '%' . trim($myName) . '%';
-            $params[':myTLPattern'] = '%' . trim($myCode ?: $myName) . '%';
+            $params[':myTLName2'] = '%' . trim($myName) . '%';
+            $params[':myTLName3'] = '%' . trim($myName) . '%';
+            $params[':myTLCodePattern'] = '%' . trim($myCode ?: '___none___') . '%';
             $params[':myTeamId'] = $myTeamId ?: 0;
         } elseif ($userRole === 'MANAGER') {
             $myCode = $currentUser['employee_code'] ?? '';
             $myName = $currentUser['display_name'] ?? trim(($currentUser['first_name'] ?? '') . ' ' . ($currentUser['last_name'] ?? ''));
             $mgrDocId = $myEmpId;
             try {
-                $mDocStmt = $pdo->prepare("SELECT id FROM employees WHERE user_id = :uid OR employee_code = :c OR id = :id LIMIT 1");
+                $mDocStmt = $pdo->prepare("SELECT id, department FROM employees WHERE user_id = :uid OR employee_code = :c OR id = :id LIMIT 1");
                 $mDocStmt->execute([':uid' => $myEmpId, ':c' => $myCode, ':id' => $myEmpId]);
                 $mDoc = $mDocStmt->fetch();
                 if ($mDoc && !empty($mDoc['id'])) $mgrDocId = $mDoc['id'];
@@ -501,9 +517,13 @@ try {
                 e.manager_id = :myMgrId 
                 OR e.manager_id = :myMgrDocId
                 OR e.manager_id = :myMgrCode 
-                OR e.manager LIKE :myMgrPattern
+                OR e.manager LIKE :myMgrName
+                OR e.manager LIKE :myMgrCodePattern
+                OR e.team_lead LIKE :myMgrName
+                OR e.team_lead LIKE :myMgrCodePattern
                 OR e.team_lead_id = :myMgrId
                 OR e.team_lead_id = :myMgrDocId
+                OR e.team_lead_id IN (SELECT id FROM employees WHERE manager_id = :myMgrId OR manager_id = :myMgrDocId OR manager_id = :myMgrCode OR manager LIKE :myMgrName2 OR manager LIKE :myMgrCodePattern2)
                 OR a.employee_id = :myMgrId 
                 OR a.employee_id = :myMgrDocId
                 OR a.employee_code = :myMgrCode
@@ -511,7 +531,10 @@ try {
             $params[':myMgrId'] = $myEmpId;
             $params[':myMgrDocId'] = $mgrDocId;
             $params[':myMgrCode'] = $myCode;
-            $params[':myMgrPattern'] = '%' . trim($myCode ?: $myName) . '%';
+            $params[':myMgrName'] = '%' . trim($myName) . '%';
+            $params[':myMgrName2'] = '%' . trim($myName) . '%';
+            $params[':myMgrCodePattern'] = '%' . trim($myCode ?: '___none___') . '%';
+            $params[':myMgrCodePattern2'] = '%' . trim($myCode ?: '___none___') . '%';
         }
 
         // Roles ADMIN, HR, and OPS have full administrative/operational visibility across their departments/teams
@@ -1178,8 +1201,10 @@ try {
             $breakFmt = sprintf('%dh %02dm', floor($totalBreakMins / 60), $totalBreakMins % 60);
             $workedMinutes = max(0, $grossMinutes - $totalBreakMins);
 
+            $isSaturday = (date('N', strtotime($dateStr)) == 6);
+            $halfDayCutoffMins = $isSaturday ? 180 : 240; // Under 3h on Sat or under 4h on weekdays is Half Day
             $status = $existing['status'];
-            if ($workedMinutes < 240) { // Under 4 hours
+            if ($workedMinutes < $halfDayCutoffMins) {
                 $status = 'HALF_DAY';
             } elseif ($status !== 'LATE') {
                 $status = 'PRESENT';
@@ -1246,6 +1271,10 @@ try {
             }
 
             $nowIso = date('Y-m-d H:i:s');
+            $breakType = trim($input['break_type'] ?? $input['breakType'] ?? 'LUNCH');
+            $breakLabel = trim($input['break_label'] ?? $input['breakLabel'] ?? 'Break');
+            $customReason = trim($input['custom_reason'] ?? $input['customReason'] ?? '');
+
             $stmt = $pdo->prepare("
                 UPDATE attendance_records 
                 SET is_on_break = 1,
@@ -1275,10 +1304,12 @@ try {
 
             json_out([
                 "success" => true,
-                "message" => "Break started at {$timeStr}.",
+                "message" => "Break started ({$breakLabel}) at {$timeStr}.",
                 "record" => $updated,
                 "is_punched_in" => true,
-                "is_on_break" => true
+                "is_on_break" => true,
+                "break_type" => $breakType,
+                "break_label" => $breakLabel
             ]);
         }
 
@@ -1292,11 +1323,32 @@ try {
 
             $nowIso = date('Y-m-d H:i:s');
             $lastStart = !empty($existing['last_break_start_iso']) ? $existing['last_break_start_iso'] : $nowIso;
+            
+            $clientDuration = intval($input['break_duration'] ?? $input['durationSeconds'] ?? 0);
             $breakElapsed = max(0, strtotime($nowIso) - strtotime($lastStart));
+            if ($clientDuration > 0) {
+                $breakElapsed = $clientDuration;
+            }
 
-            $totalSec = intval($existing['total_break_seconds'] ?? 0) + $breakElapsed;
+            $clientTotal = intval($input['total_break_seconds'] ?? 0);
+            if ($clientTotal > 0) {
+                $totalSec = $clientTotal;
+            } else {
+                $totalSec = intval($existing['total_break_seconds'] ?? 0) + $breakElapsed;
+            }
+
             $totalMins = round($totalSec / 60);
-            $breakFmt = sprintf('%dm %02ds', floor($totalSec / 60), $totalSec % 60);
+            if ($totalSec < 60) {
+                $breakFmt = "{$totalSec}s";
+            } elseif ($totalSec < 3600) {
+                $m = floor($totalSec / 60);
+                $s = $totalSec % 60;
+                $breakFmt = ($s > 0) ? "{$m}m {$s}s" : "{$m}m";
+            } else {
+                $h = floor($totalSec / 3600);
+                $m = floor(($totalSec % 3600) / 60);
+                $breakFmt = "{$h}h {$m}m";
+            }
 
             $status = ($existing['late_minutes'] > 0) ? 'LATE' : 'PRESENT';
 
@@ -1344,7 +1396,10 @@ try {
                 "message" => "Break ended at {$timeStr}. Shift resumed.",
                 "record" => $updated,
                 "is_punched_in" => true,
-                "is_on_break" => false
+                "is_on_break" => false,
+                "total_break_seconds" => $totalSec,
+                "total_break_minutes" => $totalMins,
+                "break_formatted" => $breakFmt
             ]);
         }
 

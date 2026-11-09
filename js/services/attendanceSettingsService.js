@@ -101,7 +101,7 @@ const attendanceSettingsService = {
             startTime: s.start_time,
             endTime: s.end_time,
             breakMinutes: Number(s.break_minutes) || 60,
-            graceMinutes: Number(s.grace_minutes) || 10,
+            graceMinutes: Number(s.grace_minutes) || 15,
             status: s.status || 'ACTIVE'
           }));
         }
@@ -131,7 +131,7 @@ const attendanceSettingsService = {
           startTime: shiftData.startTime || '10:00',
           endTime: shiftData.endTime || '19:00',
           breakMinutes: Number(shiftData.breakMinutes) || 60,
-          graceMinutes: Number(shiftData.graceMinutes) || 10
+          graceMinutes: Number(shiftData.graceMinutes) || 15
         });
         if (res && res.success) {
           return { success: true, ...shiftData };

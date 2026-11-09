@@ -140,6 +140,7 @@
       endedAt: null,
       durationSeconds: 0
     };
+    this.breakSessions = this.breakSessions || [];
     this.breakSessions.push(session);
     this.isOnBreak = true;
     this.breakSeconds = 0;
@@ -147,8 +148,13 @@
     this.currentBreakType = found[0];
     this.currentBreakLabel = finalLabel;
 
-    this.savePersistedState?.();
+    // 1. Pause the shift work timer
+    this.stopTimer?.();
+    // 2. Start the break duration timer
     this.startBreakTimer?.();
+    // 3. Save state to localStorage
+    this.savePersistedState?.();
+    // 4. Update action buttons & timecard panels across dashboards
     this.updateTimecardUI?.();
 
     if (typeof Toast !== 'undefined') {
@@ -171,29 +177,61 @@
 
   ESSView.endTypedBreak = async function() {
     if (!this.isOnBreak) return;
-    const session = [...this.breakSessions].reverse().find(x => !x.endedAt);
-    if (!session) { 
-      this.isOnBreak = false;
-      this.updateTimecardUI?.();
-      return; 
+
+    // 1. Stop break timer interval immediately
+    this.stopBreakTimer?.();
+
+    const nowMs = Date.now();
+    let elapsedSec = 0;
+    if (this.breakStartTimestamp) {
+      elapsedSec = Math.max(1, Math.round((nowMs - this.breakStartTimestamp) / 1000));
+    } else if (this.breakSeconds > 0) {
+      elapsedSec = this.breakSeconds;
     }
-    session.endedAt = new Date().toISOString();
-    session.durationSeconds = Math.max(0, Math.round(
-      (Date.parse(session.endedAt) - Date.parse(session.startedAt)) / 1000
-    ));
+
+    // 2. Find active break session or build fallback if memory was cleared by page refresh
+    let session = (this.breakSessions || []).slice().reverse().find(x => !x.endedAt);
+    if (!session) {
+      session = {
+        id: `${nowMs}_fallback`,
+        type: this.currentBreakType || 'LUNCH',
+        label: this.currentBreakLabel || 'Break',
+        customReason: null,
+        startedAt: new Date(nowMs - (elapsedSec * 1000)).toISOString(),
+        endedAt: new Date(nowMs).toISOString(),
+        durationSeconds: elapsedSec
+      };
+      this.breakSessions = this.breakSessions || [];
+      this.breakSessions.push(session);
+    } else {
+      session.endedAt = new Date(nowMs).toISOString();
+      session.durationSeconds = elapsedSec > 0
+        ? elapsedSec
+        : Math.max(1, Math.round((Date.parse(session.endedAt) - Date.parse(session.startedAt)) / 1000));
+    }
+
+    // 3. Accumulate total break seconds
     this.totalBreakSeconds = (this.totalBreakSeconds || 0) + session.durationSeconds;
     this.breakSeconds = 0;
     this.breakStartTimestamp = null;
     this.isOnBreak = false;
+    const endedType = this.currentBreakType || session.type;
+    const endedLabel = this.currentBreakLabel || session.label;
     this.currentBreakType = null;
     this.currentBreakLabel = null;
 
-    this.stopBreakTimer?.();
+    // 4. CRITICAL: Restart the shift work timer!
+    this.startTimer?.();
+
+    // 5. Persist state & update UI
     this.savePersistedState?.();
     this.updateTimecardUI?.();
 
     if (typeof Toast !== 'undefined') {
-      Toast.success(`Ended ${session.label} — work timer resumed!`);
+      const durFmt = (typeof attendanceService !== 'undefined' && attendanceService.formatBreakDuration)
+        ? attendanceService.formatBreakDuration(session.durationSeconds)
+        : `${session.durationSeconds}s`;
+      Toast.success(`Ended ${endedLabel} (${durFmt}) — work timer resumed!`);
     }
 
     try {
@@ -202,9 +240,11 @@
         punchType: 'Break Out',
         device: 'ESS Web GPS Terminal',
         status: 'Back from Break',
-        breakType: session.type, breakLabel: session.label,
+        breakType: endedType,
+        breakLabel: endedLabel,
         customReason: session.customReason || null,
-        breakSessionId: session.id, durationSeconds: session.durationSeconds,
+        breakSessionId: session.id,
+        durationSeconds: session.durationSeconds,
         breakDuration: session.durationSeconds,
         totalBreakSeconds: this.totalBreakSeconds
       });
@@ -221,6 +261,14 @@
       // Never leave a break dangling when the employee checks out.
       if (this.isOnBreak) await this.endTypedBreak();
       return originalTogglePunch(...args);
+    };
+  }
+
+  const origExecutePunchOut = ESSView.executePunchOut?.bind(ESSView);
+  if (origExecutePunchOut) {
+    ESSView.executePunchOut = async function(...args) {
+      if (this.isOnBreak) await this.endTypedBreak();
+      return origExecutePunchOut(...args);
     };
   }
 

@@ -27,7 +27,9 @@ const ModalManager = {
     });
   },
 
-  openModal({ id = 'generic-modal', title, subtitle = '', contentHtml, bodyHtml, body, footerHtml = '', size = 'md' }) {
+  openModal(options = {}) {
+    const { id = 'generic-modal', title, subtitle = '', contentHtml, bodyHtml, body, size = 'md' } = options;
+    let footerHtml = options.footerHtml || '';
     this.closeModal();
 
     let modalBackdrop = document.getElementById(id);
@@ -40,6 +42,17 @@ const ModalManager = {
 
     const resolvedContent = contentHtml !== undefined ? contentHtml : (bodyHtml !== undefined ? bodyHtml : (body !== undefined ? body : ''));
     const sizeClass = (size === 'lg' || size === 'large') ? 'modal-lg' : (size === 'sm' || size === 'small' ? 'modal-sm' : '');
+
+    // Auto-generate footer buttons if confirmText, cancelText, or onConfirm provided without explicit footerHtml
+    if (!footerHtml && (options.confirmText || options.onConfirm || options.cancelText)) {
+      const confirmText = options.confirmText || 'Confirm';
+      const cancelText = options.cancelText || 'Cancel';
+      const confirmClass = options.confirmClass || 'btn-primary';
+      footerHtml = `
+        <button type="button" class="btn btn-secondary btn-sm" data-modal-close>${cancelText}</button>
+        <button type="button" class="btn ${confirmClass} btn-sm" id="modal-auto-confirm-btn">${confirmText}</button>
+      `;
+    }
 
     modalBackdrop.innerHTML = `
       <div class="modal-dialog ${sizeClass}" role="dialog" aria-modal="true">
@@ -60,6 +73,15 @@ const ModalManager = {
         ${footerHtml ? `<div class="modal-footer">${footerHtml}</div>` : ''}
       </div>
     `;
+
+    if (options.onConfirm) {
+      const autoBtn = modalBackdrop.querySelector('#modal-auto-confirm-btn');
+      if (autoBtn) {
+        autoBtn.addEventListener('click', (e) => {
+          options.onConfirm(e);
+        });
+      }
+    }
 
     setTimeout(() => {
       modalBackdrop.classList.add('active');

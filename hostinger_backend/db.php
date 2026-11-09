@@ -212,58 +212,91 @@ try {
         }
     } catch (\Throwable $e) {}
 
-    // Auto-normalize mismatched employee_id in attendance_records
+    // Ensure required columns exist on employees and users tables
     try {
-        $pdo->exec("
-            UPDATE attendance_records a
-            JOIN employees e ON (a.employee_code = e.employee_code AND a.employee_code != '')
-            SET a.employee_id = e.id
-            WHERE a.employee_id != e.id
-        ");
+        $chkEmpCols = $pdo->query("SHOW COLUMNS FROM employees")->fetchAll(PDO::FETCH_COLUMN);
+        $empColSet = array_flip($chkEmpCols ?: []);
+        if (!isset($empColSet['team_id'])) {
+            $pdo->exec("ALTER TABLE employees ADD COLUMN `team_id` INT DEFAULT NULL AFTER `department`");
+        }
+        if (!isset($empColSet['team_name'])) {
+            $pdo->exec("ALTER TABLE employees ADD COLUMN `team_name` VARCHAR(120) DEFAULT NULL AFTER `team_id`");
+        }
+        if (!isset($empColSet['team_lead_id'])) {
+            $pdo->exec("ALTER TABLE employees ADD COLUMN `team_lead_id` VARCHAR(128) DEFAULT NULL AFTER `manager`");
+        }
+        if (!isset($empColSet['team_lead'])) {
+            $pdo->exec("ALTER TABLE employees ADD COLUMN `team_lead` VARCHAR(150) DEFAULT NULL AFTER `team_lead_id`");
+        }
+        if (!isset($empColSet['initial_password'])) {
+            $pdo->exec("ALTER TABLE employees ADD COLUMN `initial_password` VARCHAR(255) DEFAULT NULL");
+        }
+        if (!isset($empColSet['company_id'])) {
+            $pdo->exec("ALTER TABLE employees ADD COLUMN `company_id` VARCHAR(100) DEFAULT 'comp_diallo_india'");
+        }
+        if (!isset($empColSet['branch_name'])) {
+            $pdo->exec("ALTER TABLE employees ADD COLUMN `branch_name` VARCHAR(150) DEFAULT 'Ghansoli - Navi Mumbai, Maharashtra'");
+        }
+        if (!isset($empColSet['location'])) {
+            $pdo->exec("ALTER TABLE employees ADD COLUMN `location` VARCHAR(150) DEFAULT 'Ghansoli - Navi Mumbai, Maharashtra'");
+        }
+        if (!isset($empColSet['employment_status']) && isset($empColSet['status'])) {
+            $pdo->exec("ALTER TABLE employees ADD COLUMN `employment_status` VARCHAR(50) DEFAULT 'ACTIVE'");
+        }
+    } catch (\Throwable $e) {}
 
-        // Universal Auto-fix for skewed gross_minutes across attendance_records
-        $pdo->exec("
-            UPDATE attendance_records 
-            SET gross_minutes = TIMESTAMPDIFF(MINUTE, STR_TO_DATE(CONCAT(date, ' ', check_in), '%Y-%m-%d %h:%i %p'), STR_TO_DATE(CONCAT(date, ' ', check_out), '%Y-%m-%d %h:%i %p')),
-                gross_hours_formatted = CONCAT(
-                    FLOOR(TIMESTAMPDIFF(MINUTE, STR_TO_DATE(CONCAT(date, ' ', check_in), '%Y-%m-%d %h:%i %p'), STR_TO_DATE(CONCAT(date, ' ', check_out), '%Y-%m-%d %h:%i %p')) / 60),
-                    'h ',
-                    LPAD(MOD(TIMESTAMPDIFF(MINUTE, STR_TO_DATE(CONCAT(date, ' ', check_in), '%Y-%m-%d %h:%i %p'), STR_TO_DATE(CONCAT(date, ' ', check_out), '%Y-%m-%d %h:%i %p')), 60), 2, '0'),
-                    'm'
-                )
-            WHERE check_in IS NOT NULL AND check_out IS NOT NULL 
-              AND check_in != '' AND check_out != ''
-              AND check_in LIKE '%:%M' AND check_out LIKE '%:%M'
-              AND STR_TO_DATE(CONCAT(date, ' ', check_out), '%Y-%m-%d %h:%i %p') >= STR_TO_DATE(CONCAT(date, ' ', check_in), '%Y-%m-%d %h:%i %p')
-              AND ABS(gross_minutes - TIMESTAMPDIFF(MINUTE, STR_TO_DATE(CONCAT(date, ' ', check_in), '%Y-%m-%d %h:%i %p'), STR_TO_DATE(CONCAT(date, ' ', check_out), '%Y-%m-%d %h:%i %p'))) > 10;
-        ");
+    try {
+        $chkUserCols = $pdo->query("SHOW COLUMNS FROM users")->fetchAll(PDO::FETCH_COLUMN);
+        $userColSet = array_flip($chkUserCols ?: []);
+        if (!isset($userColSet['initial_password'])) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN `initial_password` VARCHAR(255) DEFAULT NULL AFTER `password_hash`");
+        }
+        if (!isset($userColSet['company_id'])) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN `company_id` VARCHAR(100) DEFAULT 'comp_diallo_india'");
+        }
+        if (!isset($userColSet['company_name'])) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN `company_name` VARCHAR(150) DEFAULT 'Diallo India Private Limited'");
+        }
+        if (!isset($userColSet['branch_name'])) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN `branch_name` VARCHAR(150) DEFAULT 'Ghansoli - Navi Mumbai, Maharashtra'");
+        }
+        if (!isset($userColSet['last_login_at'])) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN `last_login_at` DATETIME DEFAULT NULL");
+        }
+    } catch (\Throwable $e) {}
 
-        // Auto-clean legacy duplicate employee entries in MySQL
-        $pdo->exec("
-            DELETE FROM employees WHERE id = 'emp_emp0001' AND EXISTS (SELECT 1 FROM users WHERE uid = 'super_admin_ayan');
-            DELETE FROM employees WHERE id = 'Q7DWXwGStNNies9E6HSF' AND EXISTS (SELECT 1 FROM employees WHERE id = 'ehyJCFxLSVZwaDqNo3SWAs5UwJt2');
-            DELETE FROM users WHERE uid = 'Q7DWXwGStNNies9E6HSF' AND EXISTS (SELECT 1 FROM employees WHERE id = 'ehyJCFxLSVZwaDqNo3SWAs5UwJt2');
-        ");
-
-        // Auto Punch-Out Sweep: Closes forgotten shifts at 9:00 PM and marks as HALF_DAY
+    // Auto Punch-Out Sweep: Closes forgotten shifts at 9:00 PM (or 4:00 PM on Sat) and marks as HALF_DAY
+    try {
         $nowDate = date('Y-m-d');
         $nowHourMin = date('H:i');
+        $isTodaySat = (date('N') == 6);
+        $shouldSweepToday = ($isTodaySat && $nowHourMin >= '17:00') || ($nowHourMin >= '21:00');
+
         $pdo->prepare("
             UPDATE attendance_records
-            SET check_out = '09:00 PM',
-                check_out_iso = CONCAT(date, ' 21:00:00'),
+            SET check_out = CASE WHEN DAYOFWEEK(date) = 7 THEN '04:00 PM' ELSE '09:00 PM' END,
+                check_out_iso = CASE WHEN DAYOFWEEK(date) = 7 THEN CONCAT(date, ' 16:00:00') ELSE CONCAT(date, ' 21:00:00') END,
                 status = 'HALF_DAY',
                 is_on_break = 0,
                 device = CASE 
-                    WHEN device IS NULL OR device = '' THEN 'Auto Punched Out (9:00 PM System)'
-                    WHEN device NOT LIKE '%Auto Punched Out%' THEN CONCAT(device, ' | Auto Punched Out (9:00 PM System)')
+                    WHEN device IS NULL OR device = '' THEN 'Auto Punched Out (System)'
+                    WHEN device NOT LIKE '%Auto Punched Out%' THEN CONCAT(device, ' | Auto Punched Out (System)')
                     ELSE device
                 END,
-                gross_minutes = GREATEST(0, TIMESTAMPDIFF(MINUTE, STR_TO_DATE(CONCAT(date, ' ', check_in), '%Y-%m-%d %h:%i %p'), STR_TO_DATE(CONCAT(date, ' 09:00 PM'), '%Y-%m-%d %h:%i %p'))),
+                gross_minutes = GREATEST(0, TIMESTAMPDIFF(MINUTE, 
+                    STR_TO_DATE(CONCAT(date, ' ', check_in), '%Y-%m-%d %h:%i %p'), 
+                    CASE WHEN DAYOFWEEK(date) = 7 THEN STR_TO_DATE(CONCAT(date, ' 04:00 PM'), '%Y-%m-%d %h:%i %p') ELSE STR_TO_DATE(CONCAT(date, ' 09:00 PM'), '%Y-%m-%d %h:%i %p') END
+                )),
                 gross_hours_formatted = CONCAT(
-                    FLOOR(GREATEST(0, TIMESTAMPDIFF(MINUTE, STR_TO_DATE(CONCAT(date, ' ', check_in), '%Y-%m-%d %h:%i %p'), STR_TO_DATE(CONCAT(date, ' 09:00 PM'), '%Y-%m-%d %h:%i %p'))) / 60),
+                    FLOOR(GREATEST(0, TIMESTAMPDIFF(MINUTE, 
+                        STR_TO_DATE(CONCAT(date, ' ', check_in), '%Y-%m-%d %h:%i %p'), 
+                        CASE WHEN DAYOFWEEK(date) = 7 THEN STR_TO_DATE(CONCAT(date, ' 04:00 PM'), '%Y-%m-%d %h:%i %p') ELSE STR_TO_DATE(CONCAT(date, ' 09:00 PM'), '%Y-%m-%d %h:%i %p') END
+                    )) / 60),
                     'h ',
-                    LPAD(MOD(GREATEST(0, TIMESTAMPDIFF(MINUTE, STR_TO_DATE(CONCAT(date, ' ', check_in), '%Y-%m-%d %h:%i %p'), STR_TO_DATE(CONCAT(date, ' 09:00 PM'), '%Y-%m-%d %h:%i %p'))), 60), 2, '0'),
+                    LPAD(MOD(GREATEST(0, TIMESTAMPDIFF(MINUTE, 
+                        STR_TO_DATE(CONCAT(date, ' ', check_in), '%Y-%m-%d %h:%i %p'), 
+                        CASE WHEN DAYOFWEEK(date) = 7 THEN STR_TO_DATE(CONCAT(date, ' 04:00 PM'), '%Y-%m-%d %h:%i %p') ELSE STR_TO_DATE(CONCAT(date, ' 09:00 PM'), '%Y-%m-%d %h:%i %p') END
+                    )), 60), 2, '0'),
                     'm'
                 ),
                 updated_at = CURRENT_TIMESTAMP
@@ -271,9 +304,9 @@ try {
               AND (check_out IS NULL OR check_out = '' OR check_out = '-')
               AND (
                   date < :today
-                  OR (date = :today AND :now_time >= '21:00')
+                  OR (date = :today AND :sweep_today = 1)
               )
-        ")->execute([':today' => $nowDate, ':now_time' => $nowHourMin]);
+        ")->execute([':today' => $nowDate, ':sweep_today' => ($shouldSweepToday ? 1 : 0)]);
     } catch (\Throwable $e) {}
 } catch (\Throwable $patchErr) {
     // Non-fatal

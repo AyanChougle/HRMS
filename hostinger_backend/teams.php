@@ -16,7 +16,34 @@ try {
     // -------------------------------------------------------------------------
     if ($method === 'GET') {
         $user = require_authenticated_user($pdo);
-        $role = canonical_role($user['role_id']);
+        $role = canonical_role($user['role_id'] ?? 'EMPLOYEE');
+
+        // Hydrate user with corresponding employee details
+        $myEmpId = $user['uid'] ?? $user['id'] ?? '';
+        $myCode = $user['employee_code'] ?? '';
+        $myName = $user['display_name'] ?? trim(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? ''));
+        $myTeamId = intval($user['team_id'] ?? 0);
+        $myDept = $user['department'] ?? '';
+        $empDocId = $myEmpId;
+
+        try {
+            $empStmt = $pdo->prepare("SELECT id, user_id, employee_code, full_name, team_id, team_name, team_lead_id, team_lead, department, role_id FROM employees WHERE user_id = :uid OR (employee_code != '' AND employee_code = :c) OR id = :id OR (email != '' AND LOWER(email) = :e) OR (work_email != '' AND LOWER(work_email) = :e2) LIMIT 1");
+            $empStmt->execute([
+                ':uid' => $myEmpId,
+                ':c' => $myCode ?: '___none___',
+                ':id' => $myEmpId,
+                ':e' => strtolower($user['email'] ?? ''),
+                ':e2' => strtolower($user['email'] ?? '')
+            ]);
+            $empRecord = $empStmt->fetch();
+            if ($empRecord) {
+                if (!empty($empRecord['id'])) $empDocId = $empRecord['id'];
+                if (!empty($empRecord['employee_code'])) $myCode = $empRecord['employee_code'];
+                if (!empty($empRecord['full_name'])) $myName = $empRecord['full_name'];
+                if (!empty($empRecord['team_id'])) $myTeamId = intval($empRecord['team_id']);
+                if (!empty($empRecord['department'])) $myDept = $empRecord['department'];
+            }
+        } catch (\Throwable $e) {}
 
         $id = intval($_GET['id'] ?? 0);
         $dept = trim($_GET['department'] ?? $_GET['department_name'] ?? '');
@@ -30,8 +57,21 @@ try {
             }
 
             // Fetch team members
-            $mStmt = $pdo->prepare("SELECT id, employee_code, full_name, email, designation, role_id, employment_status FROM employees WHERE team_id = :tid OR team_lead_id = :lid ORDER BY full_name ASC");
-            $mStmt->execute([':tid' => $team['id'], ':lid' => $team['lead_employee_id']]);
+            $mStmt = $pdo->prepare("
+                SELECT id, employee_code, full_name, email, designation, role_id, employment_status 
+                FROM employees 
+                WHERE team_id = :tid 
+                   OR team_lead_id = :lid 
+                   OR (team_lead_id != '' AND team_lead_id = :lcode)
+                   OR (team_lead IS NOT NULL AND team_lead != '' AND team_lead LIKE :lname)
+                ORDER BY full_name ASC
+            ");
+            $mStmt->execute([
+                ':tid' => $team['id'],
+                ':lid' => $team['lead_employee_id'],
+                ':lcode' => $team['lead_employee_id'],
+                ':lname' => '%' . trim($team['lead_name'] ?? '') . '%'
+            ]);
             $team['members'] = $mStmt->fetchAll();
 
             json_out(["success" => true, "team" => $team]);
@@ -42,7 +82,11 @@ try {
             SELECT t.*, 
                    COUNT(e.id) as member_count
             FROM teams t
-            LEFT JOIN employees e ON (e.team_id = t.id OR e.team_lead_id = t.lead_employee_id) AND e.employment_status = 'ACTIVE'
+            LEFT JOIN employees e ON (
+                e.team_id = t.id 
+                OR e.team_lead_id = t.lead_employee_id 
+                OR (t.lead_name IS NOT NULL AND t.lead_name != '' AND e.team_lead = t.lead_name)
+            ) AND (e.employment_status = 'ACTIVE' OR e.status = 'ACTIVE')
             WHERE t.status = 'ACTIVE'
         ";
         $params = [];
@@ -52,12 +96,37 @@ try {
             $params[':dept'] = $dept;
         }
 
-        // Team Lead scope: if TL, only show their own team
+        // Scope restrictions based on canonical role:
         if ($role === 'TL') {
-            $sql .= " AND (t.lead_employee_id = :leadId OR t.id = :teamId)";
-            $params[':leadId'] = $user['employee_id'];
-            $params[':teamId'] = intval($user['team_id'] ?? 0);
+            $sql .= " AND (
+                t.lead_employee_id = :leadId 
+                OR t.lead_employee_id = :leadDocId 
+                OR t.lead_employee_id = :leadCode 
+                OR t.lead_name LIKE :leadName 
+                OR (:teamId > 0 AND t.id = :teamId)
+            )";
+            $params[':leadId'] = $myEmpId;
+            $params[':leadDocId'] = $empDocId;
+            $params[':leadCode'] = $myCode;
+            $params[':leadName'] = '%' . trim($myName) . '%';
+            $params[':teamId'] = $myTeamId;
+        } elseif ($role === 'MANAGER') {
+            if (!empty($myDept)) {
+                $sql .= " AND (
+                    t.department_name = :mgrDept 
+                    OR t.lead_employee_id = :leadId 
+                    OR t.lead_employee_id = :leadDocId 
+                    OR t.lead_employee_id = :leadCode 
+                    OR t.lead_name LIKE :leadName
+                )";
+                $params[':mgrDept'] = $myDept;
+                $params[':leadId'] = $myEmpId;
+                $params[':leadDocId'] = $empDocId;
+                $params[':leadCode'] = $myCode;
+                $params[':leadName'] = '%' . trim($myName) . '%';
+            }
         }
+        // ADMIN, HR, OPS, COMPLIANCE see all active company teams!
 
         $sql .= " GROUP BY t.id ORDER BY t.name ASC";
         $stmt = $pdo->prepare($sql);
@@ -134,7 +203,7 @@ try {
             ]);
         }
 
-        log_audit($pdo, $user['employee_id'], $user['email'], 'TEAM_CREATED', 'teams', $newId, [
+        log_audit($pdo, $user['employee_code'] ?? $user['uid'] ?? 'system', $user['email'] ?? '', 'TEAM_CREATED', 'teams', $newId, [
             'name' => $name,
             'code' => $code
         ]);
@@ -200,7 +269,7 @@ try {
             ]);
         }
 
-        log_audit($pdo, $user['employee_id'], $user['email'], 'TEAM_UPDATED', 'teams', $id, $input);
+        log_audit($pdo, $user['employee_code'] ?? $user['uid'] ?? 'system', $user['email'] ?? '', 'TEAM_UPDATED', 'teams', $id, $input);
 
         json_out([
             "success" => true,
@@ -221,7 +290,7 @@ try {
 
         $pdo->prepare("UPDATE teams SET status = 'INACTIVE' WHERE id = :id")->execute([':id' => $id]);
 
-        log_audit($pdo, $user['employee_id'], $user['email'], 'TEAM_DEACTIVATED', 'teams', $id);
+        log_audit($pdo, $user['employee_code'] ?? $user['uid'] ?? 'system', $user['email'] ?? '', 'TEAM_DEACTIVATED', 'teams', $id);
 
         json_out([
             "success" => true,

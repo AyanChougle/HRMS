@@ -149,23 +149,149 @@ try {
         $teamId = intval($_GET['team_id'] ?? 0);
         $roleFilter = trim($_GET['role'] ?? '');
 
+        // Dynamic auto-heal: Ensure any users existing in users table have a corresponding record in employees
+        try {
+            $orphanUsers = $pdo->query("
+                SELECT u.* FROM users u 
+                LEFT JOIN employees e ON (u.uid = e.user_id OR (u.employee_code != '' AND u.employee_code = e.employee_code) OR LOWER(u.email) = LOWER(e.email) OR LOWER(u.email) = LOWER(e.work_email))
+                WHERE e.id IS NULL AND u.email IS NOT NULL AND u.email != ''
+            ")->fetchAll();
+
+            if (!empty($orphanUsers)) {
+                $empCols = $pdo->query("SHOW COLUMNS FROM employees")->fetchAll(PDO::FETCH_COLUMN);
+                $empColMap = array_flip($empCols ?: []);
+
+                foreach ($orphanUsers as $ou) {
+                    $empId = 'emp_' . bin2hex(random_bytes(8));
+                    $eData = [
+                        'id' => $empId,
+                        'user_id' => $ou['uid'] ?: ('usr_' . bin2hex(random_bytes(6))),
+                        'employee_code' => $ou['employee_code'] ?: '',
+                        'first_name' => $ou['first_name'] ?: '',
+                        'last_name' => $ou['last_name'] ?: '',
+                        'full_name' => $ou['display_name'] ?: trim(($ou['first_name'] ?? '') . ' ' . ($ou['last_name'] ?? '')),
+                        'email' => $ou['email'],
+                        'work_email' => $ou['email'],
+                        'phone' => $ou['phone'] ?: '',
+                        'role_id' => canonical_role($ou['role_id']),
+                        'department' => $ou['department'] ?: 'Operations',
+                        'designation' => $ou['designation'] ?: 'Associate',
+                        'branch_name' => $ou['branch_name'] ?: 'Ghansoli - Navi Mumbai, Maharashtra',
+                        'location' => $ou['branch_name'] ?: 'Ghansoli - Navi Mumbai, Maharashtra',
+                        'employment_status' => $ou['status'] ?: 'ACTIVE',
+                        'status' => $ou['status'] ?: 'ACTIVE',
+                        'company_id' => 'comp_diallo_india'
+                    ];
+                    if (isset($empColMap['initial_password']) && !empty($ou['initial_password'])) {
+                        $eData['initial_password'] = $ou['initial_password'];
+                    }
+
+                    $cols = [];
+                    $places = [];
+                    $params2 = [];
+                    foreach ($eData as $k => $v) {
+                        if (isset($empColMap[$k])) {
+                            $cols[] = "`$k`";
+                            $places[] = ":$k";
+                            $params2[":$k"] = $v;
+                        }
+                    }
+                    if (!empty($cols)) {
+                        $pdo->prepare("INSERT INTO employees (" . implode(', ', $cols) . ") VALUES (" . implode(', ', $places) . ")")->execute($params2);
+                    }
+                }
+            }
+        } catch (\Throwable $e) {}
+
         $sql = "SELECT * FROM employees WHERE 1=1";
         $params = [];
 
         // Strict Server-Side Scope Enforcement
         if ($userRole === 'TL') {
-            // Team Lead: only sees their assigned team members and themselves
-            $sql .= " AND (team_lead_id = :myTLId OR team_id = :myTeamId OR id = :myTLId)";
+            $myCode = $currentUser['employee_code'] ?? '';
+            $myName = $currentUser['display_name'] ?? trim(($currentUser['first_name'] ?? '') . ' ' . ($currentUser['last_name'] ?? ''));
+            $tlDocId = $myEmpId;
+            try {
+                $tlDocStmt = $pdo->prepare("SELECT id, team_id, department FROM employees WHERE user_id = :uid OR employee_code = :c OR id = :id LIMIT 1");
+                $tlDocStmt->execute([':uid' => $myEmpId, ':c' => $myCode, ':id' => $myEmpId]);
+                $tlDoc = $tlDocStmt->fetch();
+                if ($tlDoc) {
+                    if (!empty($tlDoc['id'])) $tlDocId = $tlDoc['id'];
+                    if (!empty($tlDoc['team_id'])) $myTeamId = $tlDoc['team_id'];
+                }
+            } catch (\Throwable $e) {}
+
+            $sql .= " AND (
+                team_lead_id = :myTLId 
+                OR team_lead_id = :myTLDocId
+                OR team_lead_id = :myTLCode 
+                OR team_lead LIKE :myTLName
+                OR team_lead LIKE :myTLCodePattern
+                OR manager_id = :myTLId 
+                OR manager_id = :myTLDocId
+                OR manager_id = :myTLCode 
+                OR manager LIKE :myTLName
+                OR manager LIKE :myTLCodePattern
+                OR (team_id > 0 AND team_id = :myTeamId)
+                OR (team_id IN (SELECT id FROM teams WHERE lead_employee_id = :myTLId OR lead_employee_id = :myTLDocId OR lead_employee_id = :myTLCode OR lead_name LIKE :myTLName2))
+                OR id = :myTLId 
+                OR id = :myTLDocId
+                OR employee_code = :myTLCode
+                OR user_id = :myTLId
+            )";
             $params[':myTLId'] = $myEmpId;
+            $params[':myTLDocId'] = $tlDocId;
+            $params[':myTLCode'] = $myCode;
+            $params[':myTLName'] = '%' . trim($myName) . '%';
+            $params[':myTLName2'] = '%' . trim($myName) . '%';
+            $params[':myTLCodePattern'] = '%' . trim($myCode ?: '___none___') . '%';
             $params[':myTeamId'] = $myTeamId ?: 0;
         } elseif ($userRole === 'MANAGER') {
-            // Manager: sees their direct reports, team members under their department, and themselves
-            $sql .= " AND (manager_id = :myMgrId OR id = :myMgrId)";
+            $myCode = $currentUser['employee_code'] ?? '';
+            $myName = $currentUser['display_name'] ?? trim(($currentUser['first_name'] ?? '') . ' ' . ($currentUser['last_name'] ?? ''));
+            $mgrDocId = $myEmpId;
+            $myDept = $currentUser['department'] ?? '';
+            try {
+                $mDocStmt = $pdo->prepare("SELECT id, department FROM employees WHERE user_id = :uid OR employee_code = :c OR id = :id LIMIT 1");
+                $mDocStmt->execute([':uid' => $myEmpId, ':c' => $myCode, ':id' => $myEmpId]);
+                $mDoc = $mDocStmt->fetch();
+                if ($mDoc) {
+                    if (!empty($mDoc['id'])) $mgrDocId = $mDoc['id'];
+                    if (!empty($mDoc['department'])) $myDept = $mDoc['department'];
+                }
+            } catch (\Throwable $e) {}
+
+            $sql .= " AND (
+                manager_id = :myMgrId 
+                OR manager_id = :myMgrDocId
+                OR manager_id = :myMgrCode 
+                OR manager LIKE :myMgrName
+                OR manager LIKE :myMgrCodePattern
+                OR team_lead LIKE :myMgrName
+                OR team_lead LIKE :myMgrCodePattern
+                OR team_lead_id = :myMgrId
+                OR team_lead_id = :myMgrDocId
+                OR team_lead_id IN (SELECT id FROM employees WHERE manager_id = :myMgrId OR manager_id = :myMgrDocId OR manager_id = :myMgrCode OR manager LIKE :myMgrName2 OR manager LIKE :myMgrCodePattern2)
+                OR (department = :myDept AND :myDept != '')
+                OR id = :myMgrId 
+                OR id = :myMgrDocId
+                OR employee_code = :myMgrCode
+                OR user_id = :myMgrId
+            )";
             $params[':myMgrId'] = $myEmpId;
+            $params[':myMgrDocId'] = $mgrDocId;
+            $params[':myMgrCode'] = $myCode;
+            $params[':myMgrName'] = '%' . trim($myName) . '%';
+            $params[':myMgrName2'] = '%' . trim($myName) . '%';
+            $params[':myMgrCodePattern'] = '%' . trim($myCode ?: '___none___') . '%';
+            $params[':myMgrCodePattern2'] = '%' . trim($myCode ?: '___none___') . '%';
+            $params[':myDept'] = $myDept;
         } elseif ($userRole === 'EMPLOYEE') {
             // Employee: self-service view only
-            $sql .= " AND id = :myEmpIdSelf";
+            $sql .= " AND (id = :myEmpIdSelf OR user_id = :myEmpIdSelf2 OR employee_code = :myEmpCode)";
             $params[':myEmpIdSelf'] = $myEmpId;
+            $params[':myEmpIdSelf2'] = $myEmpId;
+            $params[':myEmpCode'] = $currentUser['employee_code'] ?? '';
         }
 
         if (!empty($search)) {
@@ -351,7 +477,38 @@ try {
         }
 
         if (empty($code)) {
-            $code = $existingEmp ? $existingEmp['employee_code'] : ('D' . str_pad(rand(100, 99999), 5, '0', STR_PAD_LEFT));
+            if ($existingEmp && !empty($existingEmp['employee_code'])) {
+                $code = $existingEmp['employee_code'];
+            } else {
+                $maxNum = 0;
+                try {
+                    $stmtCodes = $pdo->query("
+                        SELECT employee_code FROM users WHERE employee_code REGEXP '^D[0-9]+$'
+                        UNION
+                        SELECT employee_code FROM employees WHERE employee_code REGEXP '^D[0-9]+$'
+                    ");
+                    $allCodes = $stmtCodes ? $stmtCodes->fetchAll(PDO::FETCH_COLUMN) : [];
+                    foreach ($allCodes as $cd) {
+                        if (preg_match('/^D([0-9]+)$/i', trim($cd), $m)) {
+                            $n = intval($m[1]);
+                            if ($n > $maxNum) $maxNum = $n;
+                        }
+                    }
+                } catch (\Throwable $e) {}
+
+                $nextNum = max($maxNum + 1, 1);
+                $code = 'D' . str_pad($nextNum, 5, '0', STR_PAD_LEFT);
+
+                while (true) {
+                    $chkCode = $pdo->prepare("SELECT id FROM users WHERE UPPER(employee_code) = :c UNION SELECT id FROM employees WHERE UPPER(employee_code) = :c2 LIMIT 1");
+                    $chkCode->execute([':c' => $code, ':c2' => $code]);
+                    if (!$chkCode->fetch()) {
+                        break;
+                    }
+                    $nextNum++;
+                    $code = 'D' . str_pad($nextNum, 5, '0', STR_PAD_LEFT);
+                }
+            }
         }
 
         // Circular reporting safeguard

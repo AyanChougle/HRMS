@@ -270,7 +270,6 @@ const ESSView = {
     notifications,
   ) {
     if (this.activeTab === "profile") return this.renderProfileTab(employee);
-    if (this.activeTab === "documents") return this.renderDocumentsTab(myDocs);
     if (this.activeTab === "requests")
       return this.renderRequestsTab(myRequests);
     if (this.activeTab === "payslips") return this.renderPayslipsTab(employee);
@@ -316,7 +315,7 @@ const ESSView = {
         <div class="card-body" style="padding: 18px 20px;">
           <div class="ess-terminal-layout">
             <div class="ess-terminal-timer-info">
-              <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px; letter-spacing: 0.05em;">Today's Shift Duration (${targetHoursStr} Target)</div>
+              <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px; letter-spacing: 0.05em;">Today's Shift Duration (${new Date().getDay() === 6 ? '5h' : '8h'} Target)</div>
               <div style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; font-size: 2.1rem; font-weight: 700; color: var(--text-main, #0f172a); letter-spacing: 0.03em; line-height: 1.1;" id="ess-timer-display">
                 00:00:00
               </div>
@@ -345,11 +344,14 @@ const ESSView = {
                   <span>${this.isShiftCompletedToday ? "Punched Out" : "Punch Out"}</span>
                 </button>
 
-                <button class="btn timecard-action-btn ${this.isShiftCompletedToday ? "btn-secondary disabled" : this.isOnBreak ? "btn-warning" : "btn-secondary"}" id="ess-break-btn" onclick="ESSView.toggleBreak()" style="${this.isShiftCompletedToday ? "opacity: 0.55; cursor: not-allowed;" : !this.isOnBreak && this.isPunchedIn ? "color: #d97706; border-color: #fcd34d;" : ""}" ${this.isShiftCompletedToday ? "disabled" : ""}>
-                  <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${this.isOnBreak ? "M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z M21 12a9 9 0 11-18 0 9 9 0 0118 0z" : "M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z M6 1v3M10 1v3M14 1v3"}"/>
+                <button class="btn timecard-action-btn ${this.isShiftCompletedToday ? "btn-secondary disabled" : !this.isPunchedIn ? "btn-secondary disabled" : this.isOnBreak ? "btn-warning" : "btn-secondary"}" id="ess-break-btn" onclick="ESSView.toggleBreak()" style="${this.isShiftCompletedToday || !this.isPunchedIn ? "opacity: 0.55; cursor: not-allowed;" : this.isOnBreak ? "background: #d97706; border-color: #d97706; color: #ffffff;" : "color: #d97706; border-color: #fcd34d;"}" ${this.isShiftCompletedToday || !this.isPunchedIn ? "disabled" : ""}>
+                  <svg width="17" height="17" fill="${this.isOnBreak ? "currentColor" : "none"}" viewBox="0 0 24 24" stroke="${this.isOnBreak ? "none" : "currentColor"}">
+                    ${this.isOnBreak
+                      ? '<polygon points="5 3 19 12 5 21 5 3"></polygon>'
+                      : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z M6 1v3M10 1v3M14 1v3"/>'
+                    }
                   </svg>
-                  <span>${this.isShiftCompletedToday ? "Break" : this.isOnBreak ? "Resume" : "Break"}</span>
+                  <span id="break-btn-text">${this.isShiftCompletedToday ? "Break" : this.isOnBreak ? "Resume" : "Break"}</span>
                 </button>
 
                 <button class="btn btn-secondary timecard-action-btn" onclick="Forms.openApplyLeaveModal()">
@@ -476,9 +478,9 @@ const ESSView = {
                 <div style="font-weight: 700; font-size: 0.9rem;">Request Certificate</div>
                 <div class="text-muted" style="font-size: 0.75rem;">Salary / Employment Letter</div>
               </button>
-              <button class="btn btn-soft" style="padding: 14px; text-align: left; display: block;" onclick="ESSView.openUploadDocModal()">
-                <div style="font-weight: 700; font-size: 0.9rem;">Upload Document</div>
-                <div class="text-muted" style="font-size: 0.75rem;">Add PAN / Degree / Cert</div>
+              <button class="btn btn-soft" style="padding: 14px; text-align: left; display: block;" onclick="Router.navigate('helpdesk')">
+                <div style="font-weight: 700; font-size: 0.9rem;">HR Helpdesk</div>
+                <div class="text-muted" style="font-size: 0.75rem;">Support & inquiries</div>
               </button>
             </div>
           </div>
@@ -549,75 +551,6 @@ const ESSView = {
               <div class="flex justify-between"><span>IFSC Code:</span><strong>${emp.ifscCode || "HDFC0001234"}</strong></div>
             </div>
           </div>
-        </div>
-      </div>
-    `;
-  },
-
-  // 3. MY DOCUMENTS TAB
-  renderDocumentsTab(docs) {
-    return `
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <div class="card-title">My Personal Document Dossier (${docs.length})</div>
-            <div class="card-subtitle">Verified contracts, statutory identity proofs, and credentials</div>
-          </div>
-          <button class="btn btn-primary btn-sm" onclick="ESSView.openUploadDocModal()">+ Upload Document</button>
-        </div>
-        <div class="card-body" style="padding: 0;">
-          ${
-            docs.length === 0
-              ? `
-            <div class="empty-state">
-              <div class="empty-state-icon">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
-                </svg>
-              </div>
-              <div class="empty-state-title">No Documents Uploaded</div>
-              <div class="empty-state-desc">You have not uploaded any documents to your dossier yet.</div>
-              <div class="empty-state-actions">
-                <button class="btn btn-primary btn-sm" onclick="ESSView.openUploadDocModal()">+ Upload Document</button>
-              </div>
-            </div>
-          `
-              : `
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Document Title</th>
-                  <th>Category</th>
-                  <th>Uploaded Date</th>
-                  <th>Expiry</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${docs
-                  .map(
-                    (d) => `
-                  <tr>
-                    <td>
-                      <div class="font-semibold text-main">${d.name}</div>
-                      <div class="text-muted" style="font-size: 0.75rem;">${d.fileType || "PDF"} • ${d.fileSize || "1 MB"}</div>
-                    </td>
-                    <td><span class="badge badge-neutral">${d.categoryCode}</span></td>
-                    <td>${d.uploadedAt ? new Date(d.uploadedAt.seconds ? d.uploadedAt.seconds * 1000 : d.uploadedAt).toLocaleDateString() : "Recent"}</td>
-                    <td>${d.expiryDate || '<span class="text-muted">None</span>'}</td>
-                    <td><span class="badge badge-success">${d.status || "ACTIVE"}</span></td>
-                    <td>
-                      <a href="${d.downloadUrl}" target="_blank" class="btn btn-soft btn-sm">Download</a>
-                    </td>
-                  </tr>
-                `,
-                  )
-                  .join("")}
-              </tbody>
-            </table>
-          `
-          }
         </div>
       </div>
     `;
@@ -900,81 +833,6 @@ const ESSView = {
     }
   },
 
-  // MODAL 2: UPLOAD DOCUMENT
-  openUploadDocModal() {
-    ModalManager.openModal({
-      id: "ess-upload-doc-modal",
-      title: "Upload Document to Dossier",
-      subtitle: "Attach personal certificates, identity proofs, or credentials",
-      contentHtml: `
-        <div class="form-row">
-          <div class="col-6 form-group">
-            <label class="form-label required">Document Title</label>
-            <input type="text" id="ess-doc-name" class="form-control" placeholder="e.g. Degree Certificate" required />
-          </div>
-          <div class="col-6 form-group">
-            <label class="form-label required">Category</label>
-            <select id="ess-doc-cat" class="form-control">
-              ${documentService.DOCUMENT_CATEGORIES.map((c) => `<option value="${c.code}">${c.name}</option>`).join("")}
-            </select>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label required">Attach File (PDF, JPG, PNG)</label>
-          <input type="file" id="ess-doc-file" class="form-control" accept="image/*,.pdf" required />
-        </div>
-      `,
-      footerHtml: `
-        <button class="btn btn-secondary btn-sm" data-modal-close>Cancel</button>
-        <button class="btn btn-primary btn-sm" onclick="ESSView.saveUploadedDoc()">Upload Document</button>
-      `,
-    });
-  },
-
-  async saveUploadedDoc() {
-    const name = document.getElementById("ess-doc-name")?.value.trim();
-    const categoryCode = document.getElementById("ess-doc-cat")?.value;
-    const fileInput = document.getElementById("ess-doc-file");
-
-    if (!name || !fileInput?.files?.length) {
-      Toast.warning("Please provide a document title and file.");
-      return;
-    }
-
-    const file = fileInput.files[0];
-
-    try {
-      Toast.info("Uploading file securely to Hostinger Storage...");
-      let downloadUrl = "#";
-      try {
-        const uploadRecord = await hostingerStorageService.uploadFile(file, {
-          category: categoryCode,
-          employeeId:
-            AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid,
-        });
-        downloadUrl = uploadRecord.fileUrl;
-      } catch (err) {
-        downloadUrl = `https://storage.diallo.com/documents/${file.name}`;
-      }
-
-      await documentService.uploadDocument({
-        name,
-        categoryCode,
-        downloadUrl,
-        fileType: file.name.split(".").pop().toUpperCase(),
-        fileSize: `${(file.size / 1024 / 1024).toFixed(2)} MB`,
-        status: "ACTIVE",
-      });
-
-      Toast.success("Document uploaded to your personal dossier!");
-      ModalManager.closeModal();
-      this.switchTab("documents");
-    } catch (e) {
-      Toast.error(e.message);
-    }
-  },
-
   // MODAL 3: EDIT PERSONAL INFO
   async openEditPersonalModal() {
     const employeeId =
@@ -1223,20 +1081,21 @@ const ESSView = {
 
       // Determine true break state
       let resolvedOnBreak = Boolean(
-        (todayRecord.isOnBreak === true || todayRecord.is_on_break == 1) &&
+        todayRecord.isOnBreak === true ||
+        todayRecord.is_on_break == 1 ||
         todayRecord.status === "ON_BREAK"
       );
 
-      // If lastBreakEndIso is equal to or after lastBreakStartIso, break is ended
-      if (todayRecord.lastBreakEndIso && todayRecord.lastBreakStartIso) {
+      // If lastBreakEndIso is strictly after lastBreakStartIso AND not actively flagged on break, break is ended
+      if (todayRecord.lastBreakEndIso && todayRecord.lastBreakStartIso && !todayRecord.isOnBreak && todayRecord.is_on_break != 1) {
         try {
-          const endT = new Date(todayRecord.lastBreakEndIso).getTime();
-          const startT = new Date(todayRecord.lastBreakStartIso).getTime();
+          const endT = new Date(String(todayRecord.lastBreakEndIso).replace(' ', 'T')).getTime();
+          const startT = new Date(String(todayRecord.lastBreakStartIso).replace(' ', 'T')).getTime();
           if (endT >= startT) {
             resolvedOnBreak = false;
           }
         } catch (_) {}
-      } else if (todayRecord.lastBreakEndIso && !todayRecord.lastBreakStartIso) {
+      } else if (todayRecord.lastBreakEndIso && !todayRecord.lastBreakStartIso && !todayRecord.isOnBreak && todayRecord.is_on_break != 1) {
         resolvedOnBreak = false;
       }
 
@@ -1285,14 +1144,6 @@ const ESSView = {
 
       this.punchInTimestamp = resolvedTimestamp;
 
-      if (this.punchInTimestamp) {
-        const now = Date.now();
-        const totalElapsed = Math.floor((now - this.punchInTimestamp) / 1000);
-        this.workSeconds = Math.max(0, totalElapsed - this.totalBreakSeconds);
-      } else {
-        this.workSeconds = 0;
-      }
-
       if (this.isOnBreak) {
         if (todayRecord.lastBreakStartIso) {
           let bStartStr = todayRecord.lastBreakStartIso;
@@ -1313,6 +1164,15 @@ const ESSView = {
         this.breakStartTimestamp = null;
         this.stopBreakTimer();
         this.startTimer();
+      }
+
+      if (this.punchInTimestamp) {
+        const now = Date.now();
+        const totalElapsed = Math.floor((now - this.punchInTimestamp) / 1000);
+        const activeBreak = (this.isOnBreak && this.breakSeconds) ? this.breakSeconds : 0;
+        this.workSeconds = Math.max(0, totalElapsed - this.totalBreakSeconds - activeBreak);
+      } else {
+        this.workSeconds = 0;
       }
     }
 
@@ -1343,6 +1203,7 @@ const ESSView = {
           this.punchInTimestamp = null;
           this.punchOutTimestamp = null;
           this.breakStartTimestamp = null;
+          this.breakSessions = [];
           this.shiftDate = today;
           return;
         }
@@ -1355,6 +1216,7 @@ const ESSView = {
         this.isOnBreak = this.isPunchedIn ? !!state.isOnBreak : false;
         this.currentBreakType = this.isOnBreak ? state.currentBreakType || null : null;
         this.currentBreakLabel = this.isOnBreak ? state.currentBreakLabel || null : null;
+        this.breakSessions = Array.isArray(state.breakSessions) ? state.breakSessions : (this.breakSessions || []);
         this.totalBreakSeconds = state.totalBreakSeconds || 0;
         this.breakSeconds = this.isOnBreak ? state.breakSeconds || 0 : 0;
         this.punchInTimestamp = state.punchInTimestamp || null;
@@ -1385,8 +1247,18 @@ const ESSView = {
                 (this.isOnBreak ? this.breakSeconds : 0),
             );
           }
+
+          if (this.isOnBreak) {
+            this.startBreakTimer();
+            this.stopTimer();
+          } else {
+            this.stopBreakTimer();
+            this.startTimer();
+          }
         } else {
           this.workSeconds = state.workSeconds || 0;
+          this.stopTimer();
+          this.stopBreakTimer();
         }
       } else {
         this.shiftDate = today;
@@ -1412,6 +1284,7 @@ const ESSView = {
           !this.isShiftCompletedToday && this.isPunchedIn && !!this.isOnBreak,
         currentBreakType: this.isOnBreak ? this.currentBreakType || null : null,
         currentBreakLabel: this.isOnBreak ? this.currentBreakLabel || null : null,
+        breakSessions: Array.isArray(this.breakSessions) ? this.breakSessions : [],
         workSeconds: this.workSeconds || 0,
         totalBreakSeconds: this.totalBreakSeconds || 0,
         breakSeconds:
@@ -1428,7 +1301,9 @@ const ESSView = {
 
   updateTimecardUI() {
     const isSaturday = new Date().getDay() === 6;
-    const targetHoursStr = isSaturday ? '6h' : '8h';
+    const targetHoursStr = isSaturday ? '5h' : '8h';
+    const targetBadgeEl = document.getElementById("emp-work-target-badge");
+    if (targetBadgeEl) targetBadgeEl.textContent = `${targetHoursStr} Target`;
     const hrs = String(Math.floor(this.workSeconds / 3600)).padStart(2, "0");
     const mins = String(Math.floor((this.workSeconds % 3600) / 60)).padStart(
       2,
@@ -1702,60 +1577,69 @@ const ESSView = {
       if (el) {
         el.style.display = "inline-flex";
         if (this.isShiftCompletedToday) {
-          el.className = "btn btn-secondary disabled";
+          el.className = "btn timecard-action-btn btn-secondary disabled";
           el.setAttribute("disabled", "true");
           el.style.opacity = "0.55";
           el.style.cursor = "not-allowed";
+          el.style.background = "";
           el.style.color = "";
           el.style.borderColor = "";
           el.innerHTML = `
             <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z M6 1v3M10 1v3M14 1v3"/>
             </svg>
-            <span>Break</span>
+            <span id="break-btn-text">Break</span>
           `;
         } else if (!this.isPunchedIn) {
-          el.className = "btn btn-secondary";
-          el.removeAttribute("disabled");
-          el.style.opacity = "0.85";
-          el.style.cursor = "pointer";
+          el.className = "btn timecard-action-btn btn-secondary disabled";
+          el.setAttribute("disabled", "true");
+          el.style.opacity = "0.55";
+          el.style.cursor = "not-allowed";
+          el.style.background = "";
           el.style.color = "";
           el.style.borderColor = "";
           el.innerHTML = `
             <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z M6 1v3M10 1v3M14 1v3"/>
             </svg>
-            <span>Break</span>
+            <span id="break-btn-text">Break</span>
           `;
         } else if (this.isOnBreak) {
-          el.className = "btn btn-warning";
+          el.className = "btn timecard-action-btn btn-warning";
           el.removeAttribute("disabled");
           el.style.opacity = "1";
           el.style.cursor = "pointer";
-          el.style.color = "";
-          el.style.borderColor = "";
+          el.style.background = "#d97706";
+          el.style.borderColor = "#d97706";
+          el.style.color = "#ffffff";
           el.innerHTML = `
-            <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            <svg width="17" height="17" fill="currentColor" viewBox="0 0 24 24">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
             </svg>
-            <span>Resume</span>
+            <span id="break-btn-text">Resume</span>
           `;
         } else {
-          el.className = "btn btn-secondary";
+          el.className = "btn timecard-action-btn btn-secondary";
           el.removeAttribute("disabled");
           el.style.opacity = "1";
           el.style.cursor = "pointer";
+          el.style.background = "var(--bg-card, #ffffff)";
           el.style.color = "#d97706";
           el.style.borderColor = "#fcd34d";
           el.innerHTML = `
             <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z M6 1v3M10 1v3M14 1v3"/>
             </svg>
-            <span>Break</span>
+            <span id="break-btn-text">Break</span>
           `;
         }
       }
     });
+
+    const breakBtnTextEl = document.getElementById("break-btn-text");
+    if (breakBtnTextEl && this.isPunchedIn && !this.isShiftCompletedToday) {
+      breakBtnTextEl.textContent = this.isOnBreak ? "Resume" : "Break";
+    }
 
     // 4. Legacy single punch button fallback
     ["ess-punch-btn", "emp-punch-btn"].forEach((id) => {

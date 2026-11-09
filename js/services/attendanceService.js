@@ -158,8 +158,8 @@ const attendanceService = {
       const totalGrossMinutes = Math.min(720, Math.max(0, sessionMinutes));
 
       const isSat = this.isSaturday(r.date);
-      const targetWorkMins = isSat ? 360 : 480; // Saturday shift target = 6h (360m)
-      const halfDayCutoff = isSat ? 180 : 240;   // Saturday half-day cutoff = 3h (180m)
+      const targetWorkMins = isSat ? 300 : 480; // Saturday shift target = 5h (300m) core productivity; Weekdays = 8h (480m)
+      const halfDayCutoff = isSat ? 180 : 240;   // Saturday half-day cutoff = 3h (180m); Weekday half-day cutoff = 4h (240m)
 
       let effectiveBreakMinutes = r.totalBreakMinutes || 0;
       if (!isSat && effectiveBreakMinutes === 0 && (r.status === 'REGULARIZED' || totalGrossMinutes >= 540)) {
@@ -181,7 +181,7 @@ const attendanceService = {
       r.grossMinutes = totalGrossMinutes;
       r.grossHoursFormatted = `${grossHours}h ${String(grossMins).padStart(2, '0')}m`;
 
-      // Saturday shift = 6 hours work target. Overtime is only beyond 6h on Sat (8h on Weekdays).
+      // Saturday shift = 5 hours work target (6h total with 1h break). Overtime is only beyond 5h on Sat (8h on Weekdays).
       r.overtimeMinutes = workedMinutes > targetWorkMins ? (workedMinutes - targetWorkMins) : 0;
 
       // Ensure status is valid after checkOut
@@ -193,9 +193,37 @@ const attendanceService = {
       if (!r.status || r.status === 'PRESENT') {
         r.status = (r.lateMinutes > 0 ? 'LATE' : 'PRESENT');
       }
-      r.grossHoursFormatted = '0h 00m';
-      r.workedHoursFormatted = '0h 00m';
-      r.overtimeMinutes = 0;
+      const inMins = this.time12ToMinutes(r.checkIn);
+      const isToday = !r.date || r.date === this.getCompanyLocalDate();
+      let openGrossMinutes = 0;
+      if (isToday) {
+        const now = new Date();
+        const currentMins = now.getHours() * 60 + now.getMinutes();
+        if (currentMins >= inMins) {
+          openGrossMinutes = currentMins - inMins;
+        } else {
+          openGrossMinutes = Math.max(0, (1440 - inMins) + currentMins);
+        }
+      } else {
+        openGrossMinutes = 540;
+      }
+      openGrossMinutes = Math.min(720, Math.max(0, openGrossMinutes));
+      const effectiveBreakMinutes = r.totalBreakMinutes || Math.floor((r.totalBreakSeconds || 0) / 60);
+      const openWorkedMinutes = Math.max(0, openGrossMinutes - effectiveBreakMinutes);
+
+      const grossHours = Math.floor(openGrossMinutes / 60);
+      const grossMins = openGrossMinutes % 60;
+      r.grossMinutes = openGrossMinutes;
+      r.grossHoursFormatted = `${grossHours}h ${String(grossMins).padStart(2, '0')}m`;
+
+      const workedHours = Math.floor(openWorkedMinutes / 60);
+      const workedMins = openWorkedMinutes % 60;
+      r.workedMinutes = openWorkedMinutes;
+      r.workedHoursFormatted = `${workedHours}h ${String(workedMins).padStart(2, '0')}m`;
+
+      const isSat = this.isSaturday(r.date);
+      const targetWorkMins = isSat ? 300 : 480;
+      r.overtimeMinutes = openWorkedMinutes > targetWorkMins ? (openWorkedMinutes - targetWorkMins) : 0;
     }
 
     return r;
@@ -369,7 +397,10 @@ const attendanceService = {
           employee_code: employeeCode,
           punch_type: 'Break In',
           time: timeStr,
-          date: attendanceDate
+          date: attendanceDate,
+          break_type: punchData.breakType || 'LUNCH',
+          break_label: punchData.breakLabel || 'Break',
+          custom_reason: punchData.customReason || null
         });
         if (!res || !res.success) {
           throw new Error(res?.error || 'Failed to start break on server.');
@@ -383,7 +414,9 @@ const attendanceService = {
           time: timeStr,
           date: attendanceDate,
           break_duration: punchData.breakDuration || 0,
-          total_break_seconds: punchData.totalBreakSeconds || null
+          total_break_seconds: punchData.totalBreakSeconds || null,
+          break_type: punchData.breakType || null,
+          break_label: punchData.breakLabel || null
         });
         if (!res || !res.success) {
           throw new Error(res?.error || 'Failed to end break on server.');
@@ -511,12 +544,27 @@ const attendanceService = {
       const role = (AuthGuard._previewRoleId || AuthGuard.userProfile?.roleId || '').toString().toUpperCase().trim();
 
       let teamEmployees = [];
-      if (role === 'SUPER_ADMIN' || role === 'COMPANY_ADMIN' || role === 'ADMIN' || role === 'HR_MANAGER' || role === 'HR') {
+      const hasFullVisibility = [
+        'SUPER_ADMIN', 'COMPANY_ADMIN', 'ADMIN',
+        'HR_MANAGER', 'HR',
+        'OPERATIONS_MANAGER', 'OPS', 'PROCESS_OWNER',
+        'COMPLIANCE', 'COMPLIANCE_OFFICER', 'COMP'
+      ].includes(role);
+
+      if (hasFullVisibility) {
         teamEmployees = allEmps;
       } else {
-        // Leadership roles (OPERATIONS_MANAGER, MANAGER, PROCESS_OWNER, TEAM_LEAD):
-        // dynamic hierarchy scoping (includes all subordinates under them in the organizational tree)
+        // Leadership roles (MANAGER, TL): dynamic hierarchy scoping
         teamEmployees = await employeeService.getSubordinates(AuthGuard.userProfile, allEmps, { directOnly: false, forceScoped: true });
+        
+        // Failsafe: if allEmps was already scoped by backend employees.php for this TL/Manager
+        if (teamEmployees.length === 0 && allEmps.length > 0) {
+          teamEmployees = allEmps.filter(e => {
+            const eId = (e.id || e.userId || '').toString().trim();
+            const eCode = (e.employeeCode || '').toString().toUpperCase().trim();
+            return eId !== myId && (!myCode || eCode !== myCode);
+          });
+        }
       }
 
       if (teamEmployees.length === 0) return [];

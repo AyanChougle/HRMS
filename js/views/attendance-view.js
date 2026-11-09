@@ -31,17 +31,18 @@ const AttendanceView = {
 
     const isSuperAdmin = ['SUPER_ADMIN', 'COMPANY_ADMIN', 'ADMIN'].includes(canonicalRole) || desig.includes('super admin') || desig.includes('admin');
     const isHR = ['HR', 'HR_MANAGER'].includes(canonicalRole) || desig.includes('hr');
-    const isOps = ['OPS', 'OPERATIONS_MANAGER'].includes(canonicalRole) || desig.includes('operation');
+    const isOps = ['OPS', 'OPERATIONS_MANAGER', 'PROCESS_OWNER'].includes(canonicalRole) || desig.includes('operation');
+    const isCompliance = ['COMPLIANCE', 'COMPLIANCE_OFFICER', 'COMP'].includes(canonicalRole) || desig.includes('compliance');
     const isTL = ['TL', 'TEAM_LEAD'].includes(canonicalRole) || desig.includes('team lead') || desig.includes('team leader');
-    const isDeptManager = ['MANAGER', 'DEPARTMENT_MANAGER', 'PROCESS_OWNER'].includes(canonicalRole) || (desig.includes('manager') && !isOps);
+    const isDeptManager = ['MANAGER', 'DEPARTMENT_MANAGER'].includes(canonicalRole) || (desig.includes('manager') && !isOps);
 
     // Leadership with full operational attendance management
-    const canManageAttendance = isSuperAdmin || isHR || isOps;
+    const canManageAttendance = isSuperAdmin || isHR || isOps || isCompliance;
 
-    // Any leadership role responsible for subordinates
-    const isManager = isDeptManager || isTL || isOps || canManageAttendance;
+    // Any leadership role responsible for subordinates or team attendance
+    const isManager = isDeptManager || isTL || isOps || canManageAttendance || isCompliance;
     const canApproveRegularization = canManageAttendance || isManager;
-    const isStaffOnly = !canManageAttendance && !isDeptManager && !isTL;
+    const isStaffOnly = !canManageAttendance && !isDeptManager && !isTL && !isCompliance;
     const isEmployeeOnly = isStaffOnly;
 
     return {
@@ -50,6 +51,7 @@ const AttendanceView = {
       isSuperAdmin,
       isHR,
       isOps,
+      isCompliance,
       isTL,
       isDeptManager,
       canManageAttendance,
@@ -67,13 +69,27 @@ const AttendanceView = {
     const employeeId = AuthGuard.userProfile?.employeeId || AuthGuard.userProfile?.employeeCode || AuthGuard.currentUser?.uid || AuthGuard.userProfile?.id;
 
     const roleInfo = this.getUserRoleInfo();
-    const { isSuperAdmin, isHR, isOps, isTL, isDeptManager, canManageAttendance, isManager, canApproveRegularization, isEmployeeOnly, isStaffOnly, role } = roleInfo;
+    const { isSuperAdmin, isHR, isOps, isCompliance, isTL, isDeptManager, canManageAttendance, isManager, canApproveRegularization, isEmployeeOnly, isStaffOnly, role } = roleInfo;
 
     let teamIds = null;
     let myTeamEmps = [];
-    if (isTL || isDeptManager || isOps) {
+    if (isTL || isDeptManager || isOps || isHR || isCompliance || isSuperAdmin) {
       try {
-        myTeamEmps = await employeeService.getSubordinates(AuthGuard.userProfile, null, { directOnly: false, forceScoped: true });
+        if (isSuperAdmin || isHR || isOps || isCompliance) {
+          myTeamEmps = await employeeService.getEmployees();
+        } else {
+          myTeamEmps = await employeeService.getSubordinates(AuthGuard.userProfile, null, { directOnly: false, forceScoped: true });
+          if (!myTeamEmps || myTeamEmps.length === 0) {
+            const all = await employeeService.getEmployees();
+            const myId = AuthGuard.userProfile?.employeeId || AuthGuard.userProfile?.id || AuthGuard.currentUser?.uid;
+            const myCode = (AuthGuard.userProfile?.employeeCode || '').toUpperCase().trim();
+            myTeamEmps = all.filter(e => {
+              const eId = (e.id || e.userId || '').toString().trim();
+              const eCode = (e.employeeCode || '').toString().toUpperCase().trim();
+              return eId !== myId && (!myCode || eCode !== myCode);
+            });
+          }
+        }
         teamIds = myTeamEmps;
       } catch (err) {
         console.warn('Error loading team for attendance summary:', err);
@@ -82,11 +98,11 @@ const AttendanceView = {
 
     try {
       [summary, departments, todayRecord] = await Promise.all([
-        attendanceService.getTodaySummary(null, (isTL || isOps || isDeptManager) ? teamIds : null),
+        attendanceService.getTodaySummary(null, (isTL || isDeptManager) ? teamIds : null),
         departmentService.getDepartments(),
         attendanceService.getTodayRecord(employeeId)
       ]);
-      if ((isTL || isOps || isDeptManager) && myTeamEmps.length > 0) {
+      if (myTeamEmps.length > 0) {
         summary.totalEmployees = myTeamEmps.length;
       }
     } catch (e) {
@@ -166,7 +182,7 @@ const AttendanceView = {
             </div>
             <div class="kpi-value" style="font-size: 1.35rem;">${!todayRecord?.checkIn ? 'Not Marked' : (todayRecord.checkOut ? 'Shift Done' : (todayRecord.status === 'ON_BREAK' ? 'On Break' : 'On Shift'))}</div>
             <div class="kpi-label">Today's Shift Status</div>
-            <div class="kpi-subtitle">Schedule: 10:00 AM – 07:00 PM</div>
+            <div class="kpi-subtitle">Schedule: Mon–Fri 10:00 AM – 07:00 PM • Sat 10:00 AM – 04:00 PM (Half Day)</div>
           </div>
 
           <div class="kpi-card">
@@ -522,23 +538,41 @@ const AttendanceView = {
       { num: 12, name: 'December' }
     ];
 
+    const todayObj = new Date();
+    const todayIso = todayObj.toISOString().slice(0, 10);
+    const firstDayIso = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}-01`;
+
     if (typeof ModalManager !== 'undefined') {
       ModalManager.openModal({
-        title: 'Export Monthly Attendance Muster',
-        subtitle: 'Official RadeNextHR 18-Column Excel specification from Hostinger MySQL',
+        title: 'Export Attendance Muster & Records',
+        subtitle: 'Official OpenXML Excel (.xlsx) / CSV muster directly from Hostinger MySQL',
         contentHtml: `
           <div class="flex flex-col gap-4">
             <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 0;">
-              Select the target month and year to download attendance history, payable days, and working metrics.
+              Export attendance metrics, Total Days, Working Days, Present, Absent, Half Days, and Payable Days for every employee in your organization or team.
             </p>
             <div class="form-group">
               <label class="form-label required">Report Type</label>
               <select id="export-muster-type" class="form-control">
-                <option value="attendance" selected>Monthly Attendance Muster (Exact RadeNextHR 18-Column Summary)</option>
-                <option value="daily_attendance">Daily Attendance Register (Detailed Punches & Break Logs)</option>
+                <option value="attendance" selected>Monthly Attendance Muster (Exact RadeNextHR 19-Column Summary)</option>
+                <option value="daily_attendance">Daily Attendance Register (Detailed Punches, Break Logs & In/Out Times)</option>
               </select>
             </div>
-            <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 14px;">
+
+            <div class="form-group">
+              <label class="form-label required">Date Selection Mode</label>
+              <select id="export-muster-date-mode" class="form-control" onchange="
+                const isMonth = this.value === 'month';
+                document.getElementById('export-month-container').style.display = isMonth ? 'grid' : 'none';
+                document.getElementById('export-range-container').style.display = isMonth ? 'none' : 'grid';
+              ">
+                <option value="month" selected>Full Calendar Month (Target Month & Year)</option>
+                <option value="range">Selected Dates (Custom From Date & To Date Range)</option>
+              </select>
+            </div>
+
+            <!-- Full Calendar Month Controls -->
+            <div id="export-month-container" class="grid" style="grid-template-columns: 1fr 1fr; gap: 14px;">
               <div class="form-group">
                 <label class="form-label required">Target Month</label>
                 <select id="export-muster-month" class="form-control">
@@ -554,33 +588,116 @@ const AttendanceView = {
                 </select>
               </div>
             </div>
-            <div class="form-group">
-              <label class="form-label required">File Format</label>
-              <select id="export-muster-format" class="form-control">
-                <option value="xlsx" selected>Excel Spreadsheet (.xlsx) — Formatted Navy Blue Headers</option>
-                <option value="csv">Comma-Separated Values (.csv)</option>
-              </select>
+
+            <!-- Custom Selected Dates Controls -->
+            <div id="export-range-container" class="grid" style="grid-template-columns: 1fr 1fr; gap: 14px; display: none;">
+              <div class="form-group">
+                <label class="form-label required">Start Date (From)</label>
+                <input type="date" id="export-muster-start-date" class="form-control" value="${firstDayIso}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label required">End Date (To)</label>
+                <input type="date" id="export-muster-end-date" class="form-control" value="${todayIso}" />
+              </div>
             </div>
-            <div style="font-size: 0.78rem; color: var(--text-muted); background: var(--bg-hover); padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color, #cbd5e1); line-height: 1.5;">
-              • <strong>Holidays</strong> only count if they fall within the selected month.<br>
-              • <strong>Working Days</strong> = Total Days in Month minus Declared Holidays in that month.<br>
-              • Includes full team hierarchy, designations, overtime hours, and payable days.
+
+            <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 14px;">
+              <div class="form-group">
+                <label class="form-label">Department Filter</label>
+                <select id="export-muster-dept" class="form-control">
+                  <option value="" selected>All Departments (Full Workforce)</option>
+                  <option value="Sales">Sales</option>
+                  <option value="Operations">Operations</option>
+                  <option value="Human Resources">Human Resources (HR)</option>
+                  <option value="Compliance">Compliance & Legal</option>
+                  <option value="Information Technology">Information Technology (IT)</option>
+                  <option value="Management">Management</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label required">File Format</label>
+                <select id="export-muster-format" class="form-control">
+                  <option value="xlsx" selected>Excel Spreadsheet (.xlsx) — Formatted Navy Blue Headers</option>
+                  <option value="csv">Comma-Separated Values (.csv)</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="font-size: 0.78rem; color: var(--text-muted); background: var(--bg-hover); padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color, #cbd5e1); line-height: 1.6;">
+              • <strong>Total Days</strong>: Full calendar days in selected month or custom date range.<br>
+              • <strong>Working Days</strong>: Total Days minus declared holidays in that period.<br>
+              • <strong>Payable Days</strong>: Total Days minus unpaid absences & LWP + worked off-days.<br>
+              • <strong>Workforce Scope</strong>: Exports every active employee in your organization/team.
             </div>
           </div>
+        `,
+        footerHtml: `
+          <button type="button" class="btn btn-secondary btn-sm" data-modal-close>Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" id="export-muster-submit-btn" onclick="AttendanceView.submitMusterExport()">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="display: inline-block; vertical-align: middle; margin-right: 4px;">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            Download Official Muster
+          </button>
         `,
         confirmText: 'Download Official Muster',
         cancelText: 'Cancel',
         onConfirm: () => {
-          const exportType = document.getElementById('export-muster-type')?.value || 'attendance';
-          const month = document.getElementById('export-muster-month')?.value || curMonth;
-          const year = document.getElementById('export-muster-year')?.value || curYear;
-          const format = document.getElementById('export-muster-format')?.value || 'xlsx';
-          ModalManager.closeModal();
-          reportService.downloadBackendExport(exportType, format, { month, year });
+          AttendanceView.submitMusterExport();
         }
       });
     } else {
-      reportService.downloadBackendExport('attendance', 'xlsx');
+      AttendanceView.submitMusterExport();
+    }
+  },
+
+  submitMusterExport() {
+    const curMonth = new Date().getMonth() + 1;
+    const curYear = new Date().getFullYear();
+    const exportType = document.getElementById('export-muster-type')?.value || 'attendance';
+    const dateMode = document.getElementById('export-muster-date-mode')?.value || 'month';
+    const month = document.getElementById('export-muster-month')?.value || curMonth;
+    const year = document.getElementById('export-muster-year')?.value || curYear;
+    const startDate = document.getElementById('export-muster-start-date')?.value || '';
+    const endDate = document.getElementById('export-muster-end-date')?.value || '';
+    const department = document.getElementById('export-muster-dept')?.value || '';
+    const format = document.getElementById('export-muster-format')?.value || 'xlsx';
+
+    if (dateMode === 'range' && (!startDate || !endDate)) {
+      if (typeof Toast !== 'undefined') Toast.error('Please select both Start Date and End Date for custom date range.');
+      return;
+    }
+
+    if (typeof ModalManager !== 'undefined') {
+      ModalManager.closeModal();
+    }
+
+    const extraParams = {};
+    if (department) extraParams.department = department;
+
+    if (dateMode === 'range' && startDate && endDate) {
+      extraParams.start_date = startDate;
+      extraParams.end_date = endDate;
+    } else {
+      extraParams.month = month;
+      extraParams.year = year;
+    }
+
+    if (typeof reportService !== 'undefined' && reportService.downloadBackendExport) {
+      reportService.downloadBackendExport(exportType, format, extraParams);
+    } else {
+      const token = localStorage.getItem('auth_token') || sessionStorage.getItem('auth_token') || '';
+      const user = (typeof AuthGuard !== 'undefined' && AuthGuard.userProfile) ? AuthGuard.userProfile : {};
+      const params = new URLSearchParams();
+      params.set('type', exportType);
+      params.set('format', format);
+      if (token) params.set('token', token);
+      if (user.roleId || user.role) params.set('role', user.roleId || user.role);
+      if (user.employeeId || user.id) params.set('current_user_id', user.employeeId || user.id);
+      if (user.employeeCode) params.set('current_user_code', user.employeeCode);
+      Object.entries(extraParams).forEach(([k, v]) => params.set(k, v));
+
+      window.location.href = `https://hrmstfw.com/hostinger_backend/export.php?${params.toString()}`;
     }
   },
 
@@ -839,7 +956,7 @@ const AttendanceView = {
         <div class="card-header">
           <div>
             <div class="card-title">Today's Attendance Status (${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })})</div>
-            <div class="card-subtitle">General Shift: 10:00 AM – 07:00 PM IST (Grace Period: 15 mins)</div>
+            <div class="card-subtitle">General Shift: Mon–Fri 10:00 AM – 07:00 PM • Sat 10:00 AM – 04:00 PM (Half Day) IST (Grace Period: 15 mins)</div>
           </div>
           <span class="badge ${todayRecord?.checkIn && !todayRecord?.checkOut ? (todayRecord?.status === 'ON_BREAK' ? 'badge-warning' : 'badge-success') : (todayRecord?.checkOut ? 'badge-neutral' : 'badge-warning')}">
             <span class="badge-dot"></span> ${todayRecord?.checkIn && !todayRecord?.checkOut ? (todayRecord?.status === 'ON_BREAK' ? 'On Break (Paused)' : 'Currently Checked IN') : (todayRecord?.checkOut ? 'Shift Completed' : 'Not Checked In')}
@@ -1633,9 +1750,9 @@ const AttendanceView = {
               <tbody>
                 <tr>
                   <td class="font-semibold text-main">General Shift</td>
-                  <td><strong style="color: var(--primary);">10:00 AM – 07:00 PM</strong> (8h Work)</td>
+                  <td><strong style="color: var(--primary);">Mon–Fri 10:00 AM – 07:00 PM • Sat 10:00 AM – 04:00 PM (Half Day)</strong></td>
                   <td>1 Hour (Tracked)</td>
-                  <td><span class="badge badge-neutral">10 mins (past 10:10 AM = Late)</span></td>
+                  <td><span class="badge badge-neutral">15 mins (past 10:15 AM = Late)</span></td>
                 </tr>
               </tbody>
             </table>

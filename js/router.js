@@ -56,10 +56,6 @@ const Router = {
       requiredPerm: null,
       render: () => AssetsView.render()
     },
-    documents: {
-      requiredPerm: null,
-      render: () => DocumentsView.render()
-    },
     requests: {
       requiredPerm: null,
       render: () => RequestsView.render()
@@ -125,7 +121,7 @@ const Router = {
     const rawHash = window.location.hash.slice(1).trim();
     const route = rawHash.split('?')[0] || 'dashboard';
 
-    if (route === 'payroll' || route === 'payslip-templates') {
+    if (route === 'payroll' || route === 'payslip-templates' || route === 'documents') {
       window.location.hash = '#dashboard';
       return;
     }

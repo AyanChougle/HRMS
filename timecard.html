@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -23,10 +24,12 @@
       font-family: var(--font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
       color: var(--text-main, #0f172a);
     }
+
     .timecard-page-wrapper {
       max-width: 980px;
       margin: 0 auto;
     }
+
     .timecard-top-nav {
       display: flex;
       align-items: center;
@@ -35,6 +38,7 @@
       flex-wrap: wrap;
       gap: 12px;
     }
+
     .brand-link {
       display: inline-flex;
       align-items: center;
@@ -44,6 +48,7 @@
       font-weight: 700;
       font-size: 1.25rem;
     }
+
     .brand-logo-sq {
       width: 36px;
       height: 36px;
@@ -56,6 +61,7 @@
       font-weight: 800;
       font-size: 1.1rem;
     }
+
     .portal-return-btn {
       display: inline-flex;
       align-items: center;
@@ -69,27 +75,39 @@
       background: var(--bg-card, #ffffff);
       border: 1px solid var(--border-main, #e2e8f0);
       transition: all 0.2s ease;
-      box-shadow: var(--shadow-xs, 0 1px 2px rgba(0,0,0,0.05));
+      box-shadow: var(--shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.05));
     }
+
     .portal-return-btn:hover {
       background: var(--bg-hover, #f1f5f9);
       border-color: var(--border-strong, #cbd5e1);
     }
+
     .timecard-auth-prompt {
       background: var(--bg-card, #ffffff);
       border: 1px solid var(--border-main, #e2e8f0);
       border-radius: var(--radius-lg, 12px);
       padding: 48px 24px;
       text-align: center;
-      box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.05));
+      box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05));
     }
+
     .break-active-pulse {
       animation: pulse 2s infinite;
     }
+
     @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.55; }
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.55;
+      }
     }
+
     #toast-container {
       position: fixed;
       top: 24px;
@@ -101,6 +119,7 @@
     }
   </style>
 </head>
+
 <body>
   <div id="toast-container"></div>
 
@@ -109,7 +128,9 @@
     <header class="timecard-top-nav">
       <a href="index.html" class="brand-link">
         <span class="brand-logo-sq">D</span>
-        <span>Diallo HRMS <span style="font-size: 0.8rem; font-weight: 500; color: var(--text-secondary); margin-left: 4px;">Time Station</span></span>
+        <span>Diallo HRMS <span
+            style="font-size: 0.8rem; font-weight: 500; color: var(--text-secondary); margin-left: 4px;">Time
+            Station</span></span>
       </a>
       <div style="display: flex; align-items: center; gap: 12px;">
         <span id="user-display-pill" style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);"></span>
@@ -124,21 +145,26 @@
 
     <!-- Sign-In Required Container (Shown when unauthenticated) -->
     <div id="auth-required-box" class="timecard-auth-prompt" style="display: none;">
-      <div style="width: 56px; height: 56px; border-radius: 50%; background: rgba(37, 99, 235, 0.1); color: var(--primary, #2563eb); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 16px;">
+      <div
+        style="width: 56px; height: 56px; border-radius: 50%; background: rgba(37, 99, 235, 0.1); color: var(--primary, #2563eb); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 16px;">
         <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
         </svg>
       </div>
       <h2 style="font-size: 1.3rem; font-weight: 700; margin-bottom: 8px;">Authentication Required</h2>
       <p style="color: var(--text-secondary); font-size: 0.95rem; max-width: 440px; margin: 0 auto 24px auto;">
-        Please sign in with your official company credentials to access your daily shift station and record time punches.
+        Please sign in with your official company credentials to access your daily shift station and record time
+        punches.
       </p>
       <a href="login.html" class="btn btn-primary" style="padding: 10px 28px; font-weight: 600;">Sign In to HRMS</a>
     </div>
 
     <!-- Active Timecard Station Hero (Shown when authenticated) -->
     <main id="timecard-main-content">
-      <div class="card animate-fade-in" style="margin-bottom: 24px; border: 1.5px solid var(--border-main); box-shadow: var(--shadow-sm);" id="emp-timecard-hero-card">
+      <div class="card animate-fade-in"
+        style="margin-bottom: 24px; border: 1.5px solid var(--border-main); box-shadow: var(--shadow-sm);"
+        id="emp-timecard-hero-card">
         <div class="card-header timecard-header">
           <div class="timecard-header-main">
             <div class="card-title" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -160,50 +186,72 @@
           <div class="timecard-station-grid">
             <!-- Left: Work Time Display -->
             <div class="timecard-timer-card">
-              <div style="width: 44px; height: 44px; border-radius: 10px; background: rgba(59, 130, 246, 0.08); color: var(--primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <div
+                style="width: 44px; height: 44px; border-radius: 10px; background: rgba(59, 130, 246, 0.08); color: var(--primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                 <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
               <div style="min-width: 0; flex: 1;">
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                  <span style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Work Duration</span>
-                  <span style="font-size: 0.7rem; font-weight: 600; color: var(--text-muted); background: var(--bg-hover, #f1f5f9); padding: 2px 6px; border-radius: 4px; letter-spacing: 0.02em;">8h Target</span>
+                  <span
+                    style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Work
+                    Duration</span>
+                  <span
+                    style="font-size: 0.7rem; font-weight: 600; color: var(--text-muted); background: var(--bg-hover, #f1f5f9); padding: 2px 6px; border-radius: 4px; letter-spacing: 0.02em;">8h
+                    Target</span>
                 </div>
                 <div style="margin-top: 3px; display: flex; align-items: baseline; gap: 6px;">
-                  <span id="emp-live-timer" style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; font-size: 1.85rem; font-weight: 700; color: var(--text-main, #0f172a); letter-spacing: 0.03em; line-height: 1.1;">
+                  <span id="emp-live-timer"
+                    style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; font-size: 1.85rem; font-weight: 700; color: var(--text-main, #0f172a); letter-spacing: 0.03em; line-height: 1.1;">
                     00:00:00
                   </span>
                 </div>
-                <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                <div
+                  style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                   Status: <strong id="emp-timer-substatus">Ready to Check In</strong>
                 </div>
               </div>
             </div>
 
             <!-- Center: Break Time Tracker -->
-            <div class="timecard-timer-card" style="display: block; background: var(--bg-card, #ffffff); border: 1px solid var(--border-color, #e2e8f0);" id="emp-break-highlight-box">
+            <div class="timecard-timer-card"
+              style="display: block; background: var(--bg-card, #ffffff); border: 1px solid var(--border-color, #e2e8f0);"
+              id="emp-break-highlight-box">
               <div class="flex items-center justify-between" style="margin-bottom: 6px;">
                 <div class="flex items-center gap-2">
-                  <div style="width: 22px; height: 22px; border-radius: 6px; background: rgba(217, 119, 6, 0.12); color: #d97706; display: flex; align-items: center; justify-content: center;">
+                  <div
+                    style="width: 22px; height: 22px; border-radius: 6px; background: rgba(217, 119, 6, 0.12); color: #d97706; display: flex; align-items: center; justify-content: center;">
                     <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z M6 1v3M10 1v3M14 1v3" />
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z M6 1v3M10 1v3M14 1v3" />
                     </svg>
                   </div>
-                  <span style="font-size: 0.72rem; font-weight: 700; color: #d97706; text-transform: uppercase; letter-spacing: 0.05em;">Break Tracker</span>
+                  <span
+                    style="font-size: 0.72rem; font-weight: 700; color: #d97706; text-transform: uppercase; letter-spacing: 0.05em;">Break
+                    Tracker</span>
                 </div>
                 <span class="badge badge-neutral" style="font-size: 0.7rem;" id="emp-break-badge-status">1h Quota</span>
               </div>
               <div class="flex items-baseline justify-between" style="gap: 12px; margin-top: 4px;">
                 <div>
-                  <div style="font-size: 0.7rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;">Current</div>
-                  <div style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; font-size: 1.45rem; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.03em; line-height: 1.1; margin-top: 3px;" id="emp-break-timer">
+                  <div
+                    style="font-size: 0.7rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;">
+                    Current</div>
+                  <div
+                    style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; font-size: 1.45rem; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.03em; line-height: 1.1; margin-top: 3px;"
+                    id="emp-break-timer">
                     00:00
                   </div>
                 </div>
                 <div style="text-align: right;">
-                  <div style="font-size: 0.7rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;">Used / Quota</div>
-                  <div style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; font-size: 1.45rem; font-weight: 700; color: #d97706; letter-spacing: 0.03em; line-height: 1.1; margin-top: 3px;" id="emp-total-break">
+                  <div
+                    style="font-size: 0.7rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;">
+                    Used / Quota</div>
+                  <div
+                    style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; font-size: 1.45rem; font-weight: 700; color: #d97706; letter-spacing: 0.03em; line-height: 1.1; margin-top: 3px;"
+                    id="emp-total-break">
                     0m / 60m
                   </div>
                 </div>
@@ -214,33 +262,41 @@
             <div class="timecard-actions-panel">
               <div class="timecard-action-grid">
                 <!-- 1. Dedicated Punch In Button -->
-                <button class="btn timecard-action-btn btn-primary" id="emp-punch-in-btn" onclick="TimecardApp.punchIn()" style="background: #16a34a; border-color: #16a34a; color: #ffffff;">
+                <button class="btn timecard-action-btn btn-primary" id="emp-punch-in-btn"
+                  onclick="TimecardApp.punchIn()" style="background: #16a34a; border-color: #16a34a; color: #ffffff;">
                   <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013 3h7a3 3 0 013 3v1" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013 3h7a3 3 0 013 3v1" />
                   </svg>
                   <span id="punch-in-text">Punch In</span>
                 </button>
 
                 <!-- 2. Dedicated Punch Out Button -->
-                <button class="btn timecard-action-btn btn-secondary disabled" id="emp-punch-out-btn" onclick="TimecardApp.punchOut()" style="opacity: 0.5; cursor: not-allowed;" disabled>
+                <button class="btn timecard-action-btn btn-secondary disabled" id="emp-punch-out-btn"
+                  onclick="TimecardApp.punchOut()" style="opacity: 0.5; cursor: not-allowed;" disabled>
                   <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013 3h4a3 3 0 013 3v1" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013 3h4a3 3 0 013 3v1" />
                   </svg>
                   <span id="punch-out-text">Punch Out</span>
                 </button>
 
                 <!-- 3. Break Button -->
-                <button class="btn timecard-action-btn btn-secondary" id="emp-break-btn" onclick="TimecardApp.toggleBreak()">
+                <button class="btn timecard-action-btn btn-secondary" id="emp-break-btn"
+                  onclick="TimecardApp.toggleBreak()">
                   <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z M6 1v3M10 1v3M14 1v3" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z M6 1v3M10 1v3M14 1v3" />
                   </svg>
                   <span id="break-btn-text">Break</span>
                 </button>
 
                 <!-- 4. Apply Leave Button -->
-                <a href="index.html#leaves" class="btn btn-secondary timecard-action-btn" style="text-decoration: none; justify-content: center;">
+                <a href="index.html#leaves" class="btn btn-secondary timecard-action-btn"
+                  style="text-decoration: none; justify-content: center;">
                   <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
                   <span>Apply Leave</span>
                 </a>
@@ -264,16 +320,24 @@
           Choose the category for your break. Your break time is tracked against daily policy quotas.
         </p>
         <div style="display: flex; flex-direction: column; gap: 10px;">
-          <button type="button" class="btn btn-secondary" style="justify-content: flex-start; text-align: left; padding: 12px 16px;" onclick="TimecardApp.startBreakWithReason('Tea / Coffee Break (15m)')">
+          <button type="button" class="btn btn-secondary"
+            style="justify-content: flex-start; text-align: left; padding: 12px 16px;"
+            onclick="TimecardApp.startBreakWithReason('Tea / Coffee Break (15m)')">
             ☕ Tea / Coffee Break
           </button>
-          <button type="button" class="btn btn-secondary" style="justify-content: flex-start; text-align: left; padding: 12px 16px;" onclick="TimecardApp.startBreakWithReason('Lunch Break (45m)')">
+          <button type="button" class="btn btn-secondary"
+            style="justify-content: flex-start; text-align: left; padding: 12px 16px;"
+            onclick="TimecardApp.startBreakWithReason('Lunch Break (45m)')">
             🍽 Lunch Break
           </button>
-          <button type="button" class="btn btn-secondary" style="justify-content: flex-start; text-align: left; padding: 12px 16px;" onclick="TimecardApp.startBreakWithReason('Personal / Bio Break')">
+          <button type="button" class="btn btn-secondary"
+            style="justify-content: flex-start; text-align: left; padding: 12px 16px;"
+            onclick="TimecardApp.startBreakWithReason('Personal / Bio Break')">
             🚶 Personal / Bio Break
           </button>
-          <button type="button" class="btn btn-secondary" style="justify-content: flex-start; text-align: left; padding: 12px 16px;" onclick="TimecardApp.startBreakWithReason('Official Break / Discussion')">
+          <button type="button" class="btn btn-secondary"
+            style="justify-content: flex-start; text-align: left; padding: 12px 16px;"
+            onclick="TimecardApp.startBreakWithReason('Official Break / Discussion')">
             💼 Official Discussion
           </button>
         </div>
@@ -686,4 +750,5 @@
     });
   </script>
 </body>
+
 </html>

@@ -4,15 +4,15 @@ const complianceService = {
   // Master Company Policies & Rules Format
   MASTER_POLICIES: {
     companyOverview: {
-      name: "Diallo % (Diallo India Private Limited)",
+      name: "Diallo (Diallo India Private Limited)",
       location: "HQ - Mumbai, Maharashtra",
-      workingDays: "6 Days (Monday to Saturday)",
-      workingHours: "9 Hours (10:00 AM – 07:00 PM)",
+      workingDays: "6 Days (Monday to Saturday • Saturday Half Day)",
+      workingHours: "Mon–Fri: 10:00 AM – 07:00 PM (8h Work + 1h Break, 9 Hours Total) • Sat: 10:00 AM – 04:00 PM (5h Work + 1h Break, 6 Hours Total Half Day)",
       weeklyOff: "Sunday and Declared Government Holidays",
       hrContact: "9372868617",
     },
     timingsAndDressCode: {
-      officeTimings: "10:00 AM to 07:00 PM",
+      officeTimings: "Mon–Fri: 10:00 AM to 07:00 PM | Sat: 10:00 AM to 04:00 PM (Half Day)",
       dressCode: "Monday to Wednesday: Formal | Thursday to Saturday: Casual",
     },
     attendanceRules: {
@@ -270,12 +270,12 @@ const complianceService = {
       },
       {
         id: "CUTOFF_LATE",
-        title: "Reporting After 11:10 AM",
+        title: "Reporting After 11:30 AM",
         penalty: "Automatic Half-Day Salary Deduction",
         condition:
-          "Punching in past 11:10:00 AM (more than 70 minutes after official shift start).",
+          "Punching in past 11:30:00 AM (more than 90 minutes after official shift start).",
         explanation:
-          "Arrival after 11:10 AM is automatically categorized as Half-Day work. The afternoon shift must still be completed until 07:00 PM.",
+          "Arrival after 11:30 AM is automatically categorized as Half-Day work. The afternoon shift must still be completed until 07:00 PM (or 04:00 PM on Saturdays).",
         severity: "MEDIUM",
       },
       {
@@ -283,9 +283,9 @@ const complianceService = {
         title: "Excessive Breaks (>60 Minutes)",
         penalty: "Non-Work Hour Deduction & Timecard Correction",
         condition:
-          "Taking more than 1 hour (60 minutes) total break time during the 10:00 AM to 07:00 PM shift.",
+          "Taking more than 1 hour (60 minutes) total break time during the 10:00 AM to 07:00 PM shift (or Saturday shift).",
         explanation:
-          "The daily shift consists of 8 hours of productive work and 1 hour of break. Any break time exceeding 60 minutes reduces productive work below 8 hours and is subject to proportional pay deduction or attendance warnings.",
+          "The daily shift consists of core productive work and break allowance (up to 60m). Any break time exceeding 60 minutes reduces productive work below required hours and is subject to proportional pay deduction or attendance warnings.",
         severity: "LOW",
       },
       {
@@ -293,9 +293,9 @@ const complianceService = {
         title: "Early Departure Without Permission",
         penalty: "Half-Day Salary Deduction",
         condition:
-          "Punching out before 07:00 PM without prior manager authorization or half-day approval.",
+          "Punching out before 07:00 PM (or before 04:00 PM on Saturdays) without prior manager authorization or half-day approval.",
         explanation:
-          "Employees must complete their full shift until 07:00 PM. Leaving early without authorization triggers an early departure violation.",
+          "Employees must complete their full shift until 07:00 PM on weekdays or 04:00 PM on Saturdays. Leaving early without authorization triggers an early departure violation.",
         severity: "MEDIUM",
       },
     ],

@@ -2,7 +2,7 @@
 const roleAccessService = {
   COLLECTION: 'systemConfig',
   DOC_ID: 'role_page_permissions',
-  STORAGE_KEY: 'diallo_role_page_permissions_v7',
+  STORAGE_KEY: 'diallo_role_page_permissions_v8',
 
   // Master Registry of all system views and navigation pages
   PAGES: [
@@ -18,7 +18,6 @@ const roleAccessService = {
     { key: 'expenses', label: 'Expense Claims', category: 'Finance', icon: 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z' },
     { key: 'assets', label: 'IT Assets Management', category: 'Operations', icon: 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
     { key: 'performance', label: 'Performance & Appraisals', category: 'Talent', icon: 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138z' },
-    { key: 'documents', label: 'Documents & Dossiers', category: 'HR Operations', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
     { key: 'requests', label: 'HR Helpdesk Requests', category: 'HR Operations', icon: 'M8 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-2m-4-1v8m0 0l3-3m-3 3L9 8m-5 5h2.586a1 1 0 01.707.293l2.414 2.414a1 1 0 00.707.293h3.172a1 1 0 00.707-.293l2.414-2.414a1 1 0 01.707-.293H20' },
     
     { key: 'communication', label: 'Notice Board & Comms', category: 'Engagement', icon: 'M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z' },
@@ -34,32 +33,32 @@ const roleAccessService = {
     ADMIN: [
       'dashboard', 'people', 'create-employee', 'training', 'attendance', 'leave',
       'compliance', 'recruitment', 'expenses', 'assets', 'performance',
-      'documents', 'requests', 'communication', 'reports', 'users', 'role-permissions',
+      'requests', 'communication', 'reports', 'users', 'role-permissions',
       'settings', 'ess'
     ],
     HR: [
       'dashboard', 'people', 'create-employee', 'training', 'attendance', 'leave', 'recruitment', 'compliance', 'expenses', 'assets', 'performance',
-      'documents', 'requests', 'communication', 'reports', 'users', 'ess'
+      'requests', 'communication', 'reports', 'users', 'ess'
     ],
     OPS: [
       'dashboard', 'people', 'attendance', 'leave', 'performance', 'compliance',
-      'assets', 'documents', 'requests', 'communication', 'reports', 'ess'
+      'assets', 'requests', 'communication', 'reports', 'ess'
     ],
     COMPLIANCE: [
-      'dashboard', 'compliance', 'documents', 'reports', 'attendance', 'leave',
+      'dashboard', 'compliance', 'reports', 'attendance', 'leave',
       'communication', 'requests', 'ess'
     ],
     MANAGER: [
       'dashboard', 'people', 'attendance', 'leave', 'performance', 'compliance',
-      'documents', 'requests', 'communication', 'reports', 'ess'
+      'requests', 'communication', 'reports', 'ess'
     ],
     TL: [
       'dashboard', 'people', 'attendance', 'leave', 'performance', 'compliance',
-      'documents', 'requests', 'communication', 'reports', 'ess'
+      'requests', 'communication', 'reports', 'ess'
     ],
     EMPLOYEE: [
       'dashboard', 'ess', 'attendance', 'leave', 'performance', 'compliance',
-      'assets', 'documents', 'requests', 'communication'
+      'assets', 'requests', 'communication'
     ]
   },
 
@@ -74,6 +73,7 @@ const roleAccessService = {
       localStorage.removeItem('diallo_role_page_permissions_v4');
       localStorage.removeItem('diallo_role_page_permissions_v5');
       localStorage.removeItem('diallo_role_page_permissions_v6');
+      localStorage.removeItem('diallo_role_page_permissions_v7');
       const local = localStorage.getItem(this.STORAGE_KEY);
       if (local) {
         this.cachedConfig = JSON.parse(local);
@@ -106,16 +106,18 @@ const roleAccessService = {
       pages = [...this.DEFAULT_ROLE_PAGES.EMPLOYEE];
     }
 
-    const isHrOrAdmin = ['ADMIN', 'SUPER_ADMIN', 'HR', 'HR_MANAGER'].includes(r);
-    // Unconditional security: Non-admin/HR roles NEVER see payroll or payslip-templates
-    if (!isHrOrAdmin) {
-      pages = pages.filter(p => p !== 'payroll' && p !== 'payslip-templates');
-    }
+    // Unconditional security: Hard remove payroll, payslips, and documents across all roles
+    pages = pages.filter(p => p !== 'payroll' && p !== 'payslip-templates' && p !== 'documents');
 
     return pages;
   },
 
   isRouteAllowed(roleId, routeKey) {
+    // Hard removal: Documents and Payroll routes are universally deactivated
+    if (routeKey === 'documents' || routeKey === 'payroll' || routeKey === 'payslip-templates') {
+      return false;
+    }
+
     const r = (roleId || 'EMPLOYEE').toUpperCase().trim();
     if (r === 'SUPER_ADMIN' || r === 'ADMIN' || r === 'COMPANY_ADMIN') return true;
 

@@ -5,10 +5,8 @@ const workflowService = {
     { code: 'LEAVE', name: 'Leave & Time-Off Requests' },
     { code: 'EXPENSES', name: 'Expense & Reimbursement Claims' },
     { code: 'ATTENDANCE', name: 'Attendance Regularization' },
-    { code: 'DOCUMENTS', name: 'Document Verification' },
     { code: 'PROFILE_CHANGE', name: 'Employee Profile & Bank Updates' },
     { code: 'HR_REQUESTS', name: 'HR Helpdesk & Certificates' },
-    { code: 'PAYROLL', name: 'Monthly Payroll Run Sign-Off' },
     { code: 'ASSETS', name: 'Asset Requisitions & Returns' },
     { code: 'RECRUITMENT', name: 'Job Requisition & Offer Releases' },
     { code: 'PERFORMANCE', name: 'Appraisal Reviews Sign-Off' }

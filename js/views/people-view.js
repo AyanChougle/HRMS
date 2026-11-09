@@ -36,17 +36,26 @@ const PeopleView = {
     const myCode = (user.employeeCode || user.employee_code || '').toUpperCase().trim();
     const myName = (user.displayName || user.display_name || user.fullName || '').toLowerCase().trim();
 
+    const isFullCensusRole = ['SUPER_ADMIN', 'COMPANY_ADMIN', 'ADMIN', 'HR_MANAGER', 'HR', 'OPERATIONS_MANAGER', 'OPS', 'PROCESS_OWNER', 'COMPLIANCE', 'COMPLIANCE_OFFICER', 'COMP'].includes(userRole);
     const isSuperAdminOrHR = ['SUPER_ADMIN', 'COMPANY_ADMIN', 'ADMIN', 'HR_MANAGER', 'HR'].includes(userRole);
     const canOnboard = isSuperAdminOrHR;
 
-    // Apply strict team-level scoping for non-Admin/HR roles
-    if (!isSuperAdminOrHR) {
-      if (['TEAM_LEAD', 'TL', 'MANAGER', 'OPERATIONS_MANAGER', 'OPS', 'PROCESS_OWNER'].includes(userRole)) {
-        employees = await employeeService.getSubordinates(user, employees, { directOnly: false, forceScoped: true });
+    // Apply strict team-level scoping for non-Admin/HR/OPS/COMP roles
+    if (!isFullCensusRole) {
+      if (['TEAM_LEAD', 'TL', 'MANAGER', 'DEPARTMENT_MANAGER'].includes(userRole)) {
+        const subs = await employeeService.getSubordinates(user, employees, { directOnly: false, forceScoped: true });
+        if (subs && subs.length > 0) {
+          employees = subs;
+        } else if (employees.length > 1) {
+          // Failsafe: employees.php already filtered server-side to this leader's team
+          employees = employees.filter(e => {
+            const eId = (e.id || e.userId || '').toString().trim();
+            const eCode = (e.employeeCode || '').toString().toUpperCase().trim();
+            return eId !== myId && (!myCode || eCode !== myCode);
+          });
+        }
       } else if (userRole === 'DIGITAL_MARKETING' || userRole === 'DIGITAL') {
         employees = employees.filter(e => (e.department || '').toLowerCase().trim() === 'digital');
-      } else if (userRole === 'COMPLIANCE') {
-        employees = employees.filter(e => (e.department || '').toLowerCase().trim() === 'compliance');
       } else {
         // Individual staff: only see colleagues under the same manager
         const myManager = (user.manager || '').toLowerCase().trim();

@@ -36,7 +36,6 @@ const navigation = {
   compliance: [
     { label: "Dashboard", icon: "dashboard", route: "#dashboard" },
     { label: "Compliance Dossiers", icon: "shield", route: "#compliance" },
-    { label: "Document Verification", icon: "folder", route: "#documents" },
     { label: "Audit Reports", icon: "bar-chart", route: "#reports" },
     { label: "Attendance Records", icon: "clock", route: "#attendance" },
     { label: "Leave Records", icon: "calendar", route: "#leave" },
@@ -65,7 +64,7 @@ const navigation = {
     { label: "My Profile (ESS)", icon: "user", route: "#ess" },
     { label: "My Attendance & Breaks", icon: "clock", route: "#attendance" },
     { label: "My Leave Balance", icon: "calendar", route: "#leave" },
-    { label: "My Documents & Policies", icon: "shield", route: "#compliance" },
+    { label: "Compliance & HR Policies", icon: "shield", route: "#compliance" },
     { label: "Notice Board", icon: "message", route: "#communication" }
   ]
 };

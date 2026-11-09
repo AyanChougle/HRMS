@@ -1,9 +1,8 @@
-
 const EmployeeDashboardView = {
   async render() {
     const employeeId =
       AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid;
-    const myEmpCode = AuthGuard.userProfile?.employeeCode || '';
+    const myEmpCode = AuthGuard.userProfile?.employeeCode || "";
     if (typeof ESSView !== "undefined") {
       try {
         let todayRecord = await attendanceService.getTodayRecord(employeeId);
@@ -29,7 +28,7 @@ const EmployeeDashboardView = {
       .trim();
     const isTrainee = rawRole === "TRAINEE";
     const isAgreementSigned = !!localStorage.getItem(
-      "diallo_trainee_agreement_" + (employeeId || "trainee")
+      "diallo_trainee_agreement_" + (employeeId || "trainee"),
     );
     const todayStr = new Date().toLocaleDateString("en-US", {
       weekday: "long",
@@ -142,7 +141,7 @@ const EmployeeDashboardView = {
                   </div>
                   <span style="font-size: 0.72rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em;">Work Duration</span>
                 </div>
-                <span class="badge badge-neutral" style="font-size: 0.7rem; font-weight: 600;">8h Target</span>
+                <span id="emp-work-target-badge" class="badge badge-neutral" style="font-size: 0.7rem; font-weight: 600;">${new Date().getDay() === 6 ? '5h' : '8h'} Target</span>
               </div>
               
               <div class="flex items-baseline justify-between" style="gap: 12px; margin-top: 2px;">
@@ -201,8 +200,9 @@ const EmployeeDashboardView = {
             <div class="timecard-actions-panel">
               <div class="timecard-action-grid">
                 <!-- 1. Dedicated Punch In Button / Sign Agreement if not signed -->
-                ${isTrainee && !isAgreementSigned
-        ? `
+                ${
+                  isTrainee && !isAgreementSigned
+                    ? `
                 <button class="btn timecard-action-btn btn-primary" id="emp-punch-in-btn" onclick="EmployeeDashboardView.openTraineeAgreementModal()" style="background: var(--primary); border-color: var(--primary); color: #ffffff; font-weight: 700;">
                   <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -210,40 +210,47 @@ const EmployeeDashboardView = {
                   <span>Sign Agreement</span>
                 </button>
         `
-        : `
+                    : `
                 <button class="btn timecard-action-btn ${ESSView.isShiftCompletedToday ? "btn-secondary disabled" : ESSView.isPunchedIn ? "btn-secondary disabled" : "btn-primary"}" id="emp-punch-in-btn" onclick="EmployeeDashboardView.handlePunchIn()" style="${ESSView.isShiftCompletedToday ? "opacity: 0.55; cursor: not-allowed;" : ESSView.isPunchedIn ? "opacity: 0.85; cursor: default; background: #f0fdf4; border-color: #86efac; color: #166534;" : "background: #16a34a; border-color: #16a34a; color: #ffffff;"}" ${ESSView.isShiftCompletedToday || ESSView.isPunchedIn ? "disabled" : ""}>
                   <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    ${ESSView.isPunchedIn || ESSView.isShiftCompletedToday
-        ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>'
-        : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013 3h7a3 3 0 013 3v1"/>'
-      }
+                    ${
+                      ESSView.isPunchedIn || ESSView.isShiftCompletedToday
+                        ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>'
+                        : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013 3h7a3 3 0 013 3v1"/>'
+                    }
                   </svg>
                   <span>${ESSView.isPunchedIn || ESSView.isShiftCompletedToday ? "Punched In" : "Punch In"}</span>
                 </button>
-        `}
+        `
+                }
 
                 <!-- 2. Dedicated Punch Out Button -->
                 <button class="btn timecard-action-btn ${ESSView.isShiftCompletedToday ? "btn-secondary disabled" : ESSView.isPunchedIn ? "btn-secondary" : "btn-secondary disabled"}" id="emp-punch-out-btn" onclick="ESSView.punchOut()" style="${ESSView.isShiftCompletedToday ? "opacity: 0.7; cursor: not-allowed; background: #fef2f2; border-color: #fecaca; color: #991b1b;" : ESSView.isPunchedIn ? "color: #dc2626; border-color: #fca5a5; background: #fff5f5; cursor: pointer;" : "opacity: 0.5; cursor: not-allowed;"}" ${ESSView.isShiftCompletedToday || !ESSView.isPunchedIn ? "disabled" : ""}>
                   <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    ${ESSView.isShiftCompletedToday
-        ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>'
-        : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>'
-      }
+                    ${
+                      ESSView.isShiftCompletedToday
+                        ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>'
+                        : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>'
+                    }
                   </svg>
                   <span>${ESSView.isShiftCompletedToday ? "Punched Out" : "Punch Out"}</span>
                 </button>
                 
                 <!-- 3. Break Button -->
-                <button class="btn timecard-action-btn ${ESSView.isShiftCompletedToday ? "btn-secondary disabled" : ESSView.isOnBreak ? "btn-warning" : "btn-secondary"}" id="emp-break-btn" onclick="ESSView.toggleBreak()" style="${ESSView.isShiftCompletedToday ? "opacity: 0.55; cursor: not-allowed;" : !ESSView.isOnBreak && ESSView.isPunchedIn ? "color: #d97706; border-color: #fcd34d;" : ""}${isTrainee ? " grid-column: span 2;" : ""}" ${ESSView.isShiftCompletedToday ? "disabled" : ""}>
-                  <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${ESSView.isOnBreak ? "M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z M21 12a9 9 0 11-18 0 9 9 0 0118 0z" : "M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z M6 1v3M10 1v3M14 1v3"}"/>
+                <button class="btn timecard-action-btn ${ESSView.isShiftCompletedToday ? "btn-secondary disabled" : !ESSView.isPunchedIn ? "btn-secondary disabled" : ESSView.isOnBreak ? "btn-warning" : "btn-secondary"}" id="emp-break-btn" onclick="ESSView.toggleBreak()" style="${ESSView.isShiftCompletedToday || !ESSView.isPunchedIn ? "opacity: 0.55; cursor: not-allowed;" : ESSView.isOnBreak ? "background: #d97706; border-color: #d97706; color: #ffffff;" : "color: #d97706; border-color: #fcd34d;"}${isTrainee ? " grid-column: span 2;" : ""}" ${ESSView.isShiftCompletedToday || !ESSView.isPunchedIn ? "disabled" : ""}>
+                  <svg width="17" height="17" fill="${ESSView.isOnBreak ? "currentColor" : "none"}" viewBox="0 0 24 24" stroke="${ESSView.isOnBreak ? "none" : "currentColor"}">
+                    ${ESSView.isOnBreak
+                      ? '<polygon points="5 3 19 12 5 21 5 3"></polygon>'
+                      : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z M6 1v3M10 1v3M14 1v3"/>'
+                    }
                   </svg>
-                  <span>${ESSView.isShiftCompletedToday ? "Break" : ESSView.isOnBreak ? "Resume" : "Break"}</span>
+                  <span id="break-btn-text">${ESSView.isShiftCompletedToday ? "Break" : ESSView.isOnBreak ? "Resume" : "Break"}</span>
                 </button>
 
                 <!-- 4. Apply Leave Button (Only for Non-Trainees) -->
-                ${!isTrainee
-        ? `
+                ${
+                  !isTrainee
+                    ? `
                   <button class="btn btn-secondary timecard-action-btn" onclick="Forms.openApplyLeaveModal()">
                     <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
@@ -251,8 +258,8 @@ const EmployeeDashboardView = {
                     <span>Apply Leave</span>
                   </button>
                 `
-        : ""
-      }
+                    : ""
+                }
               </div>
             </div>
 
@@ -264,8 +271,9 @@ const EmployeeDashboardView = {
       <div class="card" style="margin-bottom: 24px; padding: 18px 20px;">
         <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px;">Quick Self-Service Actions</div>
         <div class="emp-quick-launchpad">
-          ${isTrainee
-        ? `
+          ${
+            isTrainee
+              ? `
             <button class="btn btn-soft" style="padding: 12px; height: auto; flex-direction: column; gap: 8px; justify-content: center; text-align: center; border-radius: var(--radius-md); border: 1.5px solid var(--primary); background: rgba(37, 99, 235, 0.08);" onclick="EmployeeDashboardView.openTraineeAgreementModal()">
               <span style="color: var(--primary); display: flex; align-items: center; justify-content: center;">
                 <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -294,7 +302,7 @@ const EmployeeDashboardView = {
               <span style="font-size: 0.85rem; font-weight: 600;">Timecard & Logs</span>
             </button>
           `
-        : `
+              : `
             <button class="btn btn-soft" style="padding: 12px; height: auto; flex-direction: column; gap: 8px; justify-content: center; text-align: center; border-radius: var(--radius-md);" onclick="Forms.openApplyLeaveModal()">
               <span style="color: var(--primary); display: flex; align-items: center; justify-content: center;">
                 <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
@@ -323,11 +331,11 @@ const EmployeeDashboardView = {
               <span style="font-size: 0.85rem; font-weight: 600;">Request Salary Slip</span>
             </button>
 
-            <button class="btn btn-soft" style="padding: 12px; height: auto; flex-direction: column; gap: 8px; justify-content: center; text-align: center; border-radius: var(--radius-md);" onclick="Router.navigate('documents')">
+            <button class="btn btn-soft" style="padding: 12px; height: auto; flex-direction: column; gap: 8px; justify-content: center; text-align: center; border-radius: var(--radius-md);" onclick="Router.navigate('compliance')">
               <span style="color: var(--info); display: flex; align-items: center; justify-content: center;">
-                <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+                <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
               </span>
-              <span style="font-size: 0.85rem; font-weight: 600;">My Documents</span>
+              <span style="font-size: 0.85rem; font-weight: 600;">Company Policies</span>
             </button>
 
             <button class="btn btn-soft" style="padding: 12px; height: auto; flex-direction: column; gap: 8px; justify-content: center; text-align: center; border-radius: var(--radius-md);" onclick="Router.navigate('assets')">
@@ -344,7 +352,7 @@ const EmployeeDashboardView = {
               <span style="font-size: 0.85rem; font-weight: 600;">Goals & Appraisal</span>
             </button>
           `
-      }
+          }
         </div>
       </div>
 
@@ -352,7 +360,9 @@ const EmployeeDashboardView = {
       <div class="dashboard-grid">
         
         <!-- Leave Balances (Single Paid Leave Scheme) or Trainee Terms Agreement -->
-        ${isTrainee ? `
+        ${
+          isTrainee
+            ? `
         <div class="col-span-6 card" style="border: 2px solid rgba(37, 99, 235, 0.2); background: var(--bg-surface);">
           <div class="card-header">
             <div>
@@ -386,7 +396,8 @@ const EmployeeDashboardView = {
             </div>
           </div>
         </div>
-        ` : `
+        `
+            : `
         <div class="col-span-6 card">
           <div class="card-header">
             <div>
@@ -427,7 +438,8 @@ const EmployeeDashboardView = {
             </div>
           </div>
         </div>
-        `}
+        `
+        }
 
         <!-- Performance Goals Card (Non-Trainee) / Curriculum Track (Trainee) -->
         ${
@@ -503,7 +515,9 @@ const EmployeeDashboardView = {
         }
 
         <!-- Upcoming Official Paid Holidays Card -->
-        ${!isTrainee ? `
+        ${
+          !isTrainee
+            ? `
         <div class="col-span-6 card">
           <div class="card-header">
             <div>
@@ -555,10 +569,12 @@ const EmployeeDashboardView = {
             </div>
           </div>
         </div>
-        ` : ''}
+        `
+            : ""
+        }
 
         <!-- Weekly Shift & Punctuality Overview -->
-        <div class="${isTrainee ? 'col-span-12' : 'col-span-6'} card">
+        <div class="${isTrainee ? "col-span-12" : "col-span-6"} card">
           <div class="card-header" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
             <div>
               <div class="card-title">This Week's Attendance Rhythm</div>
@@ -568,71 +584,83 @@ const EmployeeDashboardView = {
           </div>
           <div class="card-body">
             <div class="week-rhythm-grid">
-              ${weekDays.map(wd => {
-        const rec = attMap.get(wd.iso);
-        let badgeClass = 'badge-neutral';
-        let statusLabel = 'Scheduled';
-        let iconColor = 'var(--text-muted)';
-        let iconPath = 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z';
-        let cardBg = 'var(--bg-hover)';
-        let borderStyle = '1px solid var(--border-main)';
+              ${weekDays
+                .map((wd) => {
+                  const rec = attMap.get(wd.iso);
+                  let badgeClass = "badge-neutral";
+                  let statusLabel = "Scheduled";
+                  let iconColor = "var(--text-muted)";
+                  let iconPath = "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z";
+                  let cardBg = "var(--bg-hover)";
+                  let borderStyle = "1px solid var(--border-main)";
 
-        if (wd.isToday) {
-          cardBg = 'var(--primary-light)';
-          borderStyle = '1px solid var(--primary)';
-          iconColor = 'var(--primary)';
-          if (ESSView.isShiftCompletedToday) {
-            badgeClass = 'badge-success';
-            statusLabel = 'Completed';
-            iconPath = 'M5 13l4 4L19 7';
-          } else if (ESSView.isPunchedIn) {
-            badgeClass = ESSView.isOnBreak ? 'badge-warning' : 'badge-primary';
-            statusLabel = ESSView.isOnBreak ? 'Break' : 'Active';
-          } else {
-            badgeClass = 'badge-neutral';
-            statusLabel = 'Pending';
-          }
-        } else if (wd.isPast) {
-          if (rec) {
-            if (rec.status === 'PRESENT' || rec.status === 'REGULARIZED') {
-              badgeClass = 'badge-success';
-              statusLabel = 'On Time';
-              iconColor = 'var(--success)';
-              iconPath = 'M5 13l4 4L19 7';
-            } else if (rec.status === 'LATE') {
-              badgeClass = 'badge-warning';
-              statusLabel = 'Late';
-              iconColor = 'var(--warning)';
-              iconPath = 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z';
-            } else if (rec.status === 'HALF_DAY') {
-              badgeClass = 'badge-warning';
-              statusLabel = 'Half Day';
-              iconColor = 'var(--warning)';
-            } else if (rec.status === 'LEAVE' || rec.status === 'ON_LEAVE') {
-              badgeClass = 'badge-info';
-              statusLabel = 'Leave';
-              iconColor = 'var(--info)';
-              iconPath = 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z';
-            } else {
-              badgeClass = 'badge-neutral';
-              statusLabel = rec.status || 'Logged';
-            }
-          } else {
-            badgeClass = 'badge-neutral';
-            statusLabel = 'Unlogged';
-          }
-        }
+                  if (wd.isToday) {
+                    cardBg = "var(--primary-light)";
+                    borderStyle = "1px solid var(--primary)";
+                    iconColor = "var(--primary)";
+                    if (ESSView.isShiftCompletedToday) {
+                      badgeClass = "badge-success";
+                      statusLabel = "Completed";
+                      iconPath = "M5 13l4 4L19 7";
+                    } else if (ESSView.isPunchedIn) {
+                      badgeClass = ESSView.isOnBreak
+                        ? "badge-warning"
+                        : "badge-primary";
+                      statusLabel = ESSView.isOnBreak ? "Break" : "Active";
+                    } else {
+                      badgeClass = "badge-neutral";
+                      statusLabel = "Pending";
+                    }
+                  } else if (wd.isPast) {
+                    if (rec) {
+                      if (
+                        rec.status === "PRESENT" ||
+                        rec.status === "REGULARIZED"
+                      ) {
+                        badgeClass = "badge-success";
+                        statusLabel = "On Time";
+                        iconColor = "var(--success)";
+                        iconPath = "M5 13l4 4L19 7";
+                      } else if (rec.status === "LATE") {
+                        badgeClass = "badge-warning";
+                        statusLabel = "Late";
+                        iconColor = "var(--warning)";
+                        iconPath =
+                          "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z";
+                      } else if (rec.status === "HALF_DAY") {
+                        badgeClass = "badge-warning";
+                        statusLabel = "Half Day";
+                        iconColor = "var(--warning)";
+                      } else if (
+                        rec.status === "LEAVE" ||
+                        rec.status === "ON_LEAVE"
+                      ) {
+                        badgeClass = "badge-info";
+                        statusLabel = "Leave";
+                        iconColor = "var(--info)";
+                        iconPath =
+                          "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z";
+                      } else {
+                        badgeClass = "badge-neutral";
+                        statusLabel = rec.status || "Logged";
+                      }
+                    } else {
+                      badgeClass = "badge-neutral";
+                      statusLabel = "Unlogged";
+                    }
+                  }
 
-        return `
+                  return `
                   <div style="padding: 10px 4px; background: ${cardBg}; border-radius: 8px; border: ${borderStyle}; min-width: 0; text-align: center;">
-                    <div style="font-size: 0.72rem; color: ${wd.isToday ? 'var(--primary)' : 'var(--text-muted)'}; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${wd.name}${wd.isToday ? ' (Today)' : (wd.isSaturday ? ' (Half)' : '')}</div>
+                    <div style="font-size: 0.72rem; color: ${wd.isToday ? "var(--primary)" : "var(--text-muted)"}; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${wd.name}${wd.isToday ? " (Today)" : wd.isSaturday ? " (Half)" : ""}</div>
                     <div style="display: flex; justify-content: center; margin: 4px 0;">
                       <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="${iconColor}"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="${iconPath}"/></svg>
                     </div>
                     <span class="badge ${badgeClass}" style="font-size: 0.65rem; padding: 2px 4px;">${statusLabel}</span>
                   </div>
                 `;
-      }).join('')}
+                })
+                .join("")}
             </div>
             <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; font-size: 0.78rem; color: var(--text-secondary);">
               <span>Target: <strong>46h / wk (Sat: 10AM–4PM)</strong></span>
@@ -642,7 +670,9 @@ const EmployeeDashboardView = {
         </div>
 
         <!-- Organization Notices & Townhall Updates (Non-Trainees only) -->
-        ${!isTrainee ? `
+        ${
+          !isTrainee
+            ? `
         <div class="col-span-12 card">
           <div class="card-header">
             <div>
@@ -655,7 +685,9 @@ const EmployeeDashboardView = {
             <div style="padding: 20px; text-align: center; color: var(--text-muted);">Loading announcements...</div>
           </div>
         </div>
-        ` : ''}
+        `
+            : ""
+        }
 
       </div>
     `;
@@ -672,7 +704,9 @@ const EmployeeDashboardView = {
       const role = AuthGuard.userProfile?.role || AuthGuard.userRole || "";
       const isTrainee = role === "TRAINEE" || role === "trainee";
       const employeeId =
-        AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid || "trainee";
+        AuthGuard.userProfile?.employeeId ||
+        AuthGuard.currentUser?.uid ||
+        "trainee";
       const traineeKey = "diallo_trainee_agreement_" + employeeId;
       const signedDataStr = localStorage.getItem(traineeKey);
       const aggrBadge = document.getElementById("emp-dash-trainee-aggr-badge");
@@ -723,8 +757,8 @@ const EmployeeDashboardView = {
           annBody.innerHTML = `
             <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
               ${announcements
-              .map(
-                (ann) => `
+                .map(
+                  (ann) => `
                 <div class="announcement-card" style="padding: 16px; background: var(--bg-hover); border-radius: var(--radius-md); border: 1px solid var(--border-main);">
                   <div class="flex items-center justify-between" style="margin-bottom: 6px;">
                     <span class="badge badge-primary" style="font-size: 0.7rem;">${ann.tag || "Notice"}</span>
@@ -734,8 +768,8 @@ const EmployeeDashboardView = {
                   <div class="announcement-desc" style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;">${ann.content || ann.description || ""}</div>
                 </div>
               `,
-              )
-              .join("")}
+                )
+                .join("")}
             </div>
           `;
         }
@@ -746,9 +780,16 @@ const EmployeeDashboardView = {
   },
 
   openTraineeAgreementModal() {
-    const employeeId = AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid || 'trainee';
-    const userName = AuthGuard.userProfile?.displayName || AuthGuard.userProfile?.name || AuthGuard.currentUser?.email?.split('@')[0] || 'Graduate Trainee';
-    const traineeKey = 'diallo_trainee_agreement_' + employeeId;
+    const employeeId =
+      AuthGuard.userProfile?.employeeId ||
+      AuthGuard.currentUser?.uid ||
+      "trainee";
+    const userName =
+      AuthGuard.userProfile?.displayName ||
+      AuthGuard.userProfile?.name ||
+      AuthGuard.currentUser?.email?.split("@")[0] ||
+      "Graduate Trainee";
+    const traineeKey = "diallo_trainee_agreement_" + employeeId;
     const signedDataStr = localStorage.getItem(traineeKey);
     let signedData = null;
     if (signedDataStr) {
@@ -761,12 +802,17 @@ const EmployeeDashboardView = {
 
     const isSigned = !!signedData;
     const signedDateDisplay = isSigned
-      ? new Date(signedData.signedAt).toLocaleString('en-IN', { dateStyle: 'long', timeStyle: 'short' })
-      : '';
+      ? new Date(signedData.signedAt).toLocaleString("en-IN", {
+          dateStyle: "long",
+          timeStyle: "short",
+        })
+      : "";
 
     const bodyHtml = `
       <div style="font-size: 0.9rem; line-height: 1.6; color: var(--text-main);">
-        ${isSigned ? `
+        ${
+          isSigned
+            ? `
           <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid var(--success); border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px;">
             <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--success); color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
               <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
@@ -776,12 +822,14 @@ const EmployeeDashboardView = {
               <div style="font-size: 0.8rem; color: var(--text-secondary);">Signed by <strong>${signedData.signedBy || userName}</strong> on <strong>${signedDateDisplay}</strong> (Doc ID: TR-2026-T1)</div>
             </div>
           </div>
-        ` : `
+        `
+            : `
           <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid var(--warning); border-radius: 8px; padding: 14px 18px; margin-bottom: 20px;">
             <div style="font-weight: 700; color: var(--warning); margin-bottom: 4px;">Mandatory Cohort Compliance Action Required</div>
             <div style="font-size: 0.82rem; color: var(--text-secondary);">All graduate trainees must review and execute this agreement prior to cohort completion. Failure to certify forfeits all compensation.</div>
           </div>
-        `}
+        `
+        }
 
         <div style="max-height: 380px; overflow-y: auto; padding: 16px; background: var(--bg-hover); border-radius: 8px; border: 1px solid var(--border-main); margin-bottom: 20px; font-size: 0.85rem;">
           <h4 style="margin: 0 0 10px 0; font-size: 1rem; color: var(--text-main);">DIALLO TRAINEE COHORT & CERTIFICATION TERMS</h4>
@@ -819,7 +867,9 @@ const EmployeeDashboardView = {
           </div>
         </div>
 
-        ${!isSigned ? `
+        ${
+          !isSigned
+            ? `
           <form id="trainee-aggr-form" onsubmit="event.preventDefault(); EmployeeDashboardView.submitAgreementSignature('${employeeId}');">
             <div style="margin-bottom: 14px;">
               <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
@@ -834,39 +884,48 @@ const EmployeeDashboardView = {
               <input type="text" id="trainee-aggr-name" class="form-control" value="${userName}" placeholder="Type your full legal name as digital signature" required style="font-size: 0.9rem;" />
             </div>
           </form>
-        ` : ''}
+        `
+            : ""
+        }
       </div>
     `;
 
-    const footerHtml = isSigned ? `
+    const footerHtml = isSigned
+      ? `
       <button class="btn btn-secondary btn-sm" data-modal-close>Close</button>
-    ` : `
+    `
+      : `
       <button class="btn btn-secondary btn-sm" data-modal-close>Cancel</button>
       <button class="btn btn-primary btn-sm" onclick="EmployeeDashboardView.submitAgreementSignature('${employeeId}')">Accept & Sign Agreement</button>
     `;
 
     ModalManager.openModal({
-      title: 'Trainee Cohort & Certification Agreement',
-      subtitle: 'Mandatory Attendance, Zero-Leave Cohort & Employment Conversion Terms',
+      title: "Trainee Cohort & Certification Agreement",
+      subtitle:
+        "Mandatory Attendance, Zero-Leave Cohort & Employment Conversion Terms",
       contentHtml: bodyHtml,
       bodyHtml,
       footerHtml,
-      size: 'lg'
+      size: "lg",
     });
   },
 
   submitAgreementSignature(employeeId) {
-    const confirmEl = document.getElementById('trainee-aggr-confirm');
-    const nameEl = document.getElementById('trainee-aggr-name');
+    const confirmEl = document.getElementById("trainee-aggr-confirm");
+    const nameEl = document.getElementById("trainee-aggr-name");
 
     if (!confirmEl || !confirmEl.checked) {
-      Toast.warning('Please check the confirmation box to accept the agreement terms.');
+      Toast.warning(
+        "Please check the confirmation box to accept the agreement terms.",
+      );
       return;
     }
 
-    const signerName = (nameEl?.value || '').trim();
+    const signerName = (nameEl?.value || "").trim();
     if (!signerName) {
-      Toast.warning('Please enter your full legal name as your digital signature.');
+      Toast.warning(
+        "Please enter your full legal name as your digital signature.",
+      );
       return;
     }
 
@@ -874,27 +933,33 @@ const EmployeeDashboardView = {
       signedAt: new Date().toISOString(),
       signedBy: signerName,
       employeeId,
-      version: '2026-v1.0'
+      version: "2026-v1.0",
     };
 
-    localStorage.setItem('diallo_trainee_agreement_' + employeeId, JSON.stringify(signaturePayload));
+    localStorage.setItem(
+      "diallo_trainee_agreement_" + employeeId,
+      JSON.stringify(signaturePayload),
+    );
 
     // Update UI badge if present on dashboard
-    const aggrBadge = document.getElementById('emp-dash-trainee-aggr-badge');
+    const aggrBadge = document.getElementById("emp-dash-trainee-aggr-badge");
     if (aggrBadge) {
-      aggrBadge.className = 'badge badge-success';
-      aggrBadge.textContent = 'Signed & Active';
+      aggrBadge.className = "badge badge-success";
+      aggrBadge.textContent = "Signed & Active";
     }
 
     // Switch punch button from Sign Agreement to Punch In immediately
-    const punchInBtn = document.getElementById('emp-punch-in-btn');
+    const punchInBtn = document.getElementById("emp-punch-in-btn");
     if (punchInBtn) {
-      punchInBtn.setAttribute('onclick', 'EmployeeDashboardView.handlePunchIn()');
-      punchInBtn.className = 'btn timecard-action-btn btn-primary';
-      punchInBtn.style.background = '#16a34a';
-      punchInBtn.style.borderColor = '#16a34a';
-      punchInBtn.style.color = '#ffffff';
-      punchInBtn.style.fontWeight = '600';
+      punchInBtn.setAttribute(
+        "onclick",
+        "EmployeeDashboardView.handlePunchIn()",
+      );
+      punchInBtn.className = "btn timecard-action-btn btn-primary";
+      punchInBtn.style.background = "#16a34a";
+      punchInBtn.style.borderColor = "#16a34a";
+      punchInBtn.style.color = "#ffffff";
+      punchInBtn.style.fontWeight = "600";
       punchInBtn.innerHTML = `
         <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013 3v1"/>
@@ -903,23 +968,33 @@ const EmployeeDashboardView = {
       `;
     }
 
-    Toast.success('Agreement successfully signed and recorded.');
+    Toast.success("Agreement successfully signed and recorded.");
     ModalManager.closeModal();
   },
 
   handlePunchIn() {
-    const role = (typeof AuthGuard !== 'undefined' && (AuthGuard.userProfile?.role || AuthGuard.userRole)) || '';
-    const isTrainee = role === 'TRAINEE' || role === 'trainee';
+    const role =
+      (typeof AuthGuard !== "undefined" &&
+        (AuthGuard.userProfile?.role || AuthGuard.userRole)) ||
+      "";
+    const isTrainee = role === "TRAINEE" || role === "trainee";
     const employeeId =
-      (typeof AuthGuard !== 'undefined' && (AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid)) || 'trainee';
-    if (isTrainee && !localStorage.getItem('diallo_trainee_agreement_' + employeeId)) {
-      if (typeof Toast !== 'undefined') {
-        Toast.warning('Please review and sign the Training & Certification Agreement first before punching in.');
+      (typeof AuthGuard !== "undefined" &&
+        (AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid)) ||
+      "trainee";
+    if (
+      isTrainee &&
+      !localStorage.getItem("diallo_trainee_agreement_" + employeeId)
+    ) {
+      if (typeof Toast !== "undefined") {
+        Toast.warning(
+          "Please review and sign the Training & Certification Agreement first before punching in.",
+        );
       }
       this.openTraineeAgreementModal();
       return;
     }
-    if (typeof ESSView !== 'undefined' && ESSView.punchIn) {
+    if (typeof ESSView !== "undefined" && ESSView.punchIn) {
       ESSView.punchIn();
     }
   },

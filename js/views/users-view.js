@@ -1,4 +1,3 @@
-
 const UsersView = {
   currentUsers: [],
   currentFilters: {
@@ -70,142 +69,349 @@ const UsersView = {
     };
 
     return `
-      <div class="page-header animate-fade-in">
-        <div class="breadcrumb">
-          <a href="#dashboard">Dashboard</a>
-          <span class="breadcrumb-separator">/</span>
-          <a href="#settings">Administration</a>
-          <span class="breadcrumb-separator">/</span>
-          <span class="breadcrumb-current">User Accounts & Logins</span>
-        </div>
-        <div class="page-title-row">
-          <div>
-            <h1 class="page-title">User Accounts & Role Governance</h1>
-            <p class="page-subtitle">Inspect login IDs, assign system roles (RBAC), and manage credentials connected to Hostinger MySQL</p>
-          </div>
-          <div class="page-actions flex items-center gap-2">
-            <button class="btn btn-secondary btn-sm" onclick="UsersView.importCSV()">
-              <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-              </svg>
-              <span>Import CSV</span>
-            </button>
-            <button class="btn btn-secondary btn-sm" onclick="UsersView.exportCSV()">
-              <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-              </svg>
-              <span>Export Logins CSV</span>
-            </button>
-            <button class="btn btn-secondary btn-sm" onclick="UsersView.syncAllToHostinger()">
-              <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-              </svg>
-              <span>Sync All to Hostinger DB</span>
-            </button>
-            <button class="btn btn-primary btn-sm" onclick="Router.navigate('create-employee')">
-              <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-              </svg>
-              <span>+ Create New Login</span>
-            </button>
-          </div>
-        </div>
-      </div>
+      <!-- Scoped Styles for Users & Logins Management Page -->
+      <style>
+        .users-page-wrap {
+          width: 100%;
+          max-width: 100%;
+          box-sizing: border-box;
+        }
+        .users-kpi-row {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 16px;
+          margin-bottom: 24px;
+        }
+        @media (max-width: 1100px) {
+          .users-kpi-row { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 600px) {
+          .users-kpi-row { grid-template-columns: 1fr; }
+        }
+        .users-kpi-card {
+          background: var(--bg-card);
+          border: 1px solid var(--border-main);
+          border-radius: var(--radius-lg);
+          padding: 16px 20px;
+          box-shadow: var(--shadow-xs);
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+        .users-kpi-label {
+          font-size: 0.76rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          color: var(--text-muted);
+        }
+        .users-kpi-val-row {
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+          margin-top: 10px;
+        }
+        .users-kpi-number {
+          font-size: 1.85rem;
+          font-weight: 800;
+          line-height: 1;
+        }
+        .users-table-card {
+          background: var(--bg-card);
+          border: 1px solid var(--border-main);
+          border-radius: var(--radius-lg);
+          box-shadow: var(--shadow-xs);
+          overflow: hidden;
+        }
+        .users-table-header-bar {
+          padding: 16px 20px;
+          border-bottom: 1px solid var(--border-main);
+          background: var(--bg-card);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+        .users-filter-toolbar {
+          padding: 12px 20px;
+          background: var(--bg-hover);
+          border-bottom: 1px solid var(--border-main);
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        }
+        .users-search-box {
+          position: relative;
+          flex: 1;
+          min-width: 260px;
+          max-width: 440px;
+        }
+        .users-search-box input {
+          width: 100%;
+          padding: 8px 12px 8px 36px;
+          height: 38px;
+          font-size: 0.85rem;
+          background: var(--bg-input, #fff);
+          border: 1px solid var(--border-main);
+          border-radius: var(--radius-md);
+          color: var(--text-main);
+          outline: none;
+        }
+        .users-search-box input:focus {
+          border-color: var(--primary);
+          box-shadow: 0 0 0 3px var(--primary-light);
+        }
+        .users-search-icon {
+          position: absolute;
+          left: 12px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: var(--text-muted);
+          pointer-events: none;
+        }
+        .users-scroll-pane {
+          width: 100%;
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+        }
+        .users-census-table {
+          width: 100%;
+          min-width: 900px;
+          border-collapse: collapse;
+          table-layout: auto;
+        }
+        .users-census-table th {
+          background: var(--bg-table-header, #f8fafc);
+          padding: 12px 16px;
+          font-size: 0.72rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          color: var(--text-secondary);
+          border-bottom: 1px solid var(--border-main);
+          white-space: nowrap;
+          text-align: left;
+        }
+        .users-census-table td {
+          padding: 12px 16px;
+          border-bottom: 1px solid var(--border-light);
+          vertical-align: middle;
+          font-size: 0.84rem;
+        }
+        .users-census-table tr:hover td {
+          background-color: var(--bg-hover);
+        }
+        .users-census-table tr:last-child td {
+          border-bottom: none;
+        }
+        .user-identity-cell {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-width: 220px;
+        }
+        .user-avatar-circle {
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          background: var(--primary-light);
+          color: var(--primary);
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          font-size: 0.8rem;
+        }
+        .user-code-pill {
+          display: inline-block;
+          font-family: monospace;
+          font-weight: 700;
+          font-size: 0.75rem;
+          padding: 2px 7px;
+          border-radius: 6px;
+          background: var(--bg-badge, #f1f5f9);
+          border: 1px solid var(--border-main);
+          color: var(--text-secondary);
+        }
+        .user-pwd-box {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-family: monospace;
+          font-size: 0.78rem;
+          background: var(--bg-hover);
+          padding: 3px 8px;
+          border-radius: 6px;
+          border: 1px solid var(--border-light);
+          white-space: nowrap;
+        }
+        .user-pwd-label {
+          display: inline-block;
+          max-width: 110px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          letter-spacing: 1px;
+          font-weight: 600;
+        }
+        .user-actions-cluster {
+          display: inline-flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 6px;
+          white-space: nowrap;
+        }
+      </style>
 
-      <!-- User Role Distribution KPI Cards -->
-      <div class="grid animate-fade-in" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
-        <div class="card p-4">
-          <div class="text-muted" style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase;">Total Login Accounts</div>
-          <div class="flex items-baseline justify-between mt-2">
-            <span style="font-size: 1.8rem; font-weight: 800; color: var(--text-main);">${roleCounts.total || 0}</span>
-            <span class="badge badge-success">${roleCounts.active || 0} Active</span>
+      <div class="users-page-wrap">
+        <div class="page-header animate-fade-in" style="margin-bottom: 20px;">
+          <div class="breadcrumb">
+            <a href="#dashboard">Dashboard</a>
+            <span class="breadcrumb-separator">/</span>
+            <a href="#settings">Administration</a>
+            <span class="breadcrumb-separator">/</span>
+            <span class="breadcrumb-current">User Accounts & Logins</span>
+          </div>
+          <div class="page-title-row">
+            <div>
+              <h1 class="page-title">User Accounts & Role Governance</h1>
+              <p class="page-subtitle">Inspect login IDs, assign system roles (RBAC), and manage credentials connected to Hostinger MySQL</p>
+            </div>
+            <div class="page-actions flex items-center gap-2">
+              <button class="btn btn-secondary btn-sm" onclick="UsersView.importCSV()">
+                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                </svg>
+                <span>Import CSV</span>
+              </button>
+              <button class="btn btn-secondary btn-sm" onclick="UsersView.exportCSV()">
+                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                <span>Export Logins CSV</span>
+              </button>
+              <button class="btn btn-secondary btn-sm" onclick="UsersView.syncAllToHostinger()">
+                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span>Sync All to Hostinger DB</span>
+              </button>
+              <button class="btn btn-primary btn-sm" onclick="Router.navigate('create-employee')">
+                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                <span>+ Create New Login</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <div class="card p-4">
-          <div class="text-muted" style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase;">Super Administrators</div>
-          <div class="flex items-baseline justify-between mt-2">
-            <span style="font-size: 1.8rem; font-weight: 800; color: #7c3aed;">${roleCounts.superAdmin || 0}</span>
-            <span class="badge badge-primary">Full Root</span>
+        <!-- 4 Balanced KPI Metric Cards -->
+        <div class="users-kpi-row animate-fade-in">
+          <div class="users-kpi-card">
+            <div class="users-kpi-label">Total Login Accounts</div>
+            <div class="users-kpi-val-row">
+              <span class="users-kpi-number" style="color: var(--text-main);">${roleCounts.total || 0}</span>
+              <span class="badge badge-success" style="font-size: 0.72rem; padding: 3px 8px; font-weight: 600;">${roleCounts.active || 0} Active</span>
+            </div>
+          </div>
+
+          <div class="users-kpi-card">
+            <div class="users-kpi-label">Super Administrators</div>
+            <div class="users-kpi-val-row">
+              <span class="users-kpi-number" style="color: #7c3aed;">${roleCounts.superAdmin || 0}</span>
+              <span class="badge badge-primary" style="font-size: 0.72rem; padding: 3px 8px; font-weight: 600;">Full Root</span>
+            </div>
+          </div>
+
+          <div class="users-kpi-card">
+            <div class="users-kpi-label">HR & Management</div>
+            <div class="users-kpi-val-row">
+              <span class="users-kpi-number" style="color: #059669;">${(roleCounts.hr || 0) + (roleCounts.management || 0)}</span>
+              <span class="badge badge-info" style="font-size: 0.72rem; padding: 3px 8px; font-weight: 600;">${roleCounts.hr || 0} HR • ${roleCounts.management || 0} Mgr</span>
+            </div>
+          </div>
+
+          <div class="users-kpi-card">
+            <div class="users-kpi-label">Employees & Trainees</div>
+            <div class="users-kpi-val-row">
+              <span class="users-kpi-number" style="color: #2563eb;">${(roleCounts.employee || 0) + (roleCounts.trainee || 0)}</span>
+              <span class="badge badge-neutral" style="font-size: 0.72rem; padding: 3px 8px; font-weight: 600;">${roleCounts.employee || 0} Staff • ${roleCounts.trainee || 0} Trainee</span>
+            </div>
           </div>
         </div>
 
-        <div class="card p-4">
-          <div class="text-muted" style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase;">HR & Management</div>
-          <div class="flex items-baseline justify-between mt-2">
-            <span style="font-size: 1.8rem; font-weight: 800; color: #059669;">${(roleCounts.hr || 0) + (roleCounts.management || 0)}</span>
-            <span class="badge badge-info">${roleCounts.hr || 0} HR • ${roleCounts.management || 0} Mgr</span>
+        <!-- Users Census Table Card -->
+        <div class="users-table-card animate-fade-in">
+          <div class="users-table-header-bar">
+            <div>
+              <div class="card-title" style="font-size: 1.05rem; font-weight: 700; color: var(--text-main);">
+                Authorized Login Accounts (<span id="user-display-count">${users.length}</span>)
+              </div>
+              <div class="card-subtitle" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
+                Active authentication credentials, designated system roles, and status states
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="badge badge-success" style="font-size: 0.74rem; padding: 4px 10px; font-weight: 600;">
+                <span class="badge-dot"></span> Hostinger MySQL Live
+              </span>
+            </div>
           </div>
-        </div>
 
-        <div class="card p-4">
-          <div class="text-muted" style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase;">Employees & Trainees</div>
-          <div class="flex items-baseline justify-between mt-2">
-            <span style="font-size: 1.8rem; font-weight: 800; color: #2563eb;">${(roleCounts.employee || 0) + (roleCounts.trainee || 0)}</span>
-            <span class="badge badge-neutral">${roleCounts.employee || 0} Staff • ${roleCounts.trainee || 0} Trainee</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Search & Filters Toolbar -->
-      <div class="card p-3 mb-4 animate-fade-in">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2 flex-1" style="min-width: 260px;">
-            <div style="position: relative; width: 100%;">
-              <input type="text" id="user-search-input" class="form-control" placeholder="Search by name, login email, employee code, department..." 
-                oninput="UsersView.handleSearch(this.value)" style="padding-left: 36px;" />
-              <svg style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted);" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <!-- Integrated Filter Toolbar -->
+          <div class="users-filter-toolbar">
+            <div class="users-search-box">
+              <input type="text" id="user-search-input" placeholder="Search by name, login email, employee code, department..." 
+                oninput="UsersView.handleSearch(this.value)" />
+              <svg class="users-search-icon" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
               </svg>
             </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <select id="user-role-filter" class="form-control form-control-sm" style="width: 180px;" onchange="UsersView.handleRoleFilter(this.value)">
-              <option value="All">All Roles</option>
-              <option value="ADMIN">Admin</option>
-              <option value="HR">HR</option>
-              <option value="OPS">OPS</option>
-              <option value="COMPLIANCE">Compliance</option>
-              <option value="MANAGER">Manager</option>
-              <option value="TL">TL</option>
-              <option value="EMPLOYEE">Employee</option>
-            </select>
+            <div class="flex items-center gap-2">
+              <select id="user-role-filter" class="form-control form-control-sm" style="width: 160px; height: 38px; font-size: 0.82rem;" onchange="UsersView.handleRoleFilter(this.value)">
+                <option value="All">All Roles</option>
+                <option value="ADMIN">Admin</option>
+                <option value="HR">HR</option>
+                <option value="OPS">OPS</option>
+                <option value="COMPLIANCE">Compliance</option>
+                <option value="MANAGER">Manager</option>
+                <option value="TL">TL</option>
+                <option value="EMPLOYEE">Employee</option>
+              </select>
 
-            <select id="user-status-filter" class="form-control form-control-sm" style="width: 130px;" onchange="UsersView.handleStatusFilter(this.value)">
-              <option value="All">All Statuses</option>
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="SUSPENDED">SUSPENDED</option>
-              <option value="INACTIVE">INACTIVE</option>
-            </select>
+              <select id="user-status-filter" class="form-control form-control-sm" style="width: 140px; height: 38px; font-size: 0.82rem;" onchange="UsersView.handleStatusFilter(this.value)">
+                <option value="All">All Statuses</option>
+                <option value="ACTIVE">ACTIVE</option>
+                <option value="SUSPENDED">SUSPENDED</option>
+                <option value="INACTIVE">INACTIVE</option>
+              </select>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <!-- Users Census Table Card -->
-      <div class="card animate-fade-in">
-        <div class="card-header flex items-center justify-between">
-          <div>
-            <div class="card-title">Authorized Login Accounts (<span id="user-display-count">${users.length}</span>)</div>
-            <div class="card-subtitle">Active authentication credentials, designated system roles, and status states</div>
+          <!-- Table Container with Horizontal Scroll Barrier -->
+          <div class="users-scroll-pane">
+            <table class="users-census-table" id="users-data-table">
+              <thead>
+                <tr>
+                  <th style="width: 25%;">User / Login ID</th>
+                  <th style="width: 10%;">Emp Code</th>
+                  <th style="width: 22%;">Department & Role</th>
+                  <th style="width: 11%;">System Role</th>
+                  <th style="width: 10%;">Status</th>
+                  <th style="width: 12%;">Password</th>
+                  <th style="width: 10%; text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body">
+                ${this.renderTableRows(users)}
+              </tbody>
+            </table>
           </div>
-        </div>
-        <div class="card-body" style="padding: 0; overflow-x: auto;">
-          <table class="data-table" id="users-data-table">
-            <thead>
-              <tr>
-                <th style="min-width: 220px;">User / Login ID</th>
-                <th>Employee Code</th>
-                <th>Department & Designation</th>
-                <th>Assigned Role</th>
-                <th>Status</th>
-                <th style="min-width: 150px;">Login Password</th>
-                <th style="text-align: right; min-width: 190px;">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="users-table-body">
-              ${this.renderTableRows(users)}
-            </tbody>
-          </table>
         </div>
       </div>
     `;
@@ -229,26 +435,26 @@ const UsersView = {
       EMPLOYEE: { label: 'Employee', style: 'background: rgba(100, 116, 139, 0.12); color: #475569; border: 1px solid rgba(100, 116, 139, 0.3);' }
     };
     const r = map[rKey] || { label: 'Employee', style: 'background: rgba(100, 116, 139, 0.12); color: #475569; border: 1px solid rgba(100, 116, 139, 0.3);' };
-    return `<span class="badge" style="font-weight: 700; font-size: 0.74rem; padding: 3px 8px; border-radius: 6px; ${r.style}">${r.label}</span>`;
+    return `<span class="badge" style="font-weight: 700; font-size: 0.72rem; padding: 2px 7px; border-radius: 6px; ${r.style}">${r.label}</span>`;
   },
 
   renderTableRows(users) {
     if (!users || users.length === 0) {
-      return `<tr><td colspan="7" style="text-align: center; padding: 32px; color: var(--text-muted);">No login accounts match your criteria.</td></tr>`;
+      return `<tr><td colspan="7" style="text-align: center; padding: 36px 16px; color: var(--text-muted); font-size: 0.88rem;">No login accounts match your criteria.</td></tr>`;
     }
 
     return users.map(u => `
       <tr id="user-row-${u.uid || u.id}">
         <td>
-          <div class="user-cell">
-            <div class="user-cell-avatar" style="background: var(--primary-light); color: var(--primary); font-weight: 700;">
+          <div class="user-identity-cell">
+            <div class="user-avatar-circle">
               ${(u.displayName || u.email || "US").substring(0, 2).toUpperCase()}
             </div>
-            <div class="user-cell-info">
-              <span class="user-cell-name font-semibold text-main">${u.displayName || "Unnamed User"}</span>
-              <div class="flex items-center gap-1">
-                <span class="user-cell-code font-mono" style="font-size: 0.75rem; color: var(--text-secondary);">${u.email || "—"}</span>
-                <button type="button" class="btn btn-ghost btn-sm" onclick="UsersView.copyText('${u.email}')" title="Copy Login Email" style="padding: 1px 4px;">
+            <div style="min-width: 0;">
+              <div class="font-semibold text-main" style="font-size: 0.86rem; line-height: 1.3; font-weight: 600;">${u.displayName || "Unnamed User"}</div>
+              <div class="flex items-center gap-1.5" style="margin-top: 2px;">
+                <span class="font-mono" style="font-size: 0.74rem; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 170px;">${u.email || "—"}</span>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="UsersView.copyText('${u.email}')" title="Copy Login Email" style="padding: 1px 4px; height: auto; line-height: 1; border: none;">
                   <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>
                 </button>
               </div>
@@ -256,30 +462,30 @@ const UsersView = {
           </div>
         </td>
         <td>
-          <span class="badge badge-neutral font-mono font-bold" style="font-size: 0.76rem;">${u.employeeCode || '—'}</span>
+          <span class="user-code-pill">${u.employeeCode || '—'}</span>
         </td>
         <td>
-          <div style="font-weight: 600; font-size: 0.85rem; color: var(--text-main);">${u.department || 'Operations'}</div>
-          <div style="font-size: 0.75rem; color: var(--text-muted);">${u.designation || 'Associate'}</div>
+          <div style="font-weight: 600; font-size: 0.84rem; color: var(--text-main); line-height: 1.3;">${u.department || 'Operations'}</div>
+          <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">${u.designation || 'Associate'}</div>
         </td>
         <td>
           ${this.getRoleBadge(u.roleId)}
         </td>
         <td>
-          <span class="badge ${u.status === 'ACTIVE' ? 'badge-success' : u.status === 'SUSPENDED' ? 'badge-danger' : 'badge-warning'}">
+          <span class="badge ${u.status === 'ACTIVE' ? 'badge-success' : u.status === 'SUSPENDED' ? 'badge-danger' : 'badge-warning'}" style="font-size: 0.72rem; padding: 2px 7px; font-weight: 600;">
             <span class="badge-dot"></span> ${u.status || 'ACTIVE'}
           </span>
         </td>
         <td>
-          <div class="flex items-center gap-1" style="font-family: monospace; font-size: 0.8rem; background: var(--bg-hover); padding: 4px 8px; border-radius: 4px; border: 1px solid var(--border-light); width: fit-content;">
-            <span id="pwd-text-${u.uid || u.id}" data-raw="${u.initialPassword || u.password || 'Diallo@2026'}" style="letter-spacing: 0.5px;">••••••••</span>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="UsersView.togglePasswordVisibility('${u.uid || u.id}')" title="Show/Hide Password" style="padding: 1px 3px; margin-left: 2px;">
+          <div class="user-pwd-box">
+            <span id="pwd-text-${u.uid || u.id}" class="user-pwd-label" data-raw="${u.initialPassword || u.password || 'TradeForWealth@2026'}">••••••••</span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="UsersView.togglePasswordVisibility('${u.uid || u.id}')" title="Show/Hide Password" style="padding: 2px 3px; border: none; height: auto;">
               <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
               </svg>
             </button>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="UsersView.copyText('${u.initialPassword || u.password || 'Diallo@2026'}')" title="Copy Password" style="padding: 1px 3px;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="UsersView.copyText('${u.initialPassword || u.password || 'TradeForWealth@2026'}')" title="Copy Password" style="padding: 2px 3px; border: none; height: auto;">
               <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
               </svg>
@@ -287,18 +493,16 @@ const UsersView = {
           </div>
         </td>
         <td style="text-align: right;">
-          <div class="flex items-center justify-end gap-1">
-            <button class="btn btn-primary btn-sm" onclick="UsersView.openEditModal('${u.uid || u.id}')" title="Edit Role & Details">
-              <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-              <span>Edit Role</span>
+          <div class="user-actions-cluster">
+            <button class="btn btn-soft btn-sm" onclick="UsersView.openEditModal('${u.uid || u.id}')" title="Edit Role & Details" style="padding: 3px 8px; font-size: 0.74rem; font-weight: 600; border-radius: var(--radius-sm);">
+              <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+              <span>Edit</span>
             </button>
-            <button class="btn btn-secondary btn-sm" onclick="UsersView.triggerPasswordReset('${u.email}', '${u.displayName}')" title="Send Password Reset Email">
-              <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>
+            <button class="btn btn-ghost btn-sm" onclick="UsersView.triggerPasswordReset('${u.email}', '${u.displayName}')" title="Send Password Reset Email" style="padding: 3px 6px; border: 1px solid var(--border-main); border-radius: var(--radius-sm);">
+              <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>
             </button>
-            <button class="btn btn-ghost btn-sm" onclick="UsersView.toggleStatus('${u.uid || u.id}', '${u.displayName}', '${u.status}')" title="${u.status === 'ACTIVE' ? 'Suspend Account' : 'Activate Account'}">
-              <span style="color: ${u.status === 'ACTIVE' ? '#dc2626' : '#16a34a'}; font-weight: 600; font-size: 0.75rem;">
-                ${u.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
-              </span>
+            <button class="btn btn-ghost btn-sm" onclick="UsersView.toggleStatus('${u.uid || u.id}', '${u.displayName}', '${u.status}')" title="${u.status === 'ACTIVE' ? 'Suspend Account' : 'Activate Account'}" style="padding: 3px 8px; font-size: 0.74rem; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid ${u.status === 'ACTIVE' ? 'rgba(220, 38, 38, 0.25)' : 'rgba(22, 163, 74, 0.25)'}; background: ${u.status === 'ACTIVE' ? 'rgba(220, 38, 38, 0.05)' : 'rgba(22, 163, 74, 0.05)'}; color: ${u.status === 'ACTIVE' ? '#dc2626' : '#16a34a'};">
+              <span>${u.status === 'ACTIVE' ? 'Suspend' : 'Activate'}</span>
             </button>
           </div>
         </td>
