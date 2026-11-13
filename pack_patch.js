@@ -19,6 +19,7 @@ const filesToCopy = [
   ['forgot-password.html', 'forgot-password.html'],
   ['reset-password.html', 'reset-password.html'],
   ['timecard.html', 'timecard.html'],
+  ['css/bundle.css', 'css/bundle.css'],
   ['css/components.css', 'css/components.css'],
   ['js/app.js', 'js/app.js'],
   ['js/charts.js', 'js/charts.js'],

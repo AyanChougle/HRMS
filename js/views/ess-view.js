@@ -1177,7 +1177,7 @@ const ESSView = {
     }
 
     this.savePersistedState();
-    this.updateTimecardUI();
+    this.updateTimecardUI(true);
   },
 
   loadPersistedState() {
@@ -1299,11 +1299,9 @@ const ESSView = {
     }
   },
 
-  updateTimecardUI() {
+  updateTimecardUI(forceStateUpdate = false) {
     const isSaturday = new Date().getDay() === 6;
     const targetHoursStr = isSaturday ? '5h' : '8h';
-    const targetBadgeEl = document.getElementById("emp-work-target-badge");
-    if (targetBadgeEl) targetBadgeEl.textContent = `${targetHoursStr} Target`;
     const hrs = String(Math.floor(this.workSeconds / 3600)).padStart(2, "0");
     const mins = String(Math.floor((this.workSeconds % 3600) / 60)).padStart(
       2,
@@ -1334,36 +1332,32 @@ const ESSView = {
 
     // Break quota check (1 hr = 3600 seconds)
     const isBreakExceeded = this.totalBreakSeconds > 3600;
-    const workDisplayFormatted = workTimeStr;
-    const breakDisplayFormatted = totalBreakStr;
 
-    // Work timer displays: clean minimal clock digits
+    // Fast Path (every 1s): Only update clock text nodes if changed, avoiding forced reflows
     ["ess-timer-display", "emp-live-timer"].forEach((id) => {
       const el = document.getElementById(id);
-      if (el) el.textContent = workDisplayFormatted;
+      if (el && el.textContent !== workTimeStr) el.textContent = workTimeStr;
     });
 
-    // Current session break timer displays
     ["ess-break-display", "emp-break-timer"].forEach((id) => {
       const el = document.getElementById(id);
-      if (el) {
-        el.textContent = breakTimeStr;
-        el.style.color = isBreakExceeded
-          ? "#dc2626"
-          : this.isPunchedIn && this.isOnBreak
-            ? "var(--warning)"
-            : "var(--text-secondary)";
-      }
+      if (el && el.textContent !== breakTimeStr) el.textContent = breakTimeStr;
     });
 
-    // Total break displays: clean minimal duration
     ["ess-total-break-display", "emp-total-break"].forEach((id) => {
       const el = document.getElementById(id);
-      if (el) {
-        el.textContent = breakDisplayFormatted;
-        el.style.color = isBreakExceeded ? "#dc2626" : "#d97706";
-      }
+      if (el && el.textContent !== totalBreakStr) el.textContent = totalBreakStr;
     });
+
+    // State Transition Guard: Only re-render buttons, badges, and card borders if operational state changes
+    const currentUiState = `${this.isShiftCompletedToday}_${this.isPunchedIn}_${this.isOnBreak}_${isBreakExceeded}_${this.currentBreakLabel}_${targetHoursStr}`;
+    if (!forceStateUpdate && this._lastUiStateKey === currentUiState) {
+      return;
+    }
+    this._lastUiStateKey = currentUiState;
+
+    const targetBadgeEl = document.getElementById("emp-work-target-badge");
+    if (targetBadgeEl) targetBadgeEl.textContent = `${targetHoursStr} Target`;
 
     // Sub-status & Box highlight styling on dashboard
     const subStatusEl = document.getElementById("emp-timer-substatus");
@@ -1800,7 +1794,7 @@ const ESSView = {
     this.breakStartTimestamp = null;
     this.stopTimer();
     this.savePersistedState();
-    this.updateTimecardUI();
+    this.updateTimecardUI(true);
 
     const locationText = userLat != null
       ? `Logged Location (GPS: ${userLat.toFixed(5)}, ${userLng.toFixed(5)} | ${distanceDisplay} from office)`

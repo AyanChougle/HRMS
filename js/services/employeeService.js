@@ -1,5 +1,15 @@
 
 const employeeService = {
+  // In-memory cache for high performance (30s TTL)
+  _cachedEmployees: null,
+  _cachedTimestamp: 0,
+  _CACHE_TTL: 30000,
+
+  invalidateCache() {
+    this._cachedEmployees = null;
+    this._cachedTimestamp = 0;
+  },
+
   // Check if employee code is already taken within company (100% dynamic MySQL check)
   async isEmployeeCodeTaken(employeeCode, companyId, excludeDocId = null) {
     try {
@@ -87,79 +97,87 @@ const employeeService = {
     }
   },
 
-  // Get employee list with multi-attribute filtering and pagination (MySQL First, Firestore Fallback)
+  // Get employee list with multi-attribute filtering and pagination (MySQL First, In-Memory Cached)
   async getEmployees(filters = {}, pagination = null) {
     try {
       let records = [];
-      let loadedFromMySQL = false;
 
-      // 1. Primary: Fetch dynamically from Hostinger MySQL API if available
-      if (typeof apiClient !== 'undefined') {
-        try {
-          const resp = await apiClient.get('employees.php');
-          if (resp && resp.success && Array.isArray(resp.employees) && resp.employees.length > 0) {
-            records = resp.employees.map(e => ({
-              id: e.id,
-              userId: e.user_id || e.id,
-              employeeCode: e.employee_code || '',
-              firstName: e.first_name || '',
-              lastName: e.last_name || '',
-              fullName: e.full_name || `${e.first_name || ''} ${e.last_name || ''}`.trim(),
-              name: e.full_name || `${e.first_name || ''} ${e.last_name || ''}`.trim(),
-              email: e.email || e.work_email || '',
-              workEmail: e.work_email || e.email || '',
-              personalEmail: e.personal_email || null,
-              phone: e.phone || '',
-              profilePhotoUrl: e.profile_photo_url || null,
-              companyId: e.company_id || 'comp_diallo_india',
-              companyName: e.company_name || 'Diallo India Private Limited',
-              branchId: e.branch_id || 'branch_mumbai',
-              branchName: e.branch_name || 'Ghansoli - Navi Mumbai, Maharashtra',
-              location: e.location || 'Ghansoli - Navi Mumbai, Maharashtra',
-              department: e.department || 'Operations',
-              designation: e.designation || 'Associate',
-              gradeId: e.grade_id || 'G2',
-              roleId: e.role_id || 'EMPLOYEE',
-              role: e.role_id || 'EMPLOYEE',
-              managerId: e.manager_id || '',
-              manager_id: e.manager_id || '',
-              manager: e.manager || '',
-              reportingManager: e.manager || '',
-              mentor: e.mentor || '',
-              teamId: e.team_id || '',
-              team_id: e.team_id || '',
-              teamName: e.team_name || '',
-              team_name: e.team_name || '',
-              teamLeadId: e.team_lead_id || '',
-              team_lead_id: e.team_lead_id || '',
-              teamLead: e.team_lead || '',
-              team_lead: e.team_lead || '',
-              dateOfJoining: e.date_of_joining || '',
-              employmentStatus: e.employment_status || e.status || 'ACTIVE',
-              status: e.status || e.employment_status || 'ACTIVE'
-            }));
-            loadedFromMySQL = true;
+      // High-performance 30s in-memory cache check
+      const now = Date.now();
+      if (this._cachedEmployees && Array.isArray(this._cachedEmployees) && (now - this._cachedTimestamp < this._CACHE_TTL)) {
+        records = [...this._cachedEmployees];
+      } else {
+        // 1. Primary: Fetch dynamically from Hostinger MySQL API if available
+        if (typeof apiClient !== 'undefined') {
+          try {
+            const resp = await apiClient.get('employees.php');
+            if (resp && resp.success && Array.isArray(resp.employees) && resp.employees.length > 0) {
+              records = resp.employees.map(e => ({
+                id: e.id,
+                userId: e.user_id || e.id,
+                employeeCode: e.employee_code || '',
+                firstName: e.first_name || '',
+                lastName: e.last_name || '',
+                fullName: e.full_name || `${e.first_name || ''} ${e.last_name || ''}`.trim(),
+                name: e.full_name || `${e.first_name || ''} ${e.last_name || ''}`.trim(),
+                email: e.email || e.work_email || '',
+                workEmail: e.work_email || e.email || '',
+                personalEmail: e.personal_email || null,
+                phone: e.phone || '',
+                profilePhotoUrl: e.profile_photo_url || null,
+                companyId: e.company_id || 'comp_diallo_india',
+                companyName: e.company_name || 'Diallo India Private Limited',
+                branchId: e.branch_id || 'branch_mumbai',
+                branchName: e.branch_name || 'Ghansoli - Navi Mumbai, Maharashtra',
+                location: e.location || 'Ghansoli - Navi Mumbai, Maharashtra',
+                department: e.department || 'Operations',
+                designation: e.designation || 'Associate',
+                gradeId: e.grade_id || 'G2',
+                roleId: e.role_id || 'EMPLOYEE',
+                role: e.role_id || 'EMPLOYEE',
+                managerId: e.manager_id || '',
+                manager_id: e.manager_id || '',
+                manager: e.manager || '',
+                reportingManager: e.manager || '',
+                mentor: e.mentor || '',
+                teamId: e.team_id || '',
+                team_id: e.team_id || '',
+                teamName: e.team_name || '',
+                team_name: e.team_name || '',
+                teamLeadId: e.team_lead_id || '',
+                team_lead_id: e.team_lead_id || '',
+                teamLead: e.team_lead || '',
+                team_lead: e.team_lead || '',
+                dateOfJoining: e.date_of_joining || '',
+                employmentStatus: e.employment_status || e.status || 'ACTIVE',
+                status: e.status || e.employment_status || 'ACTIVE'
+              }));
+            }
+          } catch (apiErr) {
+            console.warn('[EmployeeService] MySQL fetch notice:', apiErr.message);
           }
-        } catch (apiErr) {
-          console.warn('[EmployeeService] MySQL fetch notice, fallback to Firestore:', apiErr.message);
+        }
+
+        // Filter out empty or corrupted records and strictly deduplicate by code & email
+        const seenCodes = new Set();
+        const seenEmails = new Set();
+        records = records.filter(e => {
+          if (!e || !(e.fullName || e.name || e.employeeCode || e.workEmail || e.email)) return false;
+          const c = (e.employeeCode || '').trim().toUpperCase();
+          const em = (e.workEmail || e.email || '').trim().toLowerCase();
+          if (c && seenCodes.has(c)) return false;
+          if (em && seenEmails.has(em)) return false;
+          if (c) seenCodes.add(c);
+          if (em) seenEmails.add(em);
+          return true;
+        });
+
+        // Store into in-memory cache
+        if (records.length > 0) {
+          this._cachedEmployees = records;
+          this._cachedTimestamp = now;
         }
       }
-
-      // MySQL is authoritative source of truth
-
-      // Filter out empty or corrupted records and strictly deduplicate by code & email
-      const seenCodes = new Set();
-      const seenEmails = new Set();
-      records = records.filter(e => {
-        if (!e || !(e.fullName || e.name || e.employeeCode || e.workEmail || e.email)) return false;
-        const c = (e.employeeCode || '').trim().toUpperCase();
-        const em = (e.workEmail || e.email || '').trim().toLowerCase();
-        if (c && seenCodes.has(c)) return false;
-        if (em && seenEmails.has(em)) return false;
-        if (c) seenCodes.add(c);
-        if (em) seenEmails.add(em);
-        return true;
-      });
 
       // Client-side filtering for search & attributes
       if (filters.companyId) {
@@ -543,6 +561,7 @@ const employeeService = {
         await auditService.log('EMPLOYEE_CREATED', 'PEOPLE', 'employees', payload.id, { employeeCode, fullName }).catch(() => {});
       }
       
+      this.invalidateCache();
       return payload;
     } catch (err) {
       console.error('Error creating employee:', err);
@@ -651,6 +670,7 @@ const employeeService = {
       } else {
         await this.syncToMySQL({ id: actualDocId, ...payload });
       }
+      this.invalidateCache();
       return true;
     } catch (err) {
       console.error('Error updating employee:', err);
@@ -696,6 +716,7 @@ const employeeService = {
           employeeEmail
         }).catch(() => {});
       }
+      this.invalidateCache();
       return true;
     } catch (err) {
       console.error('Error deleting employee:', err);

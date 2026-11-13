@@ -79,11 +79,25 @@ const apiClient = {
     }
   },
 
+  // In-flight GET request deduplication cache to prevent duplicate parallel roundtrips
+  _inFlight: new Map(),
+
   async get(endpoint, params = {}) {
     const query = new URLSearchParams(params).toString();
     const separator = endpoint.includes('?') ? '&' : '?';
     const fullEndpoint = query ? `${endpoint}${separator}${query}` : endpoint;
-    return this.request(fullEndpoint, { method: 'GET' });
+
+    if (this._inFlight && this._inFlight.has(fullEndpoint)) {
+      return this._inFlight.get(fullEndpoint);
+    }
+
+    const promise = this.request(fullEndpoint, { method: 'GET' })
+      .finally(() => {
+        if (this._inFlight) this._inFlight.delete(fullEndpoint);
+      });
+
+    if (this._inFlight) this._inFlight.set(fullEndpoint, promise);
+    return promise;
   },
 
   async post(endpoint, body = {}) {

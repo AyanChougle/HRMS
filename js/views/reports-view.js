@@ -703,12 +703,36 @@ const ReportsView = {
     Router.mountView("reports");
   },
 
+  // On-demand lazy-loader for SheetJS (~1.2MB eliminated from initial page load)
+  async ensureSheetJS() {
+    if (typeof window.XLSX !== "undefined") return true;
+    return new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+      script.async = true;
+      script.onload = () => resolve(true);
+      script.onerror = () => {
+        console.warn("[ReportsView] Failed to lazy-load SheetJS, using backend export fallback.");
+        resolve(false);
+      };
+      document.head.appendChild(script);
+    });
+  },
+
   // Robust SheetJS Client-Side Export (.xlsx & .csv) with Backend Fallback
-  exportActiveReport(reportId, format = "xlsx") {
+  async exportActiveReport(reportId, format = "xlsx") {
     const data = this._lastDataRows || [];
     const rep = this._lastReport || { title: reportId };
     const dateStr = new Date().toISOString().slice(0, 10);
     const filename = `Diallo_${reportId.replace(/[^a-zA-Z0-9_-]/g, "_")}_${dateStr}.${format}`;
+
+    // Lazy load SheetJS library on-demand only when export is triggered
+    if (typeof window.XLSX === "undefined") {
+      if (typeof Toast !== "undefined") {
+        Toast.info("Preparing Excel export engine...");
+      }
+      await this.ensureSheetJS();
+    }
 
     // 1. Primary: Direct in-browser SheetJS export (Guaranteed offline-proof, never fails with network timeout)
     if (typeof XLSX !== "undefined" && Array.isArray(data) && data.length > 0) {
