@@ -161,9 +161,8 @@ const leaveService = {
         } catch (_) {}
       }
 
-      const quotaInfo = this.calculatePaidLeaveQuota(joiningDate);
-      const plAllocated = quotaInfo.allocated;
-      const monthlyQuota = quotaInfo.monthlyQuota;
+      let plAllocated = quotaInfo.allocated;
+      let monthlyQuota = quotaInfo.monthlyQuota;
 
       let plUsed = 0;
       let plPending = 0;
@@ -173,6 +172,25 @@ const leaveService = {
 
       const currentYear = year || new Date().getFullYear();
       const currentMonth = new Date().getMonth(); // 0-indexed
+
+      // Check MySQL Authoritative Balance from leave_balances table
+      let mysqlBalances = [];
+      if (typeof apiClient !== 'undefined' && employeeId) {
+        try {
+          const bResp = await apiClient.get('leaves.php', { action: 'balances', employee_id: employeeId, year: currentYear });
+          if (bResp && bResp.success && Array.isArray(bResp.balances) && bResp.balances.length > 0) {
+            mysqlBalances = bResp.balances;
+          }
+        } catch (_) {}
+      }
+
+      const mysqlPL = mysqlBalances.find(b => (b.leave_type || '').toLowerCase().includes('paid') || (b.leave_type || '').toUpperCase() === 'PL');
+      const hasMysqlPL = !!mysqlPL;
+
+      if (hasMysqlPL) {
+        plAllocated = Number(mysqlPL.total_credited ?? 18.0);
+        plUsed = Number(mysqlPL.used ?? 0.0);
+      }
 
       // Query leaveApplications to compute dynamic counters
       if (employeeId) {
@@ -564,6 +582,58 @@ const leaveService = {
     } catch (e) {
       return { onLeaveToday: 0, pendingRequests: 0, approvedCount: 0, rejectedCount: 0 };
     }
+  },
+
+  // 10. GET ALL LEAVE BALANCES ACROSS WORKFORCE (MySQL Authoritative)
+  async getAllEmployeeBalances(year = 2026, department = '') {
+    try {
+      if (typeof apiClient !== 'undefined') {
+        const resp = await apiClient.get('leaves.php', { action: 'all_balances', year, department });
+        if (resp && resp.success && Array.isArray(resp.balances)) {
+          return resp.balances;
+        }
+      }
+      return [];
+    } catch (e) {
+      console.warn('[leaveService] getAllEmployeeBalances notice:', e.message);
+      return [];
+    }
+  },
+
+  // 11. INITIALIZE ALL BALANCES FOR ACTIVE WORKFORCE
+  async initAllBalances(year = 2026, standardQuota = 18.0, leaveType = 'Paid Leave') {
+    if (typeof apiClient !== 'undefined') {
+      return await apiClient.post('leaves.php?action=init_all_balances', {
+        year,
+        standard_quota: standardQuota,
+        leave_type: leaveType
+      });
+    }
+    throw new Error('API client unavailable.');
+  },
+
+  // 12. SET OR ADJUST AN EMPLOYEE LEAVE BALANCE
+  async setEmployeeBalance(payload) {
+    if (typeof apiClient !== 'undefined') {
+      return await apiClient.post('leaves.php?action=set_balance', payload);
+    }
+    throw new Error('API client unavailable.');
+  },
+
+  // 13. RECORD HISTORICAL / OLD LEAVE DIRECTLY AS APPROVED
+  async recordOldLeave(payload) {
+    if (typeof apiClient !== 'undefined') {
+      return await apiClient.post('leaves.php?action=record_old_leave', payload);
+    }
+    throw new Error('API client unavailable.');
+  },
+
+  // 14. BULK IMPORT LEAVE BALANCES
+  async bulkImportBalances(records) {
+    if (typeof apiClient !== 'undefined') {
+      return await apiClient.post('leaves.php?action=bulk_import_balances', { records });
+    }
+    throw new Error('API client unavailable.');
   }
 };
 

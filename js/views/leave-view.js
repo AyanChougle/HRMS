@@ -205,6 +205,7 @@ const LeaveView = {
         ${
           canManageSchemes
             ? `
+          <button class="tab-btn ${this.activeTab === "balances" ? "active" : ""}" onclick="LeaveView.switchTab('balances')">Leave Balances & Old Leaves</button>
           <button class="tab-btn ${this.activeTab === "types" ? "active" : ""}" onclick="LeaveView.switchTab('types')">Leave Schemes & Policy</button>
         `
             : ""
@@ -225,6 +226,8 @@ const LeaveView = {
       return await this.renderTeamLeaveTab();
     } else if (this.activeTab === "calendar") {
       return await this.renderCalendarTab();
+    } else if (this.activeTab === "balances") {
+      return await this.renderBalancesTab();
     } else if (this.activeTab === "types") {
       return await this.renderLeaveTypesTab();
     }
@@ -1110,6 +1113,503 @@ const LeaveView = {
           Toast.error(`Cancellation failed: ${e.message}`);
         }
       },
+    });
+  },
+
+  // ---------------------------------------------------------------------------
+  // 6. WORKFORCE LEAVE BALANCES & HISTORICAL/OLD LEAVES (MYSQL AUTHORITATIVE)
+  // ---------------------------------------------------------------------------
+  async renderBalancesTab() {
+    let balances = [];
+    const currentYear = new Date().getFullYear();
+    try {
+      balances = await leaveService.getAllEmployeeBalances(currentYear);
+    } catch (e) {
+      console.warn('Error fetching all balances:', e);
+    }
+
+    const totalEmployeesTracked = new Set(balances.map(b => b.employee_id)).size;
+    const totalLeavesCredited = balances.reduce((acc, b) => acc + Number(b.total_credited || 0), 0);
+    const totalLeavesUsed = balances.reduce((acc, b) => acc + Number(b.used || 0), 0);
+    const totalLeavesAvailable = balances.reduce((acc, b) => acc + Number(b.available || 0), 0);
+
+    return `
+      <!-- Action Toolbar -->
+      <div class="card p-4" style="margin-bottom: 20px;">
+        <div class="flex items-center justify-between flex-wrap gap-4">
+          <div>
+            <h3 class="font-bold text-lg" style="margin: 0; color: var(--text-primary);">Workforce Leave Balances & Historical Ledgers</h3>
+            <p class="text-secondary text-sm" style="margin: 2px 0 0 0;">
+              Live Hostinger MySQL <code>leave_balances</code> ledger • Input historical/old leaves and adjust annual quotas
+            </p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button class="btn btn-secondary btn-sm" onclick="LeaveView.openInitBalancesModal()">
+              <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+              </svg>
+              <span>Initialize 2026 Quotas</span>
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="LeaveView.openBulkImportModal()">
+              <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/>
+              </svg>
+              <span>Bulk Import Balances</span>
+            </button>
+            <button class="btn btn-primary btn-sm" onclick="LeaveView.openRecordOldLeaveModal()">
+              <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+              </svg>
+              <span>+ Record Old / Historical Leave</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick KPI Strip -->
+      <div class="kpi-grid" style="margin-bottom: 20px;">
+        <div class="kpi-card">
+          <div class="kpi-label">Employees with Balances</div>
+          <div class="kpi-value">${totalEmployeesTracked} Staff</div>
+          <div class="kpi-subtitle">Year ${currentYear} Census</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Credited Days</div>
+          <div class="kpi-value">${totalLeavesCredited.toFixed(1)} Days</div>
+          <div class="kpi-subtitle">Allocated Quota Across Team</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Used / Old Leaves</div>
+          <div class="kpi-value text-warning" style="color: #d97706;">${totalLeavesUsed.toFixed(1)} Days</div>
+          <div class="kpi-subtitle">Consumed & Historical Days</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Net Available Balance</div>
+          <div class="kpi-value text-success" style="color: #16a34a;">${totalLeavesAvailable.toFixed(1)} Days</div>
+          <div class="kpi-subtitle">Current Usable Pool</div>
+        </div>
+      </div>
+
+      <!-- Balances Table Card -->
+      <div class="card">
+        <div class="card-header flex items-center justify-between">
+          <div>
+            <h3 class="card-title font-bold">Employee Balance Ledger (${balances.length} Records)</h3>
+            <div class="card-subtitle">Direct MySQL records in <code>leave_balances</code> table</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="balance-search-input" class="form-control form-control-sm" placeholder="Search employee, code, dept..." oninput="LeaveView.filterBalancesTable(this.value)" style="width: 240px;" />
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table" id="leave-balances-table">
+            <thead>
+              <tr>
+                <th>EMPLOYEE</th>
+                <th>DEPARTMENT</th>
+                <th>SCHEME / LEAVE TYPE</th>
+                <th>YEAR</th>
+                <th style="text-align: right;">TOTAL CREDITED</th>
+                <th style="text-align: right;">USED (OLD LEAVES)</th>
+                <th style="text-align: right;">AVAILABLE</th>
+                <th>LAST UPDATED</th>
+                <th style="text-align: right;">ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${balances.length === 0 ? `
+                <tr>
+                  <td colspan="9" style="text-align: center; padding: 48px 24px;">
+                    <div style="max-width: 480px; margin: 0 auto;">
+                      <div style="font-size: 2.5rem; margin-bottom: 12px;">📊</div>
+                      <h4 class="font-bold text-base" style="margin-bottom: 6px;">MySQL <code>leave_balances</code> Table is Currently Empty</h4>
+                      <p class="text-secondary text-sm" style="margin-bottom: 16px;">
+                        No leave balance records exist in the database yet. Click below to automatically seed standard 18-day Paid Leave quotas for all active employees, or log historical/old leaves.
+                      </p>
+                      <div class="flex items-center justify-center gap-2">
+                        <button class="btn btn-primary btn-sm" onclick="LeaveView.openInitBalancesModal()">
+                          <span>Initialize 2026 Quotas Now</span>
+                        </button>
+                        <button class="btn btn-secondary btn-sm" onclick="LeaveView.openRecordOldLeaveModal()">
+                          <span>+ Record Old Leave</span>
+                        </button>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              ` : balances.map(b => `
+                <tr>
+                  <td>
+                    <div class="flex items-center gap-2">
+                      <div class="avatar avatar-sm font-bold" style="background: var(--primary-light, #e0f2fe); color: var(--primary, #0284c7);">
+                        ${(b.employee_name || 'E').slice(0, 2).toUpperCase()}
+                      </div>
+                      <div>
+                        <div class="font-bold text-sm">${b.employee_name || 'Unnamed Employee'}</div>
+                        <div class="text-secondary text-xs">${b.employee_code || b.employee_id || '—'}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="badge badge-neutral">${b.department || 'Operations'}</span>
+                  </td>
+                  <td>
+                    <span class="font-semibold text-sm">${b.leave_type || 'Paid Leave'}</span>
+                  </td>
+                  <td>
+                    <span class="badge badge-primary">${b.year || currentYear}</span>
+                  </td>
+                  <td style="text-align: right; font-weight: 600;">
+                    ${Number(b.total_credited || 0).toFixed(1)} Days
+                  </td>
+                  <td style="text-align: right; font-weight: 600; color: #d97706;">
+                    ${Number(b.used || 0).toFixed(1)} Days
+                  </td>
+                  <td style="text-align: right; font-weight: 700; color: #16a34a;">
+                    ${Number(b.available || 0).toFixed(1)} Days
+                  </td>
+                  <td class="text-secondary text-xs">
+                    ${b.updated_at ? new Date(b.updated_at).toLocaleString() : '—'}
+                  </td>
+                  <td style="text-align: right;">
+                    <div class="flex items-center justify-end gap-1">
+                      <button class="btn btn-sm btn-secondary" onclick="LeaveView.openAdjustBalanceModal('${b.employee_id}', '${b.employee_code || ''}', '${(b.employee_name || '').replace(/'/g, "\\'")}', '${b.leave_type}', ${b.year || currentYear}, ${b.total_credited || 18}, ${b.used || 0}, ${b.available || 18})" title="Adjust Balance">
+                        Edit Balance
+                      </button>
+                      <button class="btn btn-sm btn-secondary" onclick="LeaveView.openRecordOldLeaveModal('${b.employee_id}')" title="Log Past / Old Leave">
+                        + Old Leave
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  },
+
+  openInitBalancesModal() {
+    ModalManager.openModal({
+      id: "init-balances-modal",
+      title: "Initialize 2026 Leave Quotas",
+      subtitle: "Seed standard annual leave balance ledgers in MySQL for all active employees",
+      contentHtml: `
+        <div style="background: rgba(59, 130, 246, 0.08); border-left: 4px solid var(--primary); padding: 12px; border-radius: 4px; margin-bottom: 16px;">
+          <p class="text-sm font-semibold" style="margin: 0; color: var(--primary);">
+            This will populate MySQL table <code>leave_balances</code> for all active workforce members.
+          </p>
+          <p class="text-xs text-secondary" style="margin: 4px 0 0 0;">
+            Existing balances will be preserved without resetting any past recorded leaves.
+          </p>
+        </div>
+
+        <div class="form-row">
+          <div class="col-6 form-group">
+            <label class="form-label required">Calendar Year</label>
+            <input type="number" id="init-bal-year" class="form-control" value="2026" min="2024" max="2030" required />
+          </div>
+          <div class="col-6 form-group">
+            <label class="form-label required">Leave Scheme</label>
+            <select id="init-bal-type" class="form-control">
+              <option value="Paid Leave" selected>Paid Leave (PL) — Official 18-Day Scheme</option>
+              <option value="Casual Leave">Casual Leave (CL)</option>
+              <option value="Sick Leave">Sick Leave (SL)</option>
+              <option value="Earned Leave">Earned Leave (EL)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required">Standard Annual Quota (Days)</label>
+          <input type="number" id="init-bal-days" class="form-control" value="18" min="1" max="365" step="0.5" required />
+          <div class="form-hint">Diallo standard policy allocates 18 Paid Leaves annually (1.5 days accrued per month).</div>
+        </div>
+      `,
+      footerHtml: `
+        <button class="btn btn-secondary" onclick="ModalManager.closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="LeaveView.submitInitBalances()">Initialize Quotas in MySQL</button>
+      `
+    });
+  },
+
+  async submitInitBalances() {
+    const year = parseInt(document.getElementById('init-bal-year')?.value || '2026', 10);
+    const leaveType = document.getElementById('init-bal-type')?.value || 'Paid Leave';
+    const days = parseFloat(document.getElementById('init-bal-days')?.value || '18');
+
+    try {
+      if (typeof Toast !== 'undefined') Toast.info('Seeding workforce leave balances into MySQL...');
+      const res = await leaveService.initAllBalances(year, days, leaveType);
+      if (typeof Toast !== 'undefined') Toast.success(res.message || 'Leave balances initialized successfully!');
+      ModalManager.closeModal();
+      this.switchTab('balances');
+    } catch (err) {
+      if (typeof Toast !== 'undefined') Toast.error(`Initialization failed: ${err.message}`);
+    }
+  },
+
+  async openRecordOldLeaveModal(preSelectedEmployeeId = null) {
+    let employees = [];
+    try {
+      employees = await employeeService.getEmployees();
+    } catch (_) {}
+
+    ModalManager.openModal({
+      id: "record-old-leave-modal",
+      title: "Record Old / Historical Leave",
+      subtitle: "Log past leave taken before HRMS deployment (Auto-Approved & Deducted)",
+      contentHtml: `
+        <div class="form-group">
+          <label class="form-label required">Employee</label>
+          <select id="old-leave-emp" class="form-control" required>
+            <option value="">-- Select Employee --</option>
+            ${employees.map(e => `
+              <option value="${e.id}" ${preSelectedEmployeeId === e.id ? 'selected' : ''}>
+                ${e.fullName || e.name} (${e.employeeCode || e.id}) • ${e.department || 'Operations'}
+              </option>
+            `).join('')}
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="col-6 form-group">
+            <label class="form-label required">Leave Type</label>
+            <select id="old-leave-type" class="form-control">
+              <option value="Paid Leave" selected>Paid Leave (PL)</option>
+              <option value="Casual Leave">Casual Leave (CL)</option>
+              <option value="Sick Leave">Sick Leave (SL)</option>
+              <option value="Unpaid Leave (LWP)">Unpaid Leave (Loss of Pay)</option>
+            </select>
+          </div>
+          <div class="col-6 form-group">
+            <label class="form-label required">Number of Days Taken</label>
+            <input type="number" id="old-leave-days" class="form-control" value="1.0" min="0.5" max="365" step="0.5" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="col-6 form-group">
+            <label class="form-label required">Start Date</label>
+            <input type="date" id="old-leave-start" class="form-control" required />
+          </div>
+          <div class="col-6 form-group">
+            <label class="form-label required">End Date</label>
+            <input type="date" id="old-leave-end" class="form-control" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required">Reason / Notes</label>
+          <input type="text" id="old-leave-reason" class="form-control" value="Historical leave taken prior to HRMS" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Recorded & Approved By</label>
+          <input type="text" id="old-leave-approved-by" class="form-control" value="${AuthGuard.userProfile?.displayName || 'HR Admin'}" />
+        </div>
+      `,
+      footerHtml: `
+        <button class="btn btn-secondary" onclick="ModalManager.closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="LeaveView.submitRecordOldLeave()">Record & Deduct from Balance</button>
+      `
+    });
+
+    // Auto-sync start and end date default
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const sEl = document.getElementById('old-leave-start');
+    const eEl = document.getElementById('old-leave-end');
+    if (sEl) sEl.value = todayStr;
+    if (eEl) eEl.value = todayStr;
+  },
+
+  async submitRecordOldLeave() {
+    const empId = document.getElementById('old-leave-emp')?.value;
+    const leaveType = document.getElementById('old-leave-type')?.value || 'Paid Leave';
+    const days = parseFloat(document.getElementById('old-leave-days')?.value || '1');
+    const startDate = document.getElementById('old-leave-start')?.value;
+    const endDate = document.getElementById('old-leave-end')?.value || startDate;
+    const reason = document.getElementById('old-leave-reason')?.value || 'Historical leave';
+    const approvedBy = document.getElementById('old-leave-approved-by')?.value || 'HR Admin';
+
+    if (!empId || !startDate) {
+      if (typeof Toast !== 'undefined') Toast.error('Please select an employee and date.');
+      return;
+    }
+
+    try {
+      const res = await leaveService.recordOldLeave({
+        employee_id: empId,
+        leave_type: leaveType,
+        days_count: days,
+        start_date: startDate,
+        end_date: endDate,
+        reason: reason,
+        approved_by: approvedBy
+      });
+      if (typeof Toast !== 'undefined') Toast.success(res.message || 'Historical leave recorded successfully.');
+      ModalManager.closeModal();
+      this.switchTab('balances');
+    } catch (err) {
+      if (typeof Toast !== 'undefined') Toast.error(`Failed to record leave: ${err.message}`);
+    }
+  },
+
+  openAdjustBalanceModal(empId, empCode, empName, leaveType, year, credited, used, available) {
+    ModalManager.openModal({
+      id: "adjust-balance-modal",
+      title: `Adjust Leave Balance`,
+      subtitle: `${empName} (${empCode || empId}) • Year ${year}`,
+      contentHtml: `
+        <div class="form-group">
+          <label class="form-label">Employee</label>
+          <input type="text" class="form-control" value="${empName} (${empCode || empId})" disabled />
+          <input type="hidden" id="adj-emp-id" value="${empId}" />
+          <input type="hidden" id="adj-year" value="${year}" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required">Leave Scheme</label>
+          <input type="text" id="adj-leave-type" class="form-control" value="${leaveType || 'Paid Leave'}" />
+        </div>
+
+        <div class="form-row">
+          <div class="col-4 form-group">
+            <label class="form-label required">Total Credited</label>
+            <input type="number" id="adj-credited" class="form-control" value="${credited}" min="0" max="365" step="0.5" oninput="LeaveView.recalcAdjustAvailable()" required />
+          </div>
+          <div class="col-4 form-group">
+            <label class="form-label required">Used / Old Leaves</label>
+            <input type="number" id="adj-used" class="form-control" value="${used}" min="0" max="365" step="0.5" oninput="LeaveView.recalcAdjustAvailable()" required />
+          </div>
+          <div class="col-4 form-group">
+            <label class="form-label required">Net Available</label>
+            <input type="number" id="adj-available" class="form-control font-bold" style="color: #16a34a;" value="${available}" min="0" max="365" step="0.5" required />
+          </div>
+        </div>
+        <div class="form-hint">Available balance updates automatically as Total Credited minus Used. You can also manually override it if needed.</div>
+      `,
+      footerHtml: `
+        <button class="btn btn-secondary" onclick="ModalManager.closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="LeaveView.submitAdjustBalance()">Save to MySQL Ledger</button>
+      `
+    });
+  },
+
+  recalcAdjustAvailable() {
+    const c = parseFloat(document.getElementById('adj-credited')?.value || '0');
+    const u = parseFloat(document.getElementById('adj-used')?.value || '0');
+    const availEl = document.getElementById('adj-available');
+    if (availEl) {
+      availEl.value = Math.max(0, c - u).toFixed(1);
+    }
+  },
+
+  async submitAdjustBalance() {
+    const empId = document.getElementById('adj-emp-id')?.value;
+    const year = parseInt(document.getElementById('adj-year')?.value || '2026', 10);
+    const leaveType = document.getElementById('adj-leave-type')?.value || 'Paid Leave';
+    const credited = parseFloat(document.getElementById('adj-credited')?.value || '0');
+    const used = parseFloat(document.getElementById('adj-used')?.value || '0');
+    const available = parseFloat(document.getElementById('adj-available')?.value || '0');
+
+    try {
+      const res = await leaveService.setEmployeeBalance({
+        employee_id: empId,
+        leave_type: leaveType,
+        year: year,
+        total_credited: credited,
+        used: used,
+        available: available
+      });
+      if (typeof Toast !== 'undefined') Toast.success(res.message || 'Leave balance updated successfully.');
+      ModalManager.closeModal();
+      this.switchTab('balances');
+    } catch (err) {
+      if (typeof Toast !== 'undefined') Toast.error(`Update failed: ${err.message}`);
+    }
+  },
+
+  openBulkImportModal() {
+    ModalManager.openModal({
+      id: "bulk-import-modal",
+      title: "Bulk Import Employee Leave Balances",
+      subtitle: "Paste or enter rows: EmployeeCode, CreditedDays, UsedDays, AvailableDays",
+      contentHtml: `
+        <div class="form-row">
+          <div class="col-6 form-group">
+            <label class="form-label required">Calendar Year</label>
+            <input type="number" id="bulk-year" class="form-control" value="2026" />
+          </div>
+          <div class="col-6 form-group">
+            <label class="form-label required">Leave Scheme</label>
+            <input type="text" id="bulk-type" class="form-control" value="Paid Leave" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required">Paste Rows (CSV or Comma / Tab Separated)</label>
+          <textarea id="bulk-rows" class="form-control font-mono" rows="8" placeholder="D-001, 18, 3, 15&#10;D-002, 18, 5, 13&#10;D-003, 18, 0, 18"></textarea>
+          <div class="form-hint">Format per line: <code>EmployeeCode, TotalCredited, UsedDays, AvailableDays</code></div>
+        </div>
+      `,
+      footerHtml: `
+        <button class="btn btn-secondary" onclick="ModalManager.closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="LeaveView.submitBulkImport()">Import to MySQL</button>
+      `
+    });
+  },
+
+  async submitBulkImport() {
+    const raw = document.getElementById('bulk-rows')?.value || '';
+    const year = parseInt(document.getElementById('bulk-year')?.value || '2026', 10);
+    const leaveType = document.getElementById('bulk-type')?.value || 'Paid Leave';
+
+    const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0 && !l.toLowerCase().startsWith('employee'));
+    if (lines.length === 0) {
+      if (typeof Toast !== 'undefined') Toast.error('Please enter at least one row of employee balance data.');
+      return;
+    }
+
+    const records = [];
+    lines.forEach(line => {
+      const parts = line.split(/[,\t]+/).map(p => p.trim());
+      if (parts.length >= 1) {
+        const code = parts[0];
+        const credited = parts.length >= 2 ? parseFloat(parts[1]) : 18.0;
+        const used = parts.length >= 3 ? parseFloat(parts[2]) : 0.0;
+        const avail = parts.length >= 4 ? parseFloat(parts[3]) : Math.max(0, credited - used);
+        records.push({
+          employee_code: code,
+          leave_type: leaveType,
+          year: year,
+          total_credited: credited,
+          used: used,
+          available: avail
+        });
+      }
+    });
+
+    try {
+      if (typeof Toast !== 'undefined') Toast.info(`Importing ${records.length} employee balances...`);
+      const res = await leaveService.bulkImportBalances(records);
+      if (typeof Toast !== 'undefined') Toast.success(res.message || 'Balances imported successfully!');
+      ModalManager.closeModal();
+      this.switchTab('balances');
+    } catch (err) {
+      if (typeof Toast !== 'undefined') Toast.error(`Bulk import failed: ${err.message}`);
+    }
+  },
+
+  filterBalancesTable(term) {
+    const table = document.getElementById('leave-balances-table');
+    if (!table) return;
+    const trs = table.querySelectorAll('tbody tr');
+    const q = term.toLowerCase().trim();
+    trs.forEach(tr => {
+      tr.style.display = q === '' || tr.textContent.toLowerCase().includes(q) ? '' : 'none';
     });
   },
 };
