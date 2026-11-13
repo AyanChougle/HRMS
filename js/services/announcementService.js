@@ -98,6 +98,10 @@ const announcementService = {
         payload.id = 'ann_' + Date.now();
       }
 
+      if (typeof notificationService !== 'undefined') {
+        notificationService.refreshBadgeCount().catch(() => {});
+      }
+
       await auditService.log('ANNOUNCEMENT_PUBLISHED', 'COMMUNICATION', 'announcements', String(payload.id), payload).catch(() => {});
       return payload;
     } catch (err) {
@@ -115,6 +119,9 @@ const announcementService = {
         } catch (_) {}
       }
       await auditService.log('ANNOUNCEMENT_DELETED', 'COMMUNICATION', 'announcements', String(id), {}).catch(() => {});
+      if (typeof notificationService !== 'undefined') {
+        notificationService.refreshBadgeCount().catch(() => {});
+      }
       return true;
     } catch (e) {
       throw e;

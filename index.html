@@ -207,17 +207,18 @@
               </select>
             </div>
           </div>
-          <div class="dropdown-menu-wrapper">
+          <div class="dropdown-menu-wrapper" style="position: relative;">
             <button
               class="header-icon-btn"
+              id="top-nav-bell-btn"
               onclick="if (window.CommsView) { CommsView.openNotificationCenter(); } else { Router.navigate('communication'); }"
               aria-label="Notifications"
-              title="Notifications (Communication Hub)"
-              style="position: relative"
+              title="Notifications & Notice Board"
+              style="position: relative;"
             >
               <svg
-                width="18"
-                height="18"
+                width="19"
+                height="19"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -230,16 +231,22 @@
                 />
               </svg>
               <span
-                class="badge badge-primary"
+                class="badge badge-danger"
                 id="top-nav-notification-badge"
                 style="
                   position: absolute;
-                  top: -4px;
-                  right: -4px;
+                  top: -5px;
+                  right: -5px;
                   font-size: 0.65rem;
-                  padding: 2px 5px;
+                  font-weight: 700;
+                  padding: 2px 6px;
                   border-radius: 10px;
+                  background: #ef4444;
+                  color: #ffffff;
+                  border: 1.5px solid #ffffff;
+                  box-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
                   display: none;
+                  line-height: 1;
                 "
                 >0</span
               >

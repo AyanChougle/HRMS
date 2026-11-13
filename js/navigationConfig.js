@@ -1,5 +1,8 @@
 // navigationConfig.js
-// Diallo HRMS - Canonical 7 Top-Level Sections
+// Diallo HRMS - Production Navigation Configuration
+// Strictly Scoped: Reports & Analytics ONLY for HR, OPS, Managers, and Admins
+// Statutory & Compliance, Documents, and Payroll Deactivated
+
 const navigation = {
   admin: [
     { label: "Dashboard", icon: "dashboard", route: "#dashboard" },
@@ -8,7 +11,7 @@ const navigation = {
     { label: "Employee Directory", icon: "users", route: "#people" },
     { label: "Attendance Hub", icon: "clock", route: "#attendance" },
     { label: "Leave Management", icon: "calendar", route: "#leave" },
-    { label: "Compliance & Dossiers", icon: "shield", route: "#compliance" },
+    { label: "Reports & Analytics", icon: "bar-chart", route: "#reports" },
     { label: "System Settings", icon: "gear", route: "#settings" },
     { label: "My Profile (ESS)", icon: "user", route: "#ess" }
   ],
@@ -18,7 +21,7 @@ const navigation = {
     { label: "Onboard Employee", icon: "user-plus", route: "#create-employee" },
     { label: "Attendance & Rosters", icon: "clock", route: "#attendance" },
     { label: "Leave Management", icon: "calendar", route: "#leave" },
-    { label: "Compliance & Verification", icon: "shield", route: "#compliance" },
+    { label: "Reports & Analytics", icon: "bar-chart", route: "#reports" },
     { label: "User Logins", icon: "users", route: "#users" },
     { label: "Communication Hub", icon: "message", route: "#communication" },
     { label: "My Profile (ESS)", icon: "user", route: "#ess" }
@@ -28,17 +31,9 @@ const navigation = {
     { label: "Operational Hierarchy", icon: "users", route: "#people" },
     { label: "Team Attendance Oversight", icon: "clock", route: "#attendance" },
     { label: "Shift Approvals & Leave", icon: "calendar", route: "#leave" },
-    { label: "Operational Compliance", icon: "shield", route: "#compliance" },
+    { label: "Reports & Analytics", icon: "bar-chart", route: "#reports" },
     { label: "Performance Overview", icon: "chart", route: "#performance" },
     { label: "Communication", icon: "message", route: "#communication" },
-    { label: "My Profile (ESS)", icon: "user", route: "#ess" }
-  ],
-  compliance: [
-    { label: "Dashboard", icon: "dashboard", route: "#dashboard" },
-    { label: "Compliance Dossiers", icon: "shield", route: "#compliance" },
-    { label: "Audit Reports", icon: "bar-chart", route: "#reports" },
-    { label: "Attendance Records", icon: "clock", route: "#attendance" },
-    { label: "Leave Records", icon: "calendar", route: "#leave" },
     { label: "My Profile (ESS)", icon: "user", route: "#ess" }
   ],
   manager: [
@@ -46,6 +41,7 @@ const navigation = {
     { label: "Department Team", icon: "users", route: "#people" },
     { label: "Team Attendance", icon: "clock", route: "#attendance" },
     { label: "Leave Approvals", icon: "calendar", route: "#leave" },
+    { label: "Reports & Analytics", icon: "bar-chart", route: "#reports" },
     { label: "Performance Reviews", icon: "chart", route: "#performance" },
     { label: "Communication", icon: "message", route: "#communication" },
     { label: "My Profile (ESS)", icon: "user", route: "#ess" }
@@ -64,7 +60,6 @@ const navigation = {
     { label: "My Profile (ESS)", icon: "user", route: "#ess" },
     { label: "My Attendance & Breaks", icon: "clock", route: "#attendance" },
     { label: "My Leave Balance", icon: "calendar", route: "#leave" },
-    { label: "Compliance & HR Policies", icon: "shield", route: "#compliance" },
     { label: "Notice Board", icon: "message", route: "#communication" }
   ]
 };
