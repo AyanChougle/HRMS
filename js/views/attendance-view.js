@@ -618,12 +618,14 @@ const AttendanceView = {
                 <label class="form-label">Department Filter</label>
                 <select id="export-Master-dept" class="form-control">
                   <option value="" selected>All Departments (Full Workforce)</option>
-                  <option value="Sales">Sales</option>
+                  <option value="Digital">Digital Team & Marketing</option>
                   <option value="Operations">Operations</option>
-                  <option value="Human Resources">Human Resources (HR)</option>
+                  <option value="Sales">Sales & Business Development</option>
+                  <option value="Training">Training & Mentorship</option>
                   <option value="Compliance">Compliance & Legal</option>
+                  <option value="Human Resources">Human Resources (HR)</option>
                   <option value="Information Technology">Information Technology (IT)</option>
-                  <option value="Management">Management</option>
+                  <option value="Management">Executive Management</option>
                 </select>
               </div>
               <div class="form-group">
@@ -731,6 +733,7 @@ const AttendanceView = {
     const extraParams = {};
     if (department) extraParams.department = department;
     if (team) extraParams.team = team;
+    if (roleInfo && roleInfo.role) extraParams.role = roleInfo.role;
 
     if (dateMode === 'range' && startDate && endDate) {
       extraParams.start_date = startDate;

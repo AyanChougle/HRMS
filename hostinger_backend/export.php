@@ -194,17 +194,67 @@ $format = strtolower(trim($_GET['format'] ?? 'xlsx'));
 
 try {
     $currentUser = get_current_user_or_null($pdo);
-    if (!$currentUser && !empty($_GET['current_user_id'])) {
-        $cId = trim($_GET['current_user_id']);
+    if (!$currentUser && (!empty($_GET['current_user_id']) || !empty($_GET['current_user_code']))) {
+        $cId = trim($_GET['current_user_id'] ?? '');
         $cCode = trim($_GET['current_user_code'] ?? '');
         try {
             $uStmt = $pdo->prepare("SELECT * FROM users WHERE id = :id OR uid = :uid OR employee_code = :code LIMIT 1");
             $uStmt->execute([':id' => $cId, ':uid' => $cId, ':code' => $cCode]);
             $currentUser = $uStmt->fetch();
+            if (!$currentUser) {
+                $eStmt = $pdo->prepare("SELECT id, user_id, employee_code, full_name, email, role_id, department, team_id, designation FROM employees WHERE id = :id OR user_id = :uid OR employee_code = :code LIMIT 1");
+                $eStmt->execute([':id' => $cId, ':uid' => $cId, ':code' => $cCode]);
+                $empRow = $eStmt->fetch();
+                if ($empRow) {
+                    $currentUser = [
+                        'id' => $empRow['id'],
+                        'uid' => $empRow['user_id'] ?: $empRow['id'],
+                        'employee_code' => $empRow['employee_code'],
+                        'display_name' => $empRow['full_name'],
+                        'email' => $empRow['email'],
+                        'role_id' => $empRow['role_id'],
+                        'department' => $empRow['department'],
+                        'team_id' => $empRow['team_id'],
+                        'designation' => $empRow['designation']
+                    ];
+                }
+            }
         } catch (\Throwable $e) {}
     }
 
-    $userRole = canonical_role($currentUser['role_id'] ?? $_GET['role'] ?? 'EMPLOYEE');
+    if (!$currentUser && !empty($_GET['token'])) {
+        try {
+            $tStmt = $pdo->prepare("SELECT * FROM auth_tokens WHERE token = :t AND expires_at > NOW() LIMIT 1");
+            $tStmt->execute([':t' => trim($_GET['token'])]);
+            $tRow = $tStmt->fetch();
+            if ($tRow) {
+                $uStmt = $pdo->prepare("SELECT * FROM users WHERE id = :uid OR uid = :u_uid OR email = :email LIMIT 1");
+                $uStmt->execute([':uid' => $tRow['user_id'], ':u_uid' => $tRow['user_uid'] ?? '', ':email' => $tRow['user_email'] ?? '']);
+                $currentUser = $uStmt->fetch();
+                if (!$currentUser) {
+                    $eStmt = $pdo->prepare("SELECT id, user_id, employee_code, full_name, email, role_id, department, team_id, designation FROM employees WHERE user_id = :uid OR id = :u_uid OR email = :email LIMIT 1");
+                    $eStmt->execute([':uid' => $tRow['user_id'], ':u_uid' => $tRow['user_uid'] ?? '', ':email' => $tRow['user_email'] ?? '']);
+                    $empRow = $eStmt->fetch();
+                    if ($empRow) {
+                        $currentUser = [
+                            'id' => $empRow['id'],
+                            'uid' => $empRow['user_id'] ?: $empRow['id'],
+                            'employee_code' => $empRow['employee_code'],
+                            'display_name' => $empRow['full_name'],
+                            'email' => $empRow['email'],
+                            'role_id' => $empRow['role_id'] ?: $tRow['role_id'],
+                            'department' => $empRow['department'],
+                            'team_id' => $empRow['team_id'],
+                            'designation' => $empRow['designation']
+                        ];
+                    }
+                }
+            }
+        } catch (\Throwable $e) {}
+    }
+
+    $rawRole = $currentUser['role_id'] ?? $_GET['role'] ?? 'EMPLOYEE';
+    $userRole = canonical_role($rawRole);
     $userCode = $currentUser['employee_code'] ?? $_GET['current_user_code'] ?? '';
     $userUid = $currentUser['uid'] ?? $currentUser['id'] ?? $_GET['current_user_id'] ?? '';
     $userDept = $currentUser['department'] ?? $_GET['current_user_dept'] ?? '';
@@ -368,51 +418,30 @@ try {
             $empParams[':myTLName2'] = '%' . trim($myName) . '%';
             $empParams[':myTLCodePattern'] = '%' . trim($myCode ?: '___none___') . '%';
             $empParams[':myTeamId'] = $myTeamId ?: 0;
-        } elseif ($userRole === 'MANAGER') {
-            $myCode = $userCode;
-            $myName = $currentUser['display_name'] ?? trim(($currentUser['first_name'] ?? '') . ' ' . ($currentUser['last_name'] ?? ''));
-            $mgrDocId = $userUid;
-            $myDept = $userDept;
-            try {
-                $mDocStmt = $pdo->prepare("SELECT id, department FROM employees WHERE user_id = :uid OR employee_code = :c OR id = :id LIMIT 1");
-                $mDocStmt->execute([':uid' => $userUid, ':c' => $myCode, ':id' => $userUid]);
-                $mDoc = $mDocStmt->fetch();
-                if ($mDoc) {
-                    if (!empty($mDoc['id'])) $mgrDocId = $mDoc['id'];
-                    if (!empty($mDoc['department'])) $myDept = $mDoc['department'];
-                }
-            } catch (\Throwable $e) {}
-
-            $empSql .= " AND (
-                e.manager_id = :myMgrId 
-                OR e.manager_id = :myMgrDocId
-                OR e.manager_id = :myMgrCode 
-                OR e.manager LIKE :myMgrName
-                OR e.manager LIKE :myMgrCodePattern
-                OR e.team_lead LIKE :myMgrName
-                OR e.team_lead LIKE :myMgrCodePattern
-                OR (e.department IS NOT NULL AND e.department != '' AND e.department = :myDept)
-                OR e.team_lead_id IN (SELECT id FROM employees WHERE manager_id = :myMgrId OR manager_id = :myMgrDocId OR manager_id = :myMgrCode OR manager LIKE :myMgrName2 OR manager LIKE :myMgrCodePattern2)
-                OR e.id = :myMgrId 
-                OR e.id = :myMgrDocId
-                OR e.employee_code = :myMgrCode
-                OR e.user_id = :myMgrId
-            )";
-            $empParams[':myMgrId'] = $userUid;
-            $empParams[':myMgrDocId'] = $mgrDocId;
-            $empParams[':myMgrCode'] = $myCode;
-            $empParams[':myMgrName'] = '%' . trim($myName) . '%';
-            $empParams[':myMgrName2'] = '%' . trim($myName) . '%';
-            $empParams[':myMgrCodePattern'] = '%' . trim($myCode ?: '___none___') . '%';
-            $empParams[':myMgrCodePattern2'] = '%' . trim($myCode ?: '___none___') . '%';
-            $empParams[':myDept'] = $myDept;
         }
-        // ADMIN, HR, OPS, COMPLIANCE have full company-wide census visibility!
+        // ADMIN, HR, OPS, MANAGER, COMPLIANCE have full company-wide Master census visibility!
+        // Full workforce (all active employees across Digital, Operations, Sales, Training, etc.) is exported by default.
 
+        // Smart Department Filter (Supports "Digital", "Sales", "Operations", etc.)
         $filterDept = trim($_GET['department'] ?? '');
         if (!empty($filterDept) && $filterDept !== 'All' && $filterDept !== 'All Departments') {
-            $empSql .= " AND e.department = :filter_dept";
-            $empParams[':filter_dept'] = $filterDept;
+            if (stripos($filterDept, 'digital') !== false) {
+                $empSql .= " AND (e.department LIKE '%Digital%' OR e.designation LIKE '%Digital%')";
+            } elseif (stripos($filterDept, 'sale') !== false) {
+                $empSql .= " AND (e.department LIKE '%Sale%' OR e.designation LIKE '%Sale%')";
+            } elseif (stripos($filterDept, 'operat') !== false) {
+                $empSql .= " AND (e.department LIKE '%Operat%' OR e.designation LIKE '%Operat%')";
+            } elseif (stripos($filterDept, 'hr') !== false || stripos($filterDept, 'human') !== false) {
+                $empSql .= " AND (e.department LIKE '%Human%' OR e.department LIKE '%HR%' OR e.designation LIKE '%HR%')";
+            } elseif (stripos($filterDept, 'train') !== false) {
+                $empSql .= " AND (e.department LIKE '%Train%' OR e.designation LIKE '%Train%')";
+            } elseif (stripos($filterDept, 'comp') !== false) {
+                $empSql .= " AND (e.department LIKE '%Complian%' OR e.designation LIKE '%Complian%')";
+            } else {
+                $empSql .= " AND (e.department = :filter_dept OR e.department LIKE :filter_dept_like)";
+                $empParams[':filter_dept'] = $filterDept;
+                $empParams[':filter_dept_like'] = '%' . $filterDept . '%';
+            }
         }
 
         // Team / Process Filter (Particular Team Attendance Download)
@@ -636,7 +665,7 @@ try {
                    a.total_break_minutes,
                    a.break_formatted,
                    a.late_minutes,
-                   a.status, a.work_mode, a.location
+                   a.status, 'OFFICE' as work_mode, COALESCE(a.location, 'HQ - Mumbai') as location
             FROM attendance_records a
             LEFT JOIN employees e ON (a.employee_id = e.id OR a.employee_code = e.employee_code)
             WHERE a.date BETWEEN :start_date AND :end_date
@@ -686,49 +715,29 @@ try {
             $params[':myTLName2'] = '%' . trim($myName) . '%';
             $params[':myTLCodePattern'] = '%' . trim($myCode ?: '___none___') . '%';
             $params[':myTeamId'] = $myTeamId ?: 0;
-        } elseif ($userRole === 'MANAGER') {
-            $myCode = $userCode;
-            $myName = $currentUser['display_name'] ?? trim(($currentUser['first_name'] ?? '') . ' ' . ($currentUser['last_name'] ?? ''));
-            $mgrDocId = $userUid;
-            $myDept = $userDept;
-            try {
-                $mDocStmt = $pdo->prepare("SELECT id, department FROM employees WHERE user_id = :uid OR employee_code = :c OR id = :id LIMIT 1");
-                $mDocStmt->execute([':uid' => $userUid, ':c' => $myCode, ':id' => $userUid]);
-                $mDoc = $mDocStmt->fetch();
-                if ($mDoc) {
-                    if (!empty($mDoc['id'])) $mgrDocId = $mDoc['id'];
-                    if (!empty($mDoc['department'])) $myDept = $mDoc['department'];
-                }
-            } catch (\Throwable $e) {}
-
-            $sql .= " AND (
-                e.manager_id = :myMgrId 
-                OR e.manager_id = :myMgrDocId
-                OR e.manager_id = :myMgrCode 
-                OR e.manager LIKE :myMgrName
-                OR e.manager LIKE :myMgrCodePattern
-                OR e.team_lead LIKE :myMgrName
-                OR e.team_lead LIKE :myMgrCodePattern
-                OR (e.department IS NOT NULL AND e.department != '' AND e.department = :myDept)
-                OR e.team_lead_id IN (SELECT id FROM employees WHERE manager_id = :myMgrId OR manager_id = :myMgrDocId OR manager_id = :myMgrCode OR manager LIKE :myMgrName2 OR manager LIKE :myMgrCodePattern2)
-                OR a.employee_code = :myMgrCode
-                OR a.employee_id = :myMgrId
-                OR a.employee_id = :myMgrDocId
-            )";
-            $params[':myMgrId'] = $userUid;
-            $params[':myMgrDocId'] = $mgrDocId;
-            $params[':myMgrCode'] = $myCode;
-            $params[':myMgrName'] = '%' . trim($myName) . '%';
-            $params[':myMgrName2'] = '%' . trim($myName) . '%';
-            $params[':myMgrCodePattern'] = '%' . trim($myCode ?: '___none___') . '%';
-            $params[':myMgrCodePattern2'] = '%' . trim($myCode ?: '___none___') . '%';
-            $params[':myDept'] = $myDept;
         }
+        // ADMIN, HR, OPS, MANAGER, COMPLIANCE have full company-wide daily attendance visibility!
 
+        // Smart Department Filter
         $filterDept = trim($_GET['department'] ?? '');
         if (!empty($filterDept) && $filterDept !== 'All' && $filterDept !== 'All Departments') {
-            $sql .= " AND e.department = :filter_dept";
-            $params[':filter_dept'] = $filterDept;
+            if (stripos($filterDept, 'digital') !== false) {
+                $sql .= " AND (e.department LIKE '%Digital%' OR a.department LIKE '%Digital%' OR e.designation LIKE '%Digital%')";
+            } elseif (stripos($filterDept, 'sale') !== false) {
+                $sql .= " AND (e.department LIKE '%Sale%' OR a.department LIKE '%Sale%' OR e.designation LIKE '%Sale%')";
+            } elseif (stripos($filterDept, 'operat') !== false) {
+                $sql .= " AND (e.department LIKE '%Operat%' OR a.department LIKE '%Operat%' OR e.designation LIKE '%Operat%')";
+            } elseif (stripos($filterDept, 'hr') !== false || stripos($filterDept, 'human') !== false) {
+                $sql .= " AND (e.department LIKE '%Human%' OR e.department LIKE '%HR%' OR a.department LIKE '%HR%')";
+            } elseif (stripos($filterDept, 'train') !== false) {
+                $sql .= " AND (e.department LIKE '%Train%' OR a.department LIKE '%Train%')";
+            } elseif (stripos($filterDept, 'comp') !== false) {
+                $sql .= " AND (e.department LIKE '%Complian%' OR a.department LIKE '%Complian%')";
+            } else {
+                $sql .= " AND (e.department = :filter_dept OR a.department = :filter_dept OR e.department LIKE :filter_dept_like)";
+                $params[':filter_dept'] = $filterDept;
+                $params[':filter_dept_like'] = '%' . $filterDept . '%';
+            }
         }
 
         // Team Filter
@@ -826,8 +835,9 @@ try {
                    COALESCE(NULLIF(e.manager, ''), 'Management') AS manager,
                    COALESCE(NULLIF(e.team_lead, ''), 'Direct') AS team_lead,
                    COALESCE(NULLIF(e.branch_name, ''), e.location, 'HQ Mumbai') AS branch,
-                   e.employment_status, e.joining_date,
-                   COALESCE(NULLIF(u.initial_password, ''), 'TradeForWealth@2026') AS initial_password
+                   e.employment_status,
+                   COALESCE(e.date_of_joining, '—') AS joining_date,
+                   'TradeForWealth@2026' AS initial_password
             FROM employees e
             LEFT JOIN users u ON (e.user_id = u.uid OR e.employee_code = u.employee_code OR LOWER(e.work_email) = LOWER(u.email))
             WHERE 1=1
@@ -854,31 +864,28 @@ try {
             $params[':tlcode_pattern'] = '%' . trim($userCode ?: '___none___') . '%';
             $params[':self_code'] = $userCode;
             $params[':self_uid'] = $userUid;
-        } elseif ($userRole === 'MANAGER' && !empty($userDept)) {
-            $sql .= " AND (
-                e.department = :dept 
-                OR e.manager_id = :mgr_uid 
-                OR e.manager_id = :mgr_code 
-                OR e.manager LIKE :mgr_name 
-                OR e.manager LIKE :mgr_code_pattern
-                OR e.team_lead LIKE :mgr_name 
-                OR e.team_lead LIKE :mgr_code_pattern
-                OR e.employee_code = :self_code 
-                OR e.id = :self_uid
-            )";
-            $params[':dept'] = $userDept;
-            $params[':mgr_uid'] = $userUid;
-            $params[':mgr_code'] = $userCode;
-            $params[':mgr_name'] = '%' . trim($currentUser['display_name'] ?? '') . '%';
-            $params[':mgr_code_pattern'] = '%' . trim($userCode ?: '___none___') . '%';
-            $params[':self_code'] = $userCode;
-            $params[':self_uid'] = $userUid;
         }
+        // ADMIN, HR, OPS, MANAGER, COMPLIANCE have full company-wide employee visibility!
 
         $dept = trim($_GET['department'] ?? '');
         if (!empty($dept) && $dept !== 'All' && $dept !== 'All Departments') {
-            $sql .= " AND e.department = :filter_dept";
-            $params[':filter_dept'] = $dept;
+            if (stripos($dept, 'digital') !== false) {
+                $sql .= " AND (e.department LIKE '%Digital%' OR e.designation LIKE '%Digital%')";
+            } elseif (stripos($dept, 'sale') !== false) {
+                $sql .= " AND (e.department LIKE '%Sale%' OR e.designation LIKE '%Sale%')";
+            } elseif (stripos($dept, 'operat') !== false) {
+                $sql .= " AND (e.department LIKE '%Operat%' OR e.designation LIKE '%Operat%')";
+            } elseif (stripos($dept, 'hr') !== false || stripos($dept, 'human') !== false) {
+                $sql .= " AND (e.department LIKE '%Human%' OR e.department LIKE '%HR%' OR e.designation LIKE '%HR%')";
+            } elseif (stripos($dept, 'train') !== false) {
+                $sql .= " AND (e.department LIKE '%Train%' OR e.designation LIKE '%Train%')";
+            } elseif (stripos($dept, 'comp') !== false) {
+                $sql .= " AND (e.department LIKE '%Complian%' OR e.designation LIKE '%Complian%')";
+            } else {
+                $sql .= " AND (e.department = :filter_dept OR e.department LIKE :filter_dept_like)";
+                $params[':filter_dept'] = $dept;
+                $params[':filter_dept_like'] = '%' . $dept . '%';
+            }
         }
 
         $status = trim($_GET['status'] ?? '');
@@ -945,13 +952,28 @@ try {
             $params[':tlpattern'] = '%' . trim($userCode ?: $tlName) . '%';
             $params[':self_code'] = $userCode;
             $params[':self_uid'] = $userUid;
-        } elseif ($userRole === 'MANAGER' && !empty($userDept)) {
-            $sql .= " AND (e.department = :dept OR e.manager_id = :mgr_uid OR e.manager_id = :mgr_code OR e.employee_code = :self_code OR e.id = :self_uid)";
-            $params[':dept'] = $userDept;
-            $params[':mgr_uid'] = $userUid;
-            $params[':mgr_code'] = $userCode;
-            $params[':self_code'] = $userCode;
-            $params[':self_uid'] = $userUid;
+        }
+        // ADMIN, HR, OPS, MANAGER, COMPLIANCE have full company-wide leave applications visibility!
+
+        $dept = trim($_GET['department'] ?? '');
+        if (!empty($dept) && $dept !== 'All' && $dept !== 'All Departments') {
+            if (stripos($dept, 'digital') !== false) {
+                $sql .= " AND (e.department LIKE '%Digital%' OR l.department LIKE '%Digital%' OR e.designation LIKE '%Digital%')";
+            } elseif (stripos($dept, 'sale') !== false) {
+                $sql .= " AND (e.department LIKE '%Sale%' OR l.department LIKE '%Sale%' OR e.designation LIKE '%Sale%')";
+            } elseif (stripos($dept, 'operat') !== false) {
+                $sql .= " AND (e.department LIKE '%Operat%' OR l.department LIKE '%Operat%' OR e.designation LIKE '%Operat%')";
+            } elseif (stripos($dept, 'hr') !== false || stripos($dept, 'human') !== false) {
+                $sql .= " AND (e.department LIKE '%Human%' OR e.department LIKE '%HR%' OR l.department LIKE '%HR%')";
+            } elseif (stripos($dept, 'train') !== false) {
+                $sql .= " AND (e.department LIKE '%Train%' OR l.department LIKE '%Train%')";
+            } elseif (stripos($dept, 'comp') !== false) {
+                $sql .= " AND (e.department LIKE '%Complian%' OR l.department LIKE '%Complian%')";
+            } else {
+                $sql .= " AND (e.department = :filter_dept OR l.department = :filter_dept OR e.department LIKE :filter_dept_like)";
+                $params[':filter_dept'] = $dept;
+                $params[':filter_dept_like'] = '%' . $dept . '%';
+            }
         }
 
         $status = trim($_GET['status'] ?? '');
