@@ -82,7 +82,7 @@ const reportService = {
     link.click();
     document.body.removeChild(link);
     if (typeof Toast !== 'undefined') {
-      Toast.success(`Generating ${format.toUpperCase()} attendance muster for all personnel from database.`);
+      Toast.success(`Generating ${format.toUpperCase()} attendance Master for all personnel from database.`);
     }
   },
 

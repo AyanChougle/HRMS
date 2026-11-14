@@ -106,8 +106,105 @@ function ensure_regularizations_table($pdo) {
     } catch (\Throwable $e) {}
 }
 
-// Automatically execute auto punch-out sweep on every access
+/**
+ * Automatically syncs all approved regularizations into attendance_records.
+ * Guarantees that any approved punch correction immediately updates attendance history,
+ * resets late_minutes = 0, and sets status = 'REGULARIZED'.
+ */
+function sync_approved_regularizations($pdo) {
+    if (!$pdo) return;
+    try {
+        ensure_regularizations_table($pdo);
+        $stmt = $pdo->query("SELECT * FROM attendance_regularizations WHERE status = 'APPROVED'");
+        $approved = $stmt->fetchAll();
+        if (empty($approved)) return;
+
+        foreach ($approved as $reg) {
+            $targetDate = $reg['date'];
+            $targetEmpId = $reg['employee_id'];
+            $targetCode = !empty($reg['employee_code']) ? $reg['employee_code'] : '';
+            $cin = !empty($reg['check_in']) ? $reg['check_in'] : '10:00 AM';
+            $cout = !empty($reg['check_out']) ? $reg['check_out'] : '07:00 PM';
+            $revBy = !empty($reg['reviewed_by']) ? $reg['reviewed_by'] : 'HR Admin';
+
+            $cin24 = date('H:i', strtotime($cin));
+            $cout24 = date('H:i', strtotime($cout));
+            $cinMins = intval(substr($cin24, 0, 2)) * 60 + intval(substr($cin24, 3, 2));
+            $coutMins = intval(substr($cout24, 0, 2)) * 60 + intval(substr($cout24, 3, 2));
+            $grossMins = max(0, $coutMins - $cinMins);
+            $grossFmt = floor($grossMins / 60) . 'h ' . str_pad($grossMins % 60, 2, '0', STR_PAD_LEFT) . 'm';
+            $devText = "Regularized (Approved by {$revBy})";
+
+            // Check if matching attendance record exists
+            $chk = $pdo->prepare("
+                SELECT id FROM attendance_records 
+                WHERE (employee_id = :eid1 OR (employee_code IS NOT NULL AND employee_code != '' AND employee_code = :c1) OR employee_id = :c2 OR employee_code = :eid2)
+                  AND date = :d
+            ");
+            $chk->execute([
+                ':eid1' => $targetEmpId,
+                ':c1'   => $targetCode,
+                ':c2'   => $targetCode,
+                ':eid2' => $targetEmpId,
+                ':d'    => $targetDate
+            ]);
+            $existingRows = $chk->fetchAll();
+
+            if (!empty($existingRows)) {
+                foreach ($existingRows as $row) {
+                    $pdo->prepare("
+                        UPDATE attendance_records
+                        SET check_in = :cin,
+                            check_out = :cout,
+                            gross_minutes = :gm,
+                            gross_hours_formatted = :ghf,
+                            status = 'REGULARIZED',
+                            late_minutes = 0,
+                            is_on_break = 0,
+                            device = :dev,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE id = :id
+                    ")->execute([
+                        ':cin' => $cin,
+                        ':cout' => $cout,
+                        ':gm' => $grossMins,
+                        ':ghf' => $grossFmt,
+                        ':dev' => $devText,
+                        ':id' => $row['id']
+                    ]);
+                }
+            } else {
+                $recKey = "{$targetEmpId}_{$targetDate}";
+                $pdo->prepare("
+                    INSERT INTO attendance_records (
+                        record_key, company_id, employee_id, employee_code, employee_name,
+                        date, check_in, check_out, gross_minutes, gross_hours_formatted,
+                        status, late_minutes, is_on_break, device
+                    ) VALUES (
+                        :rk, 'comp_diallo_india', :eid, :code, :name,
+                        :d, :cin, :cout, :gm, :ghf,
+                        'REGULARIZED', 0, 0, :dev
+                    )
+                ")->execute([
+                    ':rk' => $recKey,
+                    ':eid' => $targetEmpId,
+                    ':code' => $targetCode,
+                    ':name' => $reg['employee_name'],
+                    ':d' => $targetDate,
+                    ':cin' => $cin,
+                    ':cout' => $cout,
+                    ':gm' => $grossMins,
+                    ':ghf' => $grossFmt,
+                    ':dev' => $devText
+                ]);
+            }
+        }
+    } catch (\Throwable $e) {}
+}
+
+// Automatically execute auto punch-out and regularizations sync sweep on every access
 trigger_auto_punchout_maintenance($pdo);
+sync_approved_regularizations($pdo);
 
 if ($action === 'auto_punchout') {
     json_out(["success" => true, "message" => "Auto punch-out maintenance executed successfully."]);
@@ -793,8 +890,8 @@ try {
             $targetDate = $reg['date'];
             $targetEmpId = $reg['employee_id'];
             $targetCode = $reg['employee_code'];
-            $cin = $input['requestedCheckIn'] ?? $reg['check_in'] ?? '09:00 AM';
-            $cout = $input['requestedCheckOut'] ?? $reg['check_out'] ?? '06:00 PM';
+            $cin = $input['requestedCheckIn'] ?? $reg['check_in'] ?? '10:00 AM';
+            $cout = $input['requestedCheckOut'] ?? $reg['check_out'] ?? '07:00 PM';
 
             // Calculate gross minutes
             $cin24 = date('H:i', strtotime($cin));
@@ -803,41 +900,74 @@ try {
             $coutMins = intval(substr($cout24, 0, 2)) * 60 + intval(substr($cout24, 3, 2));
             $grossMins = max(0, $coutMins - $cinMins);
             $grossFmt = floor($grossMins / 60) . 'h ' . str_pad($grossMins % 60, 2, '0', STR_PAD_LEFT) . 'm';
-
-            // Upsert attendance record
-            $recKey = "{$targetEmpId}_{$targetDate}";
             $devText = "Regularized (Approved by {$revBy})";
-            $upStmt = $pdo->prepare("
-                INSERT INTO attendance_records (
-                    record_key, company_id, employee_id, employee_code, employee_name,
-                    date, check_in, check_out, gross_minutes, gross_hours_formatted,
-                    status, device
-                ) VALUES (
-                    :rk, 'comp_diallo_india', :eid, :code, :name,
-                    :d, :cin, :cout, :gm, :ghf,
-                    'REGULARIZED', :dev
-                )
-                ON DUPLICATE KEY UPDATE
-                    check_in = VALUES(check_in),
-                    check_out = VALUES(check_out),
-                    gross_minutes = VALUES(gross_minutes),
-                    gross_hours_formatted = VALUES(gross_hours_formatted),
-                    status = 'REGULARIZED',
-                    device = VALUES(device),
-                    updated_at = CURRENT_TIMESTAMP
+
+            // Find existing attendance record across employee_id and employee_code
+            $chk = $pdo->prepare("
+                SELECT id FROM attendance_records 
+                WHERE (employee_id = :eid1 OR (employee_code IS NOT NULL AND employee_code != '' AND employee_code = :c1) OR employee_id = :c2 OR employee_code = :eid2)
+                  AND date = :d
             ");
-            $upStmt->execute([
-                ':rk' => $recKey,
-                ':eid' => $targetEmpId,
-                ':code' => $targetCode,
-                ':name' => $reg['employee_name'],
-                ':d' => $targetDate,
-                ':cin' => $cin,
-                ':cout' => $cout,
-                ':gm' => $grossMins,
-                ':ghf' => $grossFmt,
-                ':dev' => $devText
+            $chk->execute([
+                ':eid1' => $targetEmpId,
+                ':c1'   => $targetCode,
+                ':c2'   => $targetCode,
+                ':eid2' => $targetEmpId,
+                ':d'    => $targetDate
             ]);
+            $existingRows = $chk->fetchAll();
+
+            if (!empty($existingRows)) {
+                foreach ($existingRows as $row) {
+                    $pdo->prepare("
+                        UPDATE attendance_records
+                        SET check_in = :cin,
+                            check_out = :cout,
+                            gross_minutes = :gm,
+                            gross_hours_formatted = :ghf,
+                            status = 'REGULARIZED',
+                            late_minutes = 0,
+                            is_on_break = 0,
+                            device = :dev,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE id = :id
+                    ")->execute([
+                        ':cin' => $cin,
+                        ':cout' => $cout,
+                        ':gm' => $grossMins,
+                        ':ghf' => $grossFmt,
+                        ':dev' => $devText,
+                        ':id' => $row['id']
+                    ]);
+                }
+            } else {
+                $recKey = "{$targetEmpId}_{$targetDate}";
+                $pdo->prepare("
+                    INSERT INTO attendance_records (
+                        record_key, company_id, employee_id, employee_code, employee_name,
+                        date, check_in, check_out, gross_minutes, gross_hours_formatted,
+                        status, late_minutes, is_on_break, device
+                    ) VALUES (
+                        :rk, 'comp_diallo_india', :eid, :code, :name,
+                        :d, :cin, :cout, :gm, :ghf,
+                        'REGULARIZED', 0, 0, :dev
+                    )
+                ")->execute([
+                    ':rk' => $recKey,
+                    ':eid' => $targetEmpId,
+                    ':code' => $targetCode,
+                    ':name' => $reg['employee_name'],
+                    ':d' => $targetDate,
+                    ':cin' => $cin,
+                    ':cout' => $cout,
+                    ':gm' => $grossMins,
+                    ':ghf' => $grossFmt,
+                    ':dev' => $devText
+                ]);
+            }
+
+            // Sync all approved regularizations to ensure complete consistency
+            sync_approved_regularizations($pdo);
 
             json_out(["success" => true, "message" => "Attendance regularization approved and attendance record regularized."]);
         }

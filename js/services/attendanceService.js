@@ -127,8 +127,16 @@ const attendanceService = {
     r.totalBreakMinutes = Math.round(r.totalBreakSeconds / 60);
     r.breakFormatted = this.formatBreakDuration(r.totalBreakSeconds);
 
+    // Normalize regularization status and late minutes
+    const isRegularized = (r.status === 'REGULARIZED') || (r.device && r.device.toLowerCase().includes('regularized'));
+    if (isRegularized) {
+      r.status = 'REGULARIZED';
+      r.lateMinutes = 0;
+      r.isLate = false;
+    }
+
     // Calculate lateMinutes if checkIn exists
-    if (r.checkIn && (r.lateMinutes === undefined || r.lateMinutes === null || r.lateMinutes === 0)) {
+    if (!isRegularized && r.checkIn && (r.lateMinutes === undefined || r.lateMinutes === null || r.lateMinutes === 0)) {
       const inMins = this.time12ToMinutes(r.checkIn);
       // Shift starts at 10:00 AM (600 mins) + 15 mins grace = 615 mins (Grace window up to 10:15 AM)
       if (inMins > 615) {
@@ -138,6 +146,9 @@ const attendanceService = {
         r.lateMinutes = 0;
         r.isLate = false;
       }
+    } else if (isRegularized) {
+      r.lateMinutes = 0;
+      r.isLate = false;
     } else {
       r.isLate = Boolean(r.lateMinutes && r.lateMinutes > 0);
     }

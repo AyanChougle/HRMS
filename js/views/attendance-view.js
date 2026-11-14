@@ -45,6 +45,9 @@ const AttendanceView = {
     const isStaffOnly = !canManageAttendance && !isDeptManager && !isTL && !isCompliance;
     const isEmployeeOnly = isStaffOnly;
 
+    // Only Operations Managers, Department Managers, HR, and Admins can export attendance Master
+    const canDownloadMaster = isSuperAdmin || isHR || isOps || isDeptManager;
+
     return {
       role: canonicalRole,
       rawRole,
@@ -58,7 +61,8 @@ const AttendanceView = {
       isManager,
       canApproveRegularization,
       isStaffOnly,
-      isEmployeeOnly
+      isEmployeeOnly,
+      canDownloadMaster
     };
   },
 
@@ -69,7 +73,7 @@ const AttendanceView = {
     const employeeId = AuthGuard.userProfile?.employeeId || AuthGuard.userProfile?.employeeCode || AuthGuard.currentUser?.uid || AuthGuard.userProfile?.id;
 
     const roleInfo = this.getUserRoleInfo();
-    const { isSuperAdmin, isHR, isOps, isCompliance, isTL, isDeptManager, canManageAttendance, isManager, canApproveRegularization, isEmployeeOnly, isStaffOnly, role } = roleInfo;
+    const { isSuperAdmin, isHR, isOps, isCompliance, isTL, isDeptManager, canManageAttendance, isManager, canApproveRegularization, isEmployeeOnly, isStaffOnly, role, canDownloadMaster } = roleInfo;
 
     let teamIds = null;
     let myTeamEmps = [];
@@ -144,12 +148,14 @@ const AttendanceView = {
             <p class="page-subtitle">${isEmployeeOnly ? 'Daily punch logging, shift timer, break station, and regularization requests' : 'Real-time punch records, roster status, regularization workflows, and holiday schedules'}</p>
           </div>
           <div class="page-actions">
-            <button class="btn btn-secondary btn-sm" onclick="AttendanceView.openExportModal()" title="Export Monthly Attendance Muster (Exact RadeNextHR 18-Column Excel)">
+            ${canDownloadMaster ? `
+            <button class="btn btn-secondary btn-sm" onclick="AttendanceView.openExportModal()" title="Export Monthly Attendance Master (Exact RadeNextHR 18-Column Excel)">
               <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
               </svg>
-              <span>Export Muster (Excel)</span>
+              <span>Export Master (Excel)</span>
             </button>
+            ` : ''}
             <button class="btn btn-secondary btn-sm" onclick="AttendanceView.openRegularizationModal()">
               <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -520,6 +526,12 @@ const AttendanceView = {
   },
 
   openExportModal() {
+    const { canDownloadMaster } = this.getUserRoleInfo();
+    if (!canDownloadMaster) {
+      if (typeof Toast !== 'undefined') Toast.error('Access Denied: Only Operations Managers, Department Managers, HR, and Admins can export the attendance Master.');
+      return;
+    }
+
     const now = new Date();
     const curMonth = now.getMonth() + 1;
     const curYear = now.getFullYear();
@@ -544,8 +556,8 @@ const AttendanceView = {
 
     if (typeof ModalManager !== 'undefined') {
       ModalManager.openModal({
-        title: 'Export Attendance Muster & Records',
-        subtitle: 'Official OpenXML Excel (.xlsx) / CSV muster directly from Hostinger MySQL',
+        title: 'Export Attendance Master & Records',
+        subtitle: 'Official OpenXML Excel (.xlsx) / CSV Master directly from Hostinger MySQL',
         contentHtml: `
           <div class="flex flex-col gap-4">
             <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 0;">
@@ -553,15 +565,15 @@ const AttendanceView = {
             </p>
             <div class="form-group">
               <label class="form-label required">Report Type</label>
-              <select id="export-muster-type" class="form-control">
-                <option value="attendance" selected>Monthly Attendance Muster (Exact RadeNextHR 19-Column Summary)</option>
+              <select id="export-Master-type" class="form-control">
+                <option value="attendance" selected>Monthly Attendance Master (Exact RadeNextHR 19-Column Summary)</option>
                 <option value="daily_attendance">Daily Attendance Register (Detailed Punches, Break Logs & In/Out Times)</option>
               </select>
             </div>
 
             <div class="form-group">
               <label class="form-label required">Date Selection Mode</label>
-              <select id="export-muster-date-mode" class="form-control" onchange="
+              <select id="export-Master-date-mode" class="form-control" onchange="
                 const isMonth = this.value === 'month';
                 document.getElementById('export-month-container').style.display = isMonth ? 'grid' : 'none';
                 document.getElementById('export-range-container').style.display = isMonth ? 'none' : 'grid';
@@ -575,13 +587,13 @@ const AttendanceView = {
             <div id="export-month-container" class="grid" style="grid-template-columns: 1fr 1fr; gap: 14px;">
               <div class="form-group">
                 <label class="form-label required">Target Month</label>
-                <select id="export-muster-month" class="form-control">
+                <select id="export-Master-month" class="form-control">
                   ${months.map(m => `<option value="${m.num}" ${m.num === curMonth ? 'selected' : ''}>${m.name}</option>`).join('')}
                 </select>
               </div>
               <div class="form-group">
                 <label class="form-label required">Target Year</label>
-                <select id="export-muster-year" class="form-control">
+                <select id="export-Master-year" class="form-control">
                   <option value="2025" ${curYear === 2025 ? 'selected' : ''}>2025</option>
                   <option value="2026" ${curYear === 2026 ? 'selected' : ''}>2026</option>
                   <option value="2027" ${curYear === 2027 ? 'selected' : ''}>2027</option>
@@ -593,18 +605,18 @@ const AttendanceView = {
             <div id="export-range-container" class="grid" style="grid-template-columns: 1fr 1fr; gap: 14px; display: none;">
               <div class="form-group">
                 <label class="form-label required">Start Date (From)</label>
-                <input type="date" id="export-muster-start-date" class="form-control" value="${firstDayIso}" />
+                <input type="date" id="export-Master-start-date" class="form-control" value="${firstDayIso}" />
               </div>
               <div class="form-group">
                 <label class="form-label required">End Date (To)</label>
-                <input type="date" id="export-muster-end-date" class="form-control" value="${todayIso}" />
+                <input type="date" id="export-Master-end-date" class="form-control" value="${todayIso}" />
               </div>
             </div>
 
             <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 14px;">
               <div class="form-group">
                 <label class="form-label">Department Filter</label>
-                <select id="export-muster-dept" class="form-control">
+                <select id="export-Master-dept" class="form-control">
                   <option value="" selected>All Departments (Full Workforce)</option>
                   <option value="Sales">Sales</option>
                   <option value="Operations">Operations</option>
@@ -615,12 +627,19 @@ const AttendanceView = {
                 </select>
               </div>
               <div class="form-group">
-                <label class="form-label required">File Format</label>
-                <select id="export-muster-format" class="form-control">
-                  <option value="xlsx" selected>Excel Spreadsheet (.xlsx) — Formatted Navy Blue Headers</option>
-                  <option value="csv">Comma-Separated Values (.csv)</option>
+                <label class="form-label">Team / Process Filter</label>
+                <select id="export-Master-team" class="form-control">
+                  <option value="" selected>All Teams (Full Department / Company)</option>
                 </select>
               </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label required">File Format</label>
+              <select id="export-Master-format" class="form-control">
+                <option value="xlsx" selected>Excel Spreadsheet (.xlsx) — Formatted Navy Blue Headers</option>
+                <option value="csv">Comma-Separated Values (.csv)</option>
+              </select>
             </div>
 
             <div style="font-size: 0.78rem; color: var(--text-muted); background: var(--bg-hover); padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color, #cbd5e1); line-height: 1.6;">
@@ -633,35 +652,72 @@ const AttendanceView = {
         `,
         footerHtml: `
           <button type="button" class="btn btn-secondary btn-sm" data-modal-close>Cancel</button>
-          <button type="button" class="btn btn-primary btn-sm" id="export-muster-submit-btn" onclick="AttendanceView.submitMusterExport()">
+          <button type="button" class="btn btn-primary btn-sm" id="export-Master-submit-btn" onclick="AttendanceView.submitMasterExport()">
             <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="display: inline-block; vertical-align: middle; margin-right: 4px;">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
             </svg>
-            Download Official Muster
+            Download Official Master
           </button>
         `,
-        confirmText: 'Download Official Muster',
+        confirmText: 'Download Official Master',
         cancelText: 'Cancel',
         onConfirm: () => {
-          AttendanceView.submitMusterExport();
+          AttendanceView.submitMasterExport();
         }
       });
+
+      // Dynamically populate team options from backend or workforce directory
+      setTimeout(async () => {
+        try {
+          const teamSelect = document.getElementById('export-Master-team');
+          if (!teamSelect) return;
+          let teamList = [];
+          if (typeof apiClient !== 'undefined') {
+            const res = await apiClient.get('teams.php').catch(() => null);
+            if (res && res.success && Array.isArray(res.teams)) {
+              teamList = res.teams;
+            }
+          }
+          if (teamList.length === 0 && typeof employeeService !== 'undefined') {
+            const emps = await employeeService.getEmployees().catch(() => []);
+            const seen = new Set();
+            emps.forEach(e => {
+              const tName = e.team_name || e.teamName;
+              if (tName && !seen.has(tName)) {
+                seen.add(tName);
+                teamList.push({ id: e.team_id || e.teamId || tName, name: tName });
+              }
+            });
+          }
+          if (teamList.length > 0) {
+            teamSelect.innerHTML = '<option value="" selected>All Teams (Full Department / Company)</option>' +
+              teamList.map(t => `<option value="${t.id || t.name}">${t.name || t.team_name || 'Team ' + t.id}</option>`).join('');
+          }
+        } catch (_) {}
+      }, 50);
     } else {
-      AttendanceView.submitMusterExport();
+      AttendanceView.submitMasterExport();
     }
   },
 
-  submitMusterExport() {
+  submitMasterExport() {
+    const { canDownloadMaster } = this.getUserRoleInfo();
+    if (!canDownloadMaster) {
+      if (typeof Toast !== 'undefined') Toast.error('Access Denied: Only Operations Managers, Department Managers, HR, and Admins can export the attendance Master.');
+      return;
+    }
+
     const curMonth = new Date().getMonth() + 1;
     const curYear = new Date().getFullYear();
-    const exportType = document.getElementById('export-muster-type')?.value || 'attendance';
-    const dateMode = document.getElementById('export-muster-date-mode')?.value || 'month';
-    const month = document.getElementById('export-muster-month')?.value || curMonth;
-    const year = document.getElementById('export-muster-year')?.value || curYear;
-    const startDate = document.getElementById('export-muster-start-date')?.value || '';
-    const endDate = document.getElementById('export-muster-end-date')?.value || '';
-    const department = document.getElementById('export-muster-dept')?.value || '';
-    const format = document.getElementById('export-muster-format')?.value || 'xlsx';
+    const exportType = document.getElementById('export-Master-type')?.value || 'attendance';
+    const dateMode = document.getElementById('export-Master-date-mode')?.value || 'month';
+    const month = document.getElementById('export-Master-month')?.value || curMonth;
+    const year = document.getElementById('export-Master-year')?.value || curYear;
+    const startDate = document.getElementById('export-Master-start-date')?.value || '';
+    const endDate = document.getElementById('export-Master-end-date')?.value || '';
+    const department = document.getElementById('export-Master-dept')?.value || '';
+    const team = document.getElementById('export-Master-team')?.value || '';
+    const format = document.getElementById('export-Master-format')?.value || 'xlsx';
 
     if (dateMode === 'range' && (!startDate || !endDate)) {
       if (typeof Toast !== 'undefined') Toast.error('Please select both Start Date and End Date for custom date range.');
@@ -674,6 +730,7 @@ const AttendanceView = {
 
     const extraParams = {};
     if (department) extraParams.department = department;
+    if (team) extraParams.team = team;
 
     if (dateMode === 'range' && startDate && endDate) {
       extraParams.start_date = startDate;
@@ -940,7 +997,7 @@ const AttendanceView = {
 
     // Calculate period statistics
     const presentCount = filteredHistory.filter(h => h.status === 'PRESENT' || h.status === 'REGULARIZED').length;
-    const lateCount = filteredHistory.filter(h => h.status === 'LATE' || (h.lateMinutes && h.lateMinutes > 0)).length;
+    const lateCount = filteredHistory.filter(h => h.status !== 'REGULARIZED' && (h.status === 'LATE' || (h.lateMinutes && h.lateMinutes > 0))).length;
     const halfDayCount = filteredHistory.filter(h => h.status === 'HALF_DAY').length;
     let totalWorkedMinutes = 0;
     filteredHistory.forEach(h => {
@@ -1130,15 +1187,22 @@ const AttendanceView = {
                     </td>
                     <td><span class="text-secondary" style="font-size: 0.85rem;">${h.grossHoursFormatted || h.workedHoursFormatted || '0h 00m'}</span></td>
                     <td><strong style="color: var(--primary); font-family: monospace;">${h.workedHoursFormatted || '0h 00m'}</strong></td>
-                    <td>${h.lateMinutes > 0 ? `<span class="text-warning font-semibold">+${h.lateMinutes}m</span>` : '—'}</td>
+                    <td>${(h.status === 'REGULARIZED' || !h.lateMinutes || h.lateMinutes <= 0) ? '—' : `<span class="text-warning font-semibold">+${h.lateMinutes}m</span>`}</td>
                     <td>${h.overtimeMinutes > 0 ? `<span class="text-success font-semibold">+${h.overtimeMinutes}m</span>` : '—'}</td>
                     <td>
-                      <span class="badge ${h.status === 'PRESENT' ? 'badge-success' : (h.status === 'LATE' ? 'badge-warning' : (h.status === 'HALF_DAY' ? 'badge-warning' : (h.status === 'ON_BREAK' ? 'badge-warning' : (h.status === 'REGULARIZED' ? 'badge-primary' : 'badge-neutral'))))}">
+                      <span class="badge ${h.status === 'PRESENT' ? 'badge-success' : (h.status === 'REGULARIZED' ? 'badge-primary' : (h.status === 'LATE' ? 'badge-warning' : (h.status === 'HALF_DAY' ? 'badge-warning' : (h.status === 'ON_BREAK' ? 'badge-warning' : 'badge-neutral'))))}">
                         <span class="badge-dot"></span> ${h.status === 'HALF_DAY' && (h.device || '').includes('Auto Punched Out') ? 'HALF DAY (Auto Closed)' : h.status}
                       </span>
                     </td>
                     <td>
-                      <button class="btn btn-soft btn-sm" onclick="AttendanceView.openRegularizationModal('${h.date}', '${h.checkIn || ''}', '${h.checkOut || ''}')">Regularize</button>
+                      ${h.status === 'REGULARIZED' ? `
+                        <span class="badge badge-success" style="font-size: 0.72rem; padding: 4px 8px; display: inline-flex; align-items: center; gap: 4px;" title="Regularization approved by Manager/HR">
+                          <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                          Regularized
+                        </span>
+                      ` : `
+                        <button class="btn btn-soft btn-sm" onclick="AttendanceView.openRegularizationModal('${h.date}', '${h.checkIn || ''}', '${h.checkOut || ''}')">Regularize</button>
+                      `}
                     </td>
                   </tr>
                 `).join('')}

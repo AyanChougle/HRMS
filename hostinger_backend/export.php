@@ -1,7 +1,7 @@
 <?php
 // ==============================================================================
 // DIALLO HRMS — ENTERPRISE EXPORT ENGINE (EXCEL XLSX & CSV)
-// Exact RadeNextHR 18-Column Muster & Attendance Summary Specification
+// Exact RadeNextHR 18-Column Master & Attendance Summary Specification
 // 100% Dynamic MySQL Database Driven — Zero Hardcoded Business Data
 // ==============================================================================
 
@@ -214,17 +214,23 @@ try {
     }
 
     // -------------------------------------------------------------------------
-    // 1. ATTENDANCE SUMMARY / MUSTER EXPORT (EXACT RADENEXTHR SPECIFICATION)
+    // 1. ATTENDANCE SUMMARY / Master EXPORT (EXACT RADENEXTHR SPECIFICATION)
     // Supports Monthly Date or Custom Selected Date Ranges with Total Days
+    // Role-gated: Strictly reserved for Leadership (Ops, Managers, HR, Admins)
     // -------------------------------------------------------------------------
-    if (in_array($type, ['attendance', 'muster', 'monthly_attendance', 'monthly', 'summary'])) {
+    if (in_array($type, ['attendance', 'Master', 'monthly_attendance', 'monthly', 'summary'])) {
+        $allowedMasterRoles = ['ADMIN', 'SUPER_ADMIN', 'COMPANY_ADMIN', 'HR', 'HR_MANAGER', 'OPS', 'OPERATIONS_MANAGER', 'PROCESS_OWNER', 'MANAGER'];
+        if (!in_array($userRole, $allowedMasterRoles)) {
+            json_out(["success" => false, "error" => "Access denied. Only Operations Managers, Department Managers, HR, and Admins can export the attendance Master."], 403);
+        }
+
         $headers = [
-            'Emp Code', 'Employee Name', 'Department', 'Designation', 'Period / Month',
+            'Emp Code', 'Employee Name', 'Department', 'Team', 'Designation', 'Period / Month',
             'Year', 'Total Days', 'Working Days', 'Present', 'Absent', 'Half Days',
             'Paid Leave', 'LWP', 'OT Hours', 'Holidays', 'Week Off',
             'Worked H/WO', 'Payable Days', 'Finalized'
         ];
-        $colWidths = [14, 25, 20, 25, 22, 10, 12, 14, 10, 10, 11, 12, 10, 11, 11, 11, 13, 14, 11];
+        $colWidths = [14, 25, 20, 20, 25, 22, 10, 12, 14, 10, 10, 11, 12, 10, 11, 11, 11, 13, 14, 11];
 
         // Parse Target Year and Month or Custom Selected Date Range
         $rawStartDate = trim($_GET['start_date'] ?? '');
@@ -308,8 +314,10 @@ try {
             SELECT e.id, e.employee_code,
                    COALESCE(NULLIF(e.full_name, ''), CONCAT(COALESCE(e.first_name, ''), ' ', COALESCE(e.last_name, ''))) as full_name,
                    COALESCE(NULLIF(e.department, ''), 'Operations') as department,
+                   COALESCE(e.team_name, '') as team_name,
+                   COALESCE(e.team_id, 0) as team_id,
                    COALESCE(NULLIF(e.designation, ''), 'Executive') as designation,
-                   e.user_id, e.team_lead_id, e.manager_id, e.team_id
+                   e.user_id, e.team_lead_id, e.manager_id
             FROM employees e
             WHERE (e.employment_status IS NULL OR UPPER(e.employment_status) IN ('ACTIVE', 'PROBATION', '') OR UPPER(COALESCE(e.status, 'ACTIVE')) = 'ACTIVE')
         ";
@@ -405,6 +413,21 @@ try {
         if (!empty($filterDept) && $filterDept !== 'All' && $filterDept !== 'All Departments') {
             $empSql .= " AND e.department = :filter_dept";
             $empParams[':filter_dept'] = $filterDept;
+        }
+
+        // Team / Process Filter (Particular Team Attendance Download)
+        $filterTeam = trim($_GET['team'] ?? $_GET['team_id'] ?? '');
+        if (!empty($filterTeam) && $filterTeam !== 'All' && $filterTeam !== 'All Teams') {
+            if (is_numeric($filterTeam)) {
+                $empSql .= " AND e.team_id = :filter_team";
+                $empParams[':filter_team'] = intval($filterTeam);
+            } else {
+                $empSql .= " AND (e.team_name = :filter_team OR e.team_name LIKE :filter_team_like OR e.team_id IN (SELECT id FROM teams WHERE name = :filter_team2 OR name LIKE :filter_team_like2))";
+                $empParams[':filter_team'] = $filterTeam;
+                $empParams[':filter_team_like'] = '%' . $filterTeam . '%';
+                $empParams[':filter_team2'] = $filterTeam;
+                $empParams[':filter_team_like2'] = '%' . $filterTeam . '%';
+            }
         }
 
         // Targeted employee filter (only when explicitly requested by user)
@@ -518,10 +541,12 @@ try {
             // Payable Days (Total calendar days minus absent/unpaid days)
             $payableDays = round(max(0, $totalDays - $absentCount - $lwpCount - ($halfDaysCount * 0.5) + ($workedHWO > 0 ? $workedHWO : 0)), 1);
 
+            $tName = !empty($emp['team_name']) ? $emp['team_name'] : (!empty($emp['team_id']) ? ('Team ' . $emp['team_id']) : '—');
             $rows[] = [
                 'Emp Code'        => $ecode,
                 'Employee Name'   => $emp['full_name'],
                 'Department'      => $emp['department'] ?: 'Operations',
+                'Team'            => $tName,
                 'Designation'     => $emp['designation'] ?: 'Executive',
                 'Period / Month'  => $monthNameStr,
                 'Year'            => $targetYear,
@@ -541,10 +566,11 @@ try {
             ];
         }
 
+        $teamSuffix = (!empty($filterTeam) && $filterTeam !== 'All') ? ('_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $filterTeam)) : '';
         if (!empty($rawStartDate) && !empty($rawEndDate)) {
-            $filename = "Diallo_Attendance_Summary_{$startDate}_to_{$endDate}";
+            $filename = "Diallo_Attendance_Master{$teamSuffix}_{$startDate}_to_{$endDate}";
         } else {
-            $filename = "Diallo_Attendance_Summary_{$targetYear}_" . str_pad($targetMonth, 2, '0', STR_PAD_LEFT);
+            $filename = "Diallo_Attendance_Master{$teamSuffix}_{$targetYear}_" . str_pad($targetMonth, 2, '0', STR_PAD_LEFT);
         }
 
         if ($format === 'csv') {
@@ -559,12 +585,17 @@ try {
     // 2. DAILY ATTENDANCE REGISTER EXPORT
     // -------------------------------------------------------------------------
     elseif ($type === 'daily_attendance' || $type === 'daily') {
+        $allowedRoles = ['ADMIN', 'SUPER_ADMIN', 'COMPANY_ADMIN', 'HR', 'HR_MANAGER', 'OPS', 'OPERATIONS_MANAGER', 'PROCESS_OWNER', 'MANAGER'];
+        if (!in_array($userRole, $allowedRoles)) {
+            json_out(["success" => false, "error" => "Access denied. Only Operations Managers, Department Managers, HR, and Admins can export attendance reports."], 403);
+        }
+
         $headers = [
-            'Date', 'Employee Code', 'Employee Name', 'Department', 'Designation',
-            'Check In', 'Check Out', 'Total Work (Hrs)', 'Break Duration (Mins)',
+            'Date', 'Day of Week', 'Employee Code', 'Employee Name', 'Department', 'Team', 'Designation',
+            'Check In', 'Break Time', 'Check Out', 'Gross Hours', 'Net Worked Hours', 'Late Arrival',
             'Status', 'Work Mode', 'Location'
         ];
-        $colWidths = [12, 14, 22, 18, 22, 12, 12, 16, 18, 12, 14, 25];
+        $colWidths = [14, 14, 14, 24, 20, 20, 22, 12, 12, 12, 14, 16, 12, 14, 14, 25];
 
         $rawMonth = trim($_GET['month'] ?? '');
         $rawYear = trim($_GET['year'] ?? '');
@@ -594,10 +625,17 @@ try {
 
         $sql = "
             SELECT a.date, a.employee_code, COALESCE(e.full_name, a.employee_name) as full_name,
-                   e.department, e.designation,
+                   COALESCE(e.department, a.department, 'Operations') as department,
+                   COALESCE(e.team_name, '') as team_name,
+                   COALESCE(e.team_id, 0) as team_id,
+                   COALESCE(e.designation, 'Executive') as designation,
                    a.check_in, a.check_out,
-                   ROUND(a.gross_minutes / 60, 2) as work_hours,
-                   ROUND(a.total_break_seconds / 60, 1) as break_mins,
+                   a.gross_minutes,
+                   a.gross_hours_formatted,
+                   a.total_break_seconds,
+                   a.total_break_minutes,
+                   a.break_formatted,
+                   a.late_minutes,
                    a.status, a.work_mode, a.location
             FROM attendance_records a
             LEFT JOIN employees e ON (a.employee_id = e.id OR a.employee_code = e.employee_code)
@@ -693,6 +731,21 @@ try {
             $params[':filter_dept'] = $filterDept;
         }
 
+        // Team Filter
+        $filterTeam = trim($_GET['team'] ?? $_GET['team_id'] ?? '');
+        if (!empty($filterTeam) && $filterTeam !== 'All' && $filterTeam !== 'All Teams') {
+            if (is_numeric($filterTeam)) {
+                $sql .= " AND e.team_id = :filter_team";
+                $params[':filter_team'] = intval($filterTeam);
+            } else {
+                $sql .= " AND (e.team_name = :filter_team OR e.team_name LIKE :filter_team_like OR e.team_id IN (SELECT id FROM teams WHERE name = :filter_team2 OR name LIKE :filter_team_like2))";
+                $params[':filter_team'] = $filterTeam;
+                $params[':filter_team_like'] = '%' . $filterTeam . '%';
+                $params[':filter_team2'] = $filterTeam;
+                $params[':filter_team_like2'] = '%' . $filterTeam . '%';
+            }
+        }
+
         $empFilter = trim($_GET['target_employee_id'] ?? $_GET['filter_employee_id'] ?? '');
         if (empty($empFilter) && !empty($_GET['employee_id']) && !isset($_GET['current_user_id'])) {
             $empFilter = trim($_GET['employee_id']);
@@ -705,13 +758,49 @@ try {
         $sql .= " ORDER BY a.date DESC, a.check_in DESC";
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $rawRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        $filename = "Diallo_Daily_Attendance_{$startDate}_to_{$endDate}";
+        $formattedRows = [];
+        foreach ($rawRows as $r) {
+            $dStr = $r['date'] ?? '';
+            $dayName = !empty($dStr) ? date('l', strtotime($dStr)) : '—';
+            $tName = !empty($r['team_name']) ? $r['team_name'] : (!empty($r['team_id']) ? ('Team ' . $r['team_id']) : '—');
+            $grossM = intval($r['gross_minutes'] ?? 0);
+            $grossFmt = !empty($r['gross_hours_formatted']) ? $r['gross_hours_formatted'] : (floor($grossM / 60) . 'h ' . str_pad($grossM % 60, 2, '0', STR_PAD_LEFT) . 'm');
+            $breakM = !empty($r['total_break_minutes']) ? intval($r['total_break_minutes']) : (!empty($r['total_break_seconds']) ? round(intval($r['total_break_seconds']) / 60) : 0);
+            $breakFmt = !empty($r['break_formatted']) ? $r['break_formatted'] : ($breakM . 'm');
+            $netM = max(0, $grossM - $breakM);
+            $netFmt = floor($netM / 60) . 'h ' . str_pad($netM % 60, 2, '0', STR_PAD_LEFT) . 'm';
+            $lateM = intval($r['late_minutes'] ?? 0);
+            $lateFmt = $lateM > 0 ? "+{$lateM}m" : '0m';
+            $statusFmt = strtoupper($r['status'] ?? 'PRESENT');
+
+            $formattedRows[] = [
+                'Date'             => $dStr,
+                'Day of Week'      => $dayName,
+                'Employee Code'    => $r['employee_code'] ?? '',
+                'Employee Name'    => $r['full_name'] ?? 'Employee',
+                'Department'       => $r['department'] ?? 'Operations',
+                'Team'             => $tName,
+                'Designation'      => $r['designation'] ?? 'Executive',
+                'Check In'         => $r['check_in'] ?: '—',
+                'Break Time'       => $breakFmt,
+                'Check Out'        => $r['check_out'] ?: '—',
+                'Gross Hours'      => $grossFmt,
+                'Net Worked Hours' => $netFmt,
+                'Late Arrival'     => $lateFmt,
+                'Status'           => $statusFmt,
+                'Work Mode'        => $r['work_mode'] ?: 'OFFICE',
+                'Location'         => $r['location'] ?: 'HQ - Mumbai'
+            ];
+        }
+
+        $teamSuffix = (!empty($filterTeam) && $filterTeam !== 'All') ? ('_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $filterTeam)) : '';
+        $filename = "Diallo_Daily_Attendance{$teamSuffix}_{$startDate}_to_{$endDate}";
         if ($format === 'csv') {
-            stream_csv_download($filename . ".csv", $headers, $rows);
+            stream_csv_download($filename . ".csv", $headers, $formattedRows);
         } else {
-            stream_xlsx_download($filename . ".xlsx", "Daily Attendance", $headers, $rows, $colWidths);
+            stream_xlsx_download($filename . ".xlsx", "Daily Attendance", $headers, $formattedRows, $colWidths);
         }
         exit;
     }

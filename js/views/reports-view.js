@@ -39,7 +39,7 @@ const ReportsView = {
       category: "ATTENDANCE",
       categoryLabel: "Attendance & Shifts",
       description:
-        "Exact RadeNextHR 18-Column Attendance Muster from Hostinger MySQL: present days, absent days, half days, paid leaves, worked hours, and payable days.",
+        "Exact RadeNextHR 18-Column Attendance Master from Hostinger MySQL: present days, absent days, half days, paid leaves, worked hours, and payable days.",
       tags: ["Present", "Absent", "Half Day", "Worked Hours", "Payable Days", "Excel Export"],
       icon: `<svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>`,
     },
@@ -636,17 +636,118 @@ const ReportsView = {
       }));
     }
 
-    // 7. LEAVE TRENDS
+    // 7. LEAVE TRENDS (100% Dynamic from Hostinger MySQL Workforce & Leave Applications)
     if (reportId === "leave-trends") {
-      const depts = ["Operations", "Human Resources", "Sales & Marketing", "IT & Support", "Quality Assurance"];
-      return depts.map((d, idx) => ({
-        Department: d,
-        "Active Workforce": idx === 0 ? 12 : 5,
-        "Leaves Taken This Month": idx === 0 ? 6 : 2,
-        "Most Used Leave": "Casual Leave",
-        "Peak Days": "Mondays & Fridays",
-        "Approval Rate": "100%"
-      }));
+      let apps = [];
+      try {
+        if (typeof leaveService !== "undefined") {
+          apps = await leaveService.getLeaveApplications({}).catch(() => []);
+        }
+      } catch (_) {}
+
+      // Map employees to departments for lookup
+      const empDeptMap = {};
+      list.forEach((e) => {
+        const dept = e.department || "Operations";
+        if (e.id) empDeptMap[String(e.id)] = dept;
+        if (e.employeeCode) empDeptMap[e.employeeCode.toUpperCase()] = dept;
+        if (e.fullName) empDeptMap[e.fullName.toLowerCase().trim()] = dept;
+        if (e.name) empDeptMap[e.name.toLowerCase().trim()] = dept;
+      });
+
+      // Count active workforce per department
+      const deptCounts = {};
+      list.forEach((e) => {
+        const dept = e.department || "Operations";
+        const st = (e.status || e.employmentStatus || 'ACTIVE').toUpperCase();
+        if (st !== 'INACTIVE' && st !== 'TERMINATED') {
+          deptCounts[dept] = (deptCounts[dept] || 0) + 1;
+        }
+      });
+
+      let uniqueDepts = Object.keys(deptCounts);
+      if (uniqueDepts.length === 0) {
+        uniqueDepts = ["Operations", "Human Resources", "Sales & Marketing", "IT & Support"];
+      }
+
+      const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+      return uniqueDepts.map((dept) => {
+        const activeCount = deptCounts[dept] || 0;
+
+        // Filter applications for this department
+        const deptApps = apps.filter((a) => {
+          const aDept = a.department 
+            || empDeptMap[String(a.employeeId)] 
+            || empDeptMap[(a.employeeCode || "").toUpperCase()] 
+            || empDeptMap[(a.employeeName || "").toLowerCase().trim()];
+          return aDept === dept;
+        });
+
+        let leavesThisMonth = 0;
+        let approvedCount = 0;
+        let rejectedCount = 0;
+        const leaveTypeCounts = {};
+        const dayCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 0: 0 };
+
+        deptApps.forEach((a) => {
+          const st = (a.status || "APPROVED").toUpperCase();
+          if (st === "APPROVED") approvedCount++;
+          else if (st === "REJECTED") rejectedCount++;
+
+          const days = Number(a.daysCount || a.numberOfDays) || 1;
+          const sDate = new Date(a.startDate || a.fromDate);
+
+          if (!isNaN(sDate.getTime())) {
+            if (sDate.getFullYear() === curYear && (sDate.getMonth() + 1) === curMonthNum) {
+              if (st === "APPROVED") leavesThisMonth += days;
+            }
+            const dayOfWeek = sDate.getDay();
+            dayCounts[dayOfWeek] = (dayCounts[dayOfWeek] || 0) + 1;
+          }
+
+          const lType = a.leaveType || a.leaveTypeName || a.type || "Casual Leave";
+          leaveTypeCounts[lType] = (leaveTypeCounts[lType] || 0) + 1;
+        });
+
+        // Determine most used leave type
+        let mostUsed = "Casual Leave";
+        let maxCount = -1;
+        Object.entries(leaveTypeCounts).forEach(([lt, cnt]) => {
+          if (cnt > maxCount) {
+            maxCount = cnt;
+            mostUsed = lt;
+          }
+        });
+
+        // Determine peak days
+        const sortedDays = [1, 5, 2, 3, 4, 6, 0].sort((a, b) => (dayCounts[b] || 0) - (dayCounts[a] || 0));
+        let peakDaysStr = "Mondays & Fridays";
+        if (dayCounts[sortedDays[0]] > 0) {
+          const d1 = dayNames[sortedDays[0]] + "s";
+          if (dayCounts[sortedDays[1]] > 0 && sortedDays[0] !== sortedDays[1]) {
+            const d2 = dayNames[sortedDays[1]] + "s";
+            peakDaysStr = `${d1} & ${d2}`;
+          } else {
+            peakDaysStr = d1;
+          }
+        }
+
+        // Calculate approval rate
+        const totalDecisions = approvedCount + rejectedCount;
+        const approvalRate = totalDecisions > 0
+          ? `${Math.round((approvedCount / totalDecisions) * 100)}%`
+          : "100%";
+
+        return {
+          Department: dept,
+          "Active Workforce": activeCount,
+          "Leaves Taken This Month": leavesThisMonth,
+          "Most Used Leave": mostUsed,
+          "Peak Days": peakDaysStr,
+          "Approval Rate": approvalRate
+        };
+      });
     }
 
     // 8. EMPLOYEE MASTER REPORT (Default Workforce Census)
