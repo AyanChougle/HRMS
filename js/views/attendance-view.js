@@ -703,7 +703,8 @@ const AttendanceView = {
   },
 
   submitMasterExport() {
-    const { canDownloadMaster } = this.getUserRoleInfo();
+    const roleInfo = this.getUserRoleInfo();
+    const { canDownloadMaster, role } = roleInfo;
     if (!canDownloadMaster) {
       if (typeof Toast !== 'undefined') Toast.error('Access Denied: Only Operations Managers, Department Managers, HR, and Admins can export the attendance Master.');
       return;
@@ -733,7 +734,7 @@ const AttendanceView = {
     const extraParams = {};
     if (department) extraParams.department = department;
     if (team) extraParams.team = team;
-    if (roleInfo && roleInfo.role) extraParams.role = roleInfo.role;
+    if (role) extraParams.role = role;
 
     if (dateMode === 'range' && startDate && endDate) {
       extraParams.start_date = startDate;
