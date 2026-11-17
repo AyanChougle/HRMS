@@ -204,7 +204,7 @@ const ComplianceView = {
           </div>
 
           <!-- Quick Metrics Ribbon -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border-main);">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 14px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border-main);">
             <div>
               <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Working Days</div>
               <div style="font-size: 1.05rem; font-weight: 700; color: var(--text-main);">${overview.workingDays}</div>
@@ -237,29 +237,27 @@ const ComplianceView = {
               <div class="card-subtitle">Daily punctuality standards and reporting policies</div>
             </div>
           </div>
-          <div class="card-body">
-            <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.9rem;">
-              <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
-                <span class="text-muted">Standard Working Hours:</span>
-                <strong style="color: var(--text-main);">10:00 AM to 07:00 PM (9 Hours Total)</strong>
-              </div>
-              <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
-                <span class="text-muted">Morning Grace Period:</span>
-                <strong style="color: var(--success);">10:00 AM to 10:10 AM (10 Minutes)</strong>
-              </div>
-              <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
-                <span class="text-muted">Late Mark Recorded From:</span>
-                <strong style="color: #d97706;">10:10:01 AM onwards</strong>
-              </div>
-              <div style="background: rgba(217, 119, 6, 0.08); border-left: 3px solid #d97706; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.85rem; line-height: 1.45;">
-                <strong>Late Mark Allowance:</strong> Up to <strong>3 late marks per month</strong>: No deduction. Starting from the <strong>4th late mark</strong> in the same month, a <strong>Half-Day salary deduction</strong> applies.
-              </div>
-              <div style="background: rgba(220, 38, 38, 0.08); border-left: 3px solid var(--danger); padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.85rem; line-height: 1.45;">
-                <strong>Reporting After 11:10 AM:</strong> Arriving after 11:10 AM is automatically recorded as a <strong>Half Day</strong>, and half-day salary will be deducted.
-              </div>
-              <div style="font-size: 0.825rem; color: var(--text-secondary); line-height: 1.5; margin-top: 4px;">
-                <strong>Attendance Lockout:</strong> When you punch out for the day, your attendance locks until <strong>09:30 AM next working morning</strong>. If you forget to mark biometric attendance, a correction request must be emailed on the next working day with Reporting Manager approval.
-              </div>
+          <div class="policy-card-body">
+            <div class="policy-row">
+              <span class="policy-row-label">Standard Working Hours:</span>
+              <span class="policy-row-val">10:00 AM to 07:00 PM (9 Hours Total)</span>
+            </div>
+            <div class="policy-row">
+              <span class="policy-row-label">Morning Grace Period:</span>
+              <span class="policy-row-val" style="color: var(--success);">10:00 AM to 10:10 AM (10 Minutes)</span>
+            </div>
+            <div class="policy-row">
+              <span class="policy-row-label">Late Mark Recorded From:</span>
+              <span class="policy-row-val" style="color: #d97706;">10:10:01 AM onwards</span>
+            </div>
+            <div class="policy-alert-box policy-alert-warning">
+              <strong>Late Mark Allowance:</strong> Up to <strong>3 late marks per month</strong>: No deduction. Starting from the <strong>4th late mark</strong> in the same month, a <strong>Half-Day salary deduction</strong> applies.
+            </div>
+            <div class="policy-alert-box policy-alert-danger">
+              <strong>Reporting After 11:10 AM:</strong> Arriving after 11:10 AM is automatically recorded as a <strong>Half Day</strong>, and half-day salary will be deducted.
+            </div>
+            <div class="policy-alert-box policy-alert-info">
+              <strong>Attendance Lockout:</strong> When you punch out for the day, your attendance locks until <strong>09:30 AM next working morning</strong>. If you forget to mark biometric attendance, a correction request must be emailed on the next working day with Reporting Manager approval.
             </div>
           </div>
         </div>
@@ -272,26 +270,28 @@ const ComplianceView = {
               <div class="card-subtitle">Break entitlement and work duration tracking</div>
             </div>
           </div>
-          <div class="card-body">
-            <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.9rem;">
-              <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
-                <span class="text-muted">Total Break Allowance:</span>
-                <strong style="color: var(--primary);">1 Hour (60 Minutes) Total per day</strong>
-              </div>
-              <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
-                <span class="text-muted">Target Productive Work:</span>
-                <strong style="color: var(--success);">8 Hours Core Productive Time</strong>
-              </div>
-              <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
-                <span class="text-muted">Full Shift Duration:</span>
-                <strong style="color: var(--text-main);">9 Hours Elapsed (10:00 AM – 07:00 PM)</strong>
-              </div>
-              <div style="background: rgba(37, 99, 235, 0.08); border-left: 3px solid var(--primary); padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.85rem; line-height: 1.45;">
-                <strong>Break Structure:</strong> The 1-hour break can be divided between lunch and short refreshment breaks during the shift.
-              </div>
-              <div style="background: rgba(220, 38, 38, 0.08); border-left: 3px solid var(--danger); padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.85rem; line-height: 1.45;">
-                <strong>Excess Breaks:</strong> If total break time exceeds 1 hour (60 minutes), the timer border changes to alert status, productive work drops below 8 hours, and non-worked hours are subject to salary adjustment.
-              </div>
+          <div class="policy-card-body">
+            <div class="policy-row">
+              <span class="policy-row-label">Total Break Allowance:</span>
+              <span class="policy-row-val" style="color: var(--primary);">1 Hour (60 Minutes) Total per day</span>
+            </div>
+            <div class="policy-row">
+              <span class="policy-row-label">Target Productive Work:</span>
+              <span class="policy-row-val" style="color: var(--success);">8 Hours Core Productive Time</span>
+            </div>
+            <div class="policy-row">
+              <span class="policy-row-label">Full Shift Duration:</span>
+              <span class="policy-row-val">9 Hours Elapsed (10:00 AM – 07:00 PM)</span>
+            </div>
+            <div class="policy-row">
+              <span class="policy-row-label">Saturday Timings:</span>
+              <span class="policy-row-val">10:00 AM to 04:00 PM (Half Day)</span>
+            </div>
+            <div class="policy-alert-box policy-alert-info">
+              <strong>Break Structure:</strong> The 1-hour break can be divided between lunch and short refreshment breaks during the shift.
+            </div>
+            <div class="policy-alert-box policy-alert-danger">
+              <strong>Excess Breaks:</strong> If total break time exceeds 1 hour (60 minutes), the timer border changes to alert status, productive work drops below 8 hours, and non-worked hours are subject to salary adjustment.
             </div>
           </div>
         </div>
@@ -304,31 +304,29 @@ const ComplianceView = {
               <div class="card-subtitle">Advance notice requirements and leave policies</div>
             </div>
           </div>
-          <div class="card-body">
-            <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.9rem;">
-              <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
-                <span class="text-muted">Notice for 1-Day Leave:</span>
-                <strong style="color: var(--text-main);">Apply at least 24 hours in advance</strong>
-              </div>
-              <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
-                <span class="text-muted">Notice for Multi-Day Leave:</span>
-                <strong style="color: var(--text-main);">Apply at least 3 days in advance</strong>
-              </div>
-              <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
-                <span class="text-muted">Applicable Leave Type:</span>
-                <strong style="color: var(--primary);">Only Paid Leave (PL) is applicable</strong>
-              </div>
-              <div style="background: rgba(220, 38, 38, 0.08); border-left: 3px solid var(--danger); padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.85rem; line-height: 1.45;">
-                <strong>Unauthorized Leave (UL):</strong> Taking leave without informing or without prior approval from HR and Reporting Manager is marked as UL. <strong>2 Days of salary will be deducted</strong> for every unauthorized day.
-              </div>
-              <div style="background: rgba(217, 119, 6, 0.08); border-left: 3px solid #d97706; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.85rem; line-height: 1.45;">
-                <strong>Sandwich Leave Rule:</strong> Weekly offs / holidays between leave days will be treated as leave as per company policy, resulting in <strong>3 Days of salary deduction</strong>.
-              </div>
+          <div class="policy-card-body">
+            <div class="policy-row">
+              <span class="policy-row-label">Notice for 1-Day Leave:</span>
+              <span class="policy-row-val">Apply at least 24 hours in advance</span>
+            </div>
+            <div class="policy-row">
+              <span class="policy-row-label">Notice for Multi-Day Leave:</span>
+              <span class="policy-row-val">Apply at least 3 days in advance</span>
+            </div>
+            <div class="policy-row">
+              <span class="policy-row-label">Applicable Leave Type:</span>
+              <span class="policy-row-val" style="color: var(--primary);">Only Paid Leave (PL) is applicable</span>
+            </div>
+            <div class="policy-alert-box policy-alert-danger">
+              <strong>Unauthorized Leave (UL):</strong> Taking leave without informing or without prior approval from HR and Reporting Manager is marked as UL. <strong>2 Days of salary will be deducted</strong> for every unauthorized day.
+            </div>
+            <div class="policy-alert-box policy-alert-warning">
+              <strong>Sandwich Leave Rule:</strong> Weekly offs / holidays between leave days will be treated as leave as per company policy, resulting in <strong>3 Days of salary deduction</strong>.
             </div>
           </div>
         </div>
 
-        <!-- 3B. Official Paid Leave (PL) & Tenure Entitlement Policy -->
+        <!-- 4. Official Paid Leave (PL) & Tenure Entitlement Policy -->
         <div class="card">
           <div class="card-header" style="border-left: 4px solid var(--primary);">
             <div>
@@ -336,146 +334,66 @@ const ComplianceView = {
               <div class="card-subtitle">Tiered entitlements, monthly credits, and lapse rules</div>
             </div>
           </div>
-          <div class="card-body">
-            <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.88rem; line-height: 1.5;">
-              <div style="background: var(--bg-hover); padding: 10px 12px; border-radius: var(--radius-sm);">
-                <div style="font-weight: 700; color: var(--text-main); margin-bottom: 4px;">1. Upper Management / Tenure &gt; 1 Year</div>
-                <div style="color: var(--text-secondary); font-size: 0.85rem;">
-                  - Employees who have completed <strong>1 year of service</strong> are eligible for <strong>18 Paid Leaves (PL) per year</strong>.<br>
-                  - PL will be credited at the rate of <strong>1.5 days per month</strong>.<br>
-                  - A maximum of <strong>3 PLs can be availed in a month</strong>.<br>
-                  - Leave approval is subject to management approval and business requirements.
-                </div>
+          <div class="policy-card-body">
+            <div class="policy-subcard">
+              <div class="policy-subcard-title">1. Upper Management / Tenure &gt; 1 Year</div>
+              <div class="policy-subcard-desc">
+                - Eligible for <strong>18 Paid Leaves (PL) per year</strong>.<br>
+                - Credited at <strong>1.5 days per month</strong> • Max <strong>3 PLs availed per month</strong>.<br>
+                - Subject to manager approval and business requirements.
               </div>
-              <div style="background: var(--bg-hover); padding: 10px 12px; border-radius: var(--radius-sm);">
-                <div style="font-weight: 700; color: var(--text-main); margin-bottom: 4px;">2. Agents / Employees (6 Months to 1 Year)</div>
-                <div style="color: var(--text-secondary); font-size: 0.85rem;">
-                  - Paid Leave eligibility starts after completing <strong>6 months of service</strong>.<br>
-                  - Eligible employees receive <strong>12 Paid Leaves per year</strong> (maximum <strong>1 PL per month</strong>).<br>
-                  - Employees with tenure under 6 months have <strong>0 Paid Leaves</strong> during their eligibility period.
-                </div>
+            </div>
+            <div class="policy-subcard">
+              <div class="policy-subcard-title">2. Agents / Employees (6 Months to 1 Year)</div>
+              <div class="policy-subcard-desc">
+                - Paid Leave eligibility starts after completing <strong>6 months of service</strong>.<br>
+                - Eligible employees receive <strong>12 Paid Leaves per year</strong> (maximum <strong>1 PL per month</strong>).<br>
+                - Employees with tenure under 6 months have <strong>0 Paid Leaves</strong> during their eligibility period.
               </div>
-              <div style="background: rgba(37, 99, 235, 0.06); border-left: 3px solid var(--primary); padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.84rem;">
-                <strong>Key Leave Rules:</strong><br>
-                - <strong>No Carry Forward:</strong> Unused PLs cannot be carried forward to the next month or year.<br>
-                - <strong>Monthly Utilization:</strong> Employees must utilize their available PL within the same month.<br>
-                - <strong>Lapse of Leave:</strong> Any unused PL balance will automatically lapse at the end of the month.<br>
-                - <strong>Prior Approval:</strong> All PL requests must be approved by the reporting manager or HR before availing leave.
-              </div>
+            </div>
+            <div class="policy-alert-box policy-alert-info">
+              <strong>Key Leave Rules:</strong><br>
+              - <strong>No Carry Forward:</strong> Unused PLs cannot be carried forward to next month or year.<br>
+              - <strong>Monthly Utilization:</strong> Must be utilized in same month; unused PL lapses at month end.<br>
+              - <strong>Prior Approval:</strong> All PL requests must be approved by reporting manager or HR.
             </div>
           </div>
         </div>
 
-        <!-- 4. Workplace Conduct, Privacy & Exit Policy -->
-        <div class="card">
+        <!-- 5. Workplace Conduct, Privacy & Exit Policy (Full Width Span) -->
+        <div class="card card-full-width">
           <div class="card-header" style="border-left: 4px solid #8b5cf6;">
             <div>
               <div class="card-title">Conduct, Data Privacy &amp; Resignation</div>
               <div class="card-subtitle">Professional ethics, data security, and notice period rules</div>
             </div>
           </div>
-          <div class="card-body">
-            <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.88rem; line-height: 1.45;">
-              <div>
-                <strong style="color: var(--text-main);">Workplace Discipline:</strong>
-                <span style="color: var(--text-secondary);"> Maintain respectful and professional behaviour. Follow company rules and management instructions. Maintain discipline and punctuality. Zero tolerance for abusive language or misconduct.</span>
-              </div>
-              <div>
-                <strong style="color: var(--text-main);">Client &amp; Company Confidentiality:</strong>
-                <span style="color: var(--text-secondary);"> Do not share company or client information with unauthorized persons. Keep employee data, documents and business information confidential.</span>
-              </div>
-              <div>
-                <strong style="color: var(--text-main);">Mobile / Phone Policy:</strong>
-                <span style="color: var(--text-secondary);"> Avoid unnecessary personal mobile use during working hours. Use mobile phones only when required. Prioritize official/client-related calls. Do not take photos/videos of confidential company information without permission.</span>
-              </div>
-              <div style="background: var(--bg-hover); padding: 10px 12px; border-radius: var(--radius-sm);">
-                <strong style="color: var(--text-main);">Notice Period &amp; Exit Process:</strong>
-                <div style="color: var(--text-secondary); margin-top: 4px;">
-                  - Employees with less than 6 months of service: <strong>15 days notice period</strong>.<br>
-                  - Employees who have completed 6 months or more: <strong>30 days notice period</strong>.<br>
-                  - Resignation must be submitted in writing to HR. Complete work handover and return all company assets.<br>
-                  - Full &amp; Final (F&amp;F) settlement and Relieving/Experience Letter processed after 60 days.
-                </div>
+          <div class="policy-card-body">
+            <div class="policy-row">
+              <span class="policy-row-label">Workplace Discipline:</span>
+              <span class="policy-row-val" style="font-weight: 500;">Maintain respectful and professional behaviour. Follow company rules. Zero tolerance for abusive language or misconduct.</span>
+            </div>
+            <div class="policy-row">
+              <span class="policy-row-label">Client &amp; Company Confidentiality:</span>
+              <span class="policy-row-val" style="font-weight: 500;">Do not share company or client information with unauthorized persons. Keep employee data, documents and business information confidential.</span>
+            </div>
+            <div class="policy-row">
+              <span class="policy-row-label">Mobile / Phone Policy:</span>
+              <span class="policy-row-val" style="font-weight: 500;">Avoid unnecessary personal phone use during work hours. Prioritize client calls. No photos/videos of company information.</span>
+            </div>
+            <div class="policy-subcard">
+              <div class="policy-subcard-title">Notice Period &amp; Exit Process</div>
+              <div class="policy-subcard-desc">
+                - Employees with less than 6 months of service: <strong>15 days notice period</strong>.<br>
+                - Employees who have completed 6 months or more: <strong>30 days notice period</strong>.<br>
+                - Resignation must be submitted in writing to HR. Complete work handover and return all company assets.<br>
+                - Full &amp; Final (F&amp;F) settlement and Relieving/Experience Letter processed after 60 days.
               </div>
             </div>
           </div>
         </div>
 
       </div> <!-- Close 2-Column Policy Cards Grid -->
-
-      <!-- 5. Departments & Team Headcounts (Full Width Card) -->
-      <div class="card" style="margin-bottom: 24px; border-left: 4px solid #10b981;">
-        <div class="card-header">
-          <div>
-            <div class="card-title">Company Departments &amp; Structure</div>
-            <div class="card-subtitle">Operational teams, designations, and headcount distribution across 8 functional units (50 Total Staff)</div>
-          </div>
-        </div>
-        <div class="card-body" style="padding: 0;">
-          <div class="table-responsive" style="width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;">
-            <table class="data-table" style="width: 100%; min-width: 650px;">
-              <thead>
-                <tr>
-                  <th style="width: 20%;">Department</th>
-                  <th style="width: 25%;">Roles / Designations</th>
-                  <th style="width: 15%;">Team Size</th>
-                  <th style="width: 40%;">Key Responsibilities</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>Digital Team</strong></td>
-                  <td>Digital Executive</td>
-                  <td><span class="badge badge-primary">5 Members</span></td>
-                  <td>Digital activities and online support</td>
-                </tr>
-                <tr>
-                  <td><strong>Operations</strong></td>
-                  <td>Operations Executive</td>
-                  <td><span class="badge badge-primary">2 Members</span></td>
-                  <td>Daily operational activities</td>
-                </tr>
-                <tr>
-                  <td><strong>Sales</strong></td>
-                  <td>TL, Assistant TL, Sales Agent</td>
-                  <td><span class="badge badge-success">33 Members</span></td>
-                  <td>Sales, Client handling and target achievement</td>
-                </tr>
-                <tr>
-                  <td><strong>Real Estate</strong></td>
-                  <td>Real Estate Executive</td>
-                  <td><span class="badge badge-primary">3 Members</span></td>
-                  <td>Real estate sales and client handling</td>
-                </tr>
-                <tr>
-                  <td><strong>Car Rental</strong></td>
-                  <td>Car Rental Executive</td>
-                  <td><span class="badge badge-primary">2 Members</span></td>
-                  <td>Car rental sales and customer handling</td>
-                </tr>
-                <tr>
-                  <td><strong>Compliance</strong></td>
-                  <td>Compliance Executive</td>
-                  <td><span class="badge badge-neutral">1 Member</span></td>
-                  <td>Compliance and documentation</td>
-                </tr>
-                <tr>
-                  <td><strong>Training</strong></td>
-                  <td>Trainer</td>
-                  <td><span class="badge badge-neutral">1 Member</span></td>
-                  <td>Employee training and development</td>
-                </tr>
-                <tr>
-                  <td><strong>Human Resources</strong></td>
-                  <td>2-Recruiter, 1 HR Lead</td>
-                  <td><span class="badge badge-primary">3 Members</span></td>
-                  <td>Recruiter, Onboarding, Attendance, Coordination &amp; HR Operation</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
 
       <!-- 6. 12-Step Recruitment & Onboarding Lifecycle -->
       <div class="card" style="margin-bottom: 24px; border-left: 4px solid var(--primary);">

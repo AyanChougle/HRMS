@@ -375,10 +375,6 @@
   justify-content: center;
   padding: 10px;
 }
-.app-container.sidebar-collapsed .main-wrapper {
-  margin-left: var(--sidebar-collapsed-width);
-}
-
 /* ----------------------------------------------------
    MAIN CONTENT WRAPPER
    ---------------------------------------------------- */
@@ -387,10 +383,17 @@
   margin-top: var(--header-height);
   flex: 1;
   min-width: 0;
+  max-width: calc(100vw - var(--sidebar-width));
   min-height: calc(100vh - var(--header-height));
   display: flex;
   flex-direction: column;
   transition: margin-left var(--transition-speed) var(--transition-ease);
+  overflow-x: hidden;
+}
+
+.app-container.sidebar-collapsed .main-wrapper {
+  margin-left: var(--sidebar-collapsed-width);
+  max-width: calc(100vw - var(--sidebar-collapsed-width));
 }
 
 .main-content {
@@ -399,6 +402,20 @@
   max-width: 1600px;
   width: 100%;
   margin: 0 auto;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1024px) {
+  .main-content {
+    padding: 20px 20px 40px 20px;
+  }
+}
+
+@media (max-width: 640px) {
+  .main-content {
+    padding: 16px 12px 32px 12px;
+  }
 }
 
 /* Breadcrumbs & Page Headers */
