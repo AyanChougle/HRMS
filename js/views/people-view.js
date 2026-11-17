@@ -218,7 +218,8 @@ const PeopleView = {
 
   switchTab(tabName) {
     this.activeTab = tabName;
-    Router.navigate('employees');
+    const currentRoute = (window.location.hash || '').replace('#', '') || 'people';
+    Router.mountView(currentRoute === 'employees' ? 'employees' : 'people');
   },
 
   // A. EMPLOYEE DIRECTORY TAB

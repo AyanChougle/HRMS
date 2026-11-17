@@ -123,17 +123,25 @@ const AttendanceView = {
     }
 
     // Smart default active tab for roles
-    if (isTL || isDeptManager) {
-      if (this.activeTab === 'daily' || this.activeTab === 'presence' || this.activeTab === 'settings' || !this.activeTab) {
+    const permittedStaffTabs = ['my', 'regularizations', 'holidays'];
+    const permittedManagerTabs = ['team', 'my', 'regularizations', 'holidays', 'daily'];
+    const permittedAdminTabs = ['daily', 'my', 'team', 'regularizations', 'holidays', 'presence', 'settings'];
+
+    if (isStaffOnly) {
+      // Allow employee to switch to their permitted tabs: 'my', 'regularizations', 'holidays'
+      if (!this.activeTab || !permittedStaffTabs.includes(this.activeTab)) {
+        this.activeTab = 'my';
+      }
+    } else if (isTL || isDeptManager) {
+      if (!this.activeTab || !permittedManagerTabs.includes(this.activeTab)) {
         this.activeTab = 'team';
       }
     } else if (isOps) {
-      // Ops manager defaults to Team Attendance to see their Team Leaders and teams
-      if (!this.activeTab || this.activeTab === 'presence' || this.activeTab === 'settings') {
+      if (!this.activeTab || !permittedManagerTabs.includes(this.activeTab)) {
         this.activeTab = 'team';
       }
-    } else if (isStaffOnly) {
-      this.activeTab = 'my';
+    } else if (!this.activeTab || !permittedAdminTabs.includes(this.activeTab)) {
+      this.activeTab = 'daily';
     }
 
     return `
@@ -335,8 +343,38 @@ const AttendanceView = {
     return await this.renderDailyRosterTab(departments);
   },
 
-  switchTab(tabName) {
+  async switchTab(tabName) {
     this.activeTab = tabName;
+    const contentEl = document.getElementById('attendance-tab-content');
+    const tabsNav = document.querySelector('.tabs-nav');
+    if (contentEl && tabsNav) {
+      tabsNav.querySelectorAll('.tab-btn').forEach(btn => {
+        const onClickAttr = btn.getAttribute('onclick') || '';
+        if (onClickAttr.includes(`'${tabName}'`)) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+      contentEl.innerHTML = `
+        <div class="card p-6 text-center" style="padding: 36px 20px; margin-top: 10px;">
+          <div class="spinner spinner-primary spinner-lg" style="margin: 0 auto 12px auto;"></div>
+          <p class="text-secondary text-sm">Loading attendance view...</p>
+        </div>
+      `;
+      try {
+        const roleInfo = this.getUserRoleInfo();
+        const employeeId = AuthGuard.userProfile?.employeeId || AuthGuard.userProfile?.employeeCode || AuthGuard.currentUser?.uid || AuthGuard.userProfile?.id;
+        const [departments, todayRecord] = await Promise.all([
+          departmentService.getDepartments(),
+          attendanceService.getTodayRecord(employeeId)
+        ]);
+        contentEl.innerHTML = await this.renderTabContent(departments, todayRecord, roleInfo.role);
+        return;
+      } catch (err) {
+        console.warn('[AttendanceView] In-place tab switch warning, falling back to mountView:', err);
+      }
+    }
     Router.mountView('attendance');
   },
 

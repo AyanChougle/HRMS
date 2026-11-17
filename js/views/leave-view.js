@@ -20,9 +20,9 @@ const LeaveView = {
       ["SUPER_ADMIN", "COMPANY_ADMIN", "ADMIN", "HR", "HR_MANAGER", "OPS", "OPERATIONS_MANAGER", "MANAGER", "TEAM_LEAD", "TL", "PROCESS_OWNER"].includes(role);
 
     if (!canManageSchemes) {
-      if (canViewTeam && (this.activeTab === "all" || this.activeTab === "types")) {
+      if (canViewTeam && (this.activeTab === "all" || this.activeTab === "types" || this.activeTab === "balances")) {
         this.activeTab = "team";
-      } else if (isEmployeeOnly && (this.activeTab === "all" || this.activeTab === "team" || this.activeTab === "types")) {
+      } else if (isEmployeeOnly && (this.activeTab === "all" || this.activeTab === "team" || this.activeTab === "types" || this.activeTab === "balances")) {
         this.activeTab = "my";
       }
     }
@@ -240,8 +240,35 @@ const LeaveView = {
     return await this.renderAllRequestsTab();
   },
 
-  switchTab(tabName) {
+  async switchTab(tabName) {
     this.activeTab = tabName;
+    const contentEl = document.getElementById('leave-tab-content');
+    const tabsNav = document.querySelector('.tabs-nav');
+    if (contentEl && tabsNav) {
+      tabsNav.querySelectorAll('.tab-btn').forEach(btn => {
+        const onClickAttr = btn.getAttribute('onclick') || '';
+        if (onClickAttr.includes(`'${tabName}'`)) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+      contentEl.innerHTML = `
+        <div class="card p-6 text-center" style="padding: 36px 20px; margin-top: 10px;">
+          <div class="spinner spinner-primary spinner-lg" style="margin: 0 auto 12px auto;"></div>
+          <p class="text-secondary text-sm">Loading leave view...</p>
+        </div>
+      `;
+      try {
+        const userRole = (AuthGuard._previewRoleId || AuthGuard.userProfile?.roleId || 'EMPLOYEE').toUpperCase().trim();
+        const employeeId = AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid;
+        const balances = await leaveService.getEmployeeBalances(employeeId);
+        contentEl.innerHTML = await this.renderTabContent(balances, userRole);
+        return;
+      } catch (err) {
+        console.warn('[LeaveView] In-place tab switch warning, falling back to mountView:', err);
+      }
+    }
     Router.mountView("leave");
   },
 
