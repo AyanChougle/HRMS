@@ -306,7 +306,7 @@
   font-size: 0.9rem;
   font-weight: 500;
   text-decoration: none;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
   position: relative;
   user-select: none;
 }
@@ -323,21 +323,15 @@
   color: var(--text-main);
 }
 
-/* Active State: subtle blue background + blue text/icon */
+/* Active State: Clean SaaS rounded pill with primary tint */
 .nav-link.active {
   background-color: var(--primary-light);
   color: var(--primary);
   font-weight: 600;
 }
-.nav-link.active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 6px;
-  bottom: 6px;
-  width: 3px;
-  background-color: var(--primary);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+
+.nav-link.active svg {
+  color: var(--primary);
 }
 
 .nav-badge {

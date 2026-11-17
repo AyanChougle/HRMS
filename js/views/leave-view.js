@@ -788,10 +788,10 @@ const LeaveView = {
             ? this.renderApprovedLeavesHtml(this._cachedRequests || [])
             : `
           <!-- Modern Holiday Controls & Filtering Toolbar -->
-          <div style="background: var(--bg-surface); border: 1px solid var(--border-main); border-radius: 10px; padding: 14px 16px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+          <div class="calendar-toolbar">
             <!-- Timing Filter Pills -->
-            <div class="flex items-center gap-2 flex-wrap">
-              <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin-right: 4px;">VIEW:</span>
+            <div class="calendar-toolbar-pills">
+              <span class="calendar-toolbar-label">VIEW:</span>
               <button 
                 class="btn btn-sm holiday-filter-btn ${this.calendarFilter === 'upcoming' ? 'active btn-primary' : 'btn-secondary'}" 
                 data-filter="upcoming" 
@@ -819,10 +819,9 @@ const LeaveView = {
             </div>
 
             <!-- Category & Search Filters -->
-            <div class="flex items-center gap-2 flex-wrap" style="flex-grow: 1; justify-content: flex-end;">
+            <div class="calendar-toolbar-controls">
               <select 
-                class="form-control" 
-                style="max-width: 170px; font-size: 0.82rem; height: 34px;"
+                class="form-control calendar-filter-select" 
                 onchange="LeaveView.setHolidayType(this.value)">
                 <option value="ALL" ${this.calendarType === 'ALL' ? 'selected' : ''}>All Categories</option>
                 <option value="NATIONAL" ${this.calendarType === 'NATIONAL' ? 'selected' : ''}>National Gazetted</option>
@@ -831,14 +830,13 @@ const LeaveView = {
                 <option value="REGIONAL" ${this.calendarType === 'REGIONAL' ? 'selected' : ''}>Regional</option>
               </select>
 
-              <div style="position: relative; min-width: 200px;">
+              <div class="calendar-search-wrapper">
                 <input 
                   type="text" 
                   id="holiday-search-box"
                   class="form-control" 
                   placeholder="Search holiday..." 
                   value="${this.calendarSearch || ''}"
-                  style="font-size: 0.82rem; height: 34px; padding-left: 10px;"
                   oninput="LeaveView.onSearchHolidays(this.value)" />
               </div>
             </div>

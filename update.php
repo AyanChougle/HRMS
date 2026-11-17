@@ -78,7 +78,7 @@ if (file_exists($zipFile) && class_exists('ZipArchive')) {
             if ($content !== false) {
                 file_put_contents($destPath, $content);
                 $extracted++;
-                echo "<div class='ok'>&nbsp;&nbsp;✔ Updated: {$filename}</div>";
+                echo "<div class='ok'>&nbsp;&nbsp;[OK] Updated: {$filename}</div>";
             }
         }
         $zip->close();
@@ -105,7 +105,7 @@ try {
             $hasInit = $pdo->query("SHOW COLUMNS FROM users LIKE 'initial_password'")->fetch();
             if (!$hasInit) {
                 $pdo->exec("ALTER TABLE users ADD COLUMN initial_password VARCHAR(255) DEFAULT NULL AFTER password_hash");
-                echo "<div class='ok'>&nbsp;&nbsp;✔ Added initial_password column to users table</div>";
+                echo "<div class='ok'>&nbsp;&nbsp;[OK] Added initial_password column to users table</div>";
             }
         } catch (\Throwable $e) {}
 
@@ -114,17 +114,17 @@ try {
             $hasEmpInit = $pdo->query("SHOW COLUMNS FROM employees LIKE 'initial_password'")->fetch();
             if (!$hasEmpInit) {
                 $pdo->exec("ALTER TABLE employees ADD COLUMN initial_password VARCHAR(255) DEFAULT NULL");
-                echo "<div class='ok'>&nbsp;&nbsp;✔ Added initial_password column to employees table</div>";
+                echo "<div class='ok'>&nbsp;&nbsp;[OK] Added initial_password column to employees table</div>";
             }
         } catch (\Throwable $e) {}
 
         // Check users count
         $uCount = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
-        echo "<div class='ok'>&nbsp;&nbsp;✔ Users in database: {$uCount}</div>";
+        echo "<div class='ok'>&nbsp;&nbsp;[OK] Users in database: {$uCount}</div>";
 
         // Check employees count
         $eCount = $pdo->query("SELECT COUNT(*) FROM employees")->fetchColumn();
-        echo "<div class='ok'>&nbsp;&nbsp;✔ Employees in database: {$eCount}</div>";
+        echo "<div class='ok'>&nbsp;&nbsp;[OK] Employees in database: {$eCount}</div>";
 
         // Auto sync missing logins from employees to users table
         try {
@@ -160,7 +160,7 @@ try {
                 }
             }
             if ($syncedCount > 0) {
-                echo "<div class='ok'>&nbsp;&nbsp;✔ Provisioned {$syncedCount} missing user login accounts from employees table</div>";
+                echo "<div class='ok'>&nbsp;&nbsp;[OK] Provisioned {$syncedCount} missing user login accounts from employees table</div>";
             }
         } catch (\Throwable $e) {}
     }
@@ -172,7 +172,7 @@ try {
 
     <?php if ($errors === 0 && $extracted > 0): ?>
       <div style="background: rgba(34, 197, 94, 0.1); border: 1px solid #16a34a; padding: 14px; border-radius: 8px; color: #4ade80; margin-bottom: 20px;">
-        ✅ <strong>HRMS has been successfully upgraded!</strong> All latest scripts, authentication fixes, and employee creation handlers are live.
+        [SUCCESS] <strong>HRMS has been successfully upgraded!</strong> All latest scripts, authentication fixes, and employee creation handlers are live.
       </div>
       <div style="display: flex; gap: 12px; flex-wrap: wrap;">
         <a href="login.html?v=<?php echo time(); ?>" class="btn btn-primary">Go to Login Page</a>

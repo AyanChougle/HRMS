@@ -227,7 +227,7 @@ const ComplianceView = {
       </div>
 
       <!-- Core Policies Grid (Explained in Simple English) -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 20px; margin-bottom: 24px;">
+      <div class="policy-cards-grid">
         
         <!-- 1. Office Timings & Biometric Rules -->
         <div class="card">
@@ -401,22 +401,25 @@ const ComplianceView = {
           </div>
         </div>
 
-        <!-- 5. Departments & Team Headcounts -->
-        <div class="card">
-          <div class="card-header" style="border-left: 4px solid #10b981;">
-            <div>
-              <div class="card-title">Company Departments &amp; Structure</div>
-              <div class="card-subtitle">Operational teams, designations, and headcount distribution</div>
-            </div>
+      </div> <!-- Close 2-Column Policy Cards Grid -->
+
+      <!-- 5. Departments & Team Headcounts (Full Width Card) -->
+      <div class="card" style="margin-bottom: 24px; border-left: 4px solid #10b981;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Company Departments &amp; Structure</div>
+            <div class="card-subtitle">Operational teams, designations, and headcount distribution across 8 functional units (50 Total Staff)</div>
           </div>
-          <div class="card-body" style="padding: 0;">
-            <table class="data-table">
+        </div>
+        <div class="card-body" style="padding: 0;">
+          <div class="table-responsive" style="width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;">
+            <table class="data-table" style="width: 100%; min-width: 650px;">
               <thead>
                 <tr>
-                  <th>Department</th>
-                  <th>Roles / Designations</th>
-                  <th>Team Size</th>
-                  <th>Key Responsibilities</th>
+                  <th style="width: 20%;">Department</th>
+                  <th style="width: 25%;">Roles / Designations</th>
+                  <th style="width: 15%;">Team Size</th>
+                  <th style="width: 40%;">Key Responsibilities</th>
                 </tr>
               </thead>
               <tbody>
@@ -472,7 +475,80 @@ const ComplianceView = {
             </table>
           </div>
         </div>
+      </div>
 
+      <!-- 6. 12-Step Recruitment & Onboarding Lifecycle -->
+      <div class="card" style="margin-bottom: 24px; border-left: 4px solid var(--primary);">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Official Recruitment &amp; Employee Lifecycle (12 Steps)</div>
+            <div class="card-subtitle">End-to-end talent acquisition, screening, offer letter, and confirmation process</div>
+          </div>
+        </div>
+        <div class="card-body" style="padding: 16px 20px;">
+          <div class="recruitment-lifecycle-grid">
+            <div style="background: var(--bg-hover); padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--primary);">
+              <div style="font-size: 0.72rem; font-weight: 700; color: var(--primary);">STEP 01 • MANPOWER</div>
+              <div style="font-size: 0.88rem; font-weight: 700; color: var(--text-main); margin-top: 2px;">Manpower Requirement</div>
+              <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px;">Department/TL submits requirement with headcount and role details.</div>
+            </div>
+            <div style="background: var(--bg-hover); padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--primary);">
+              <div style="font-size: 0.72rem; font-weight: 700; color: var(--primary);">STEP 02 • SPECIFICATION</div>
+              <div style="font-size: 0.88rem; font-weight: 700; color: var(--text-main); margin-top: 2px;">JD Preparation</div>
+              <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px;">HR prepares and finalizes job description per department requirements.</div>
+            </div>
+            <div style="background: var(--bg-hover); padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--primary);">
+              <div style="font-size: 0.72rem; font-weight: 700; color: var(--primary);">STEP 03 • PIPELINE</div>
+              <div style="font-size: 0.88rem; font-weight: 700; color: var(--text-main); margin-top: 2px;">Candidate Sourcing</div>
+              <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px;">Sourced via portals, employee references, and recruitment channels.</div>
+            </div>
+            <div style="background: var(--bg-hover); padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--primary);">
+              <div style="font-size: 0.72rem; font-weight: 700; color: var(--primary);">STEP 04 • SCREENING</div>
+              <div style="font-size: 0.88rem; font-weight: 700; color: var(--text-main); margin-top: 2px;">Telephonic Screening</div>
+              <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px;">Initial phone evaluation to check basic eligibility, communication, and interest.</div>
+            </div>
+            <div style="background: var(--bg-hover); padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--primary);">
+              <div style="font-size: 0.72rem; font-weight: 700; color: var(--primary);">STEP 05 • ASSESSMENT</div>
+              <div style="font-size: 0.88rem; font-weight: 700; color: var(--text-main); margin-top: 2px;">HR Round</div>
+              <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px;">HR interview evaluating cultural fit, compensation, and background.</div>
+            </div>
+            <div style="background: var(--bg-hover); padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--primary);">
+              <div style="font-size: 0.72rem; font-weight: 700; color: var(--primary);">STEP 06 • TECHNICAL</div>
+              <div style="font-size: 0.88rem; font-weight: 700; color: var(--text-main); margin-top: 2px;">TL / Manager Round</div>
+              <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px;">Shortlisted candidates interviewed by respective TL / Operations Manager.</div>
+            </div>
+            <div style="background: var(--bg-hover); padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--primary);">
+              <div style="font-size: 0.72rem; font-weight: 700; color: var(--primary);">STEP 07 • SELECTION</div>
+              <div style="font-size: 0.88rem; font-weight: 700; color: var(--text-main); margin-top: 2px;">Final Selection</div>
+              <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px;">Decision based on interview performance, skill set, and role requirements.</div>
+            </div>
+            <div style="background: var(--bg-hover); padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--primary);">
+              <div style="font-size: 0.72rem; font-weight: 700; color: var(--primary);">STEP 08 • VERIFICATION</div>
+              <div style="font-size: 0.88rem; font-weight: 700; color: var(--text-main); margin-top: 2px;">Document Collection</div>
+              <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px;">Required documents and KYC collected and verified at joining time.</div>
+            </div>
+            <div style="background: var(--bg-hover); padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--primary);">
+              <div style="font-size: 0.72rem; font-weight: 700; color: var(--primary);">STEP 09 • OFFER</div>
+              <div style="font-size: 0.88rem; font-weight: 700; color: var(--text-main); margin-top: 2px;">Offer Letter</div>
+              <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px;">Selected candidates are issued formal offer letter as per company terms.</div>
+            </div>
+            <div style="background: var(--bg-hover); padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--primary);">
+              <div style="font-size: 0.72rem; font-weight: 700; color: var(--primary);">STEP 10 • ONBOARDING</div>
+              <div style="font-size: 0.88rem; font-weight: 700; color: var(--text-main); margin-top: 2px;">Joining Formalities</div>
+              <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px;">HR completes induction formalities, system setup, and digital login creation.</div>
+            </div>
+            <div style="background: var(--bg-hover); padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--primary);">
+              <div style="font-size: 0.72rem; font-weight: 700; color: var(--primary);">STEP 11 • LEARNING</div>
+              <div style="font-size: 0.88rem; font-weight: 700; color: var(--text-main); margin-top: 2px;">Training Process</div>
+              <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px;">New employees complete required training modules before live deployment.</div>
+            </div>
+            <div style="background: var(--bg-hover); padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--primary);">
+              <div style="font-size: 0.72rem; font-weight: 700; color: var(--primary);">STEP 12 • CONFIRMATION</div>
+              <div style="font-size: 0.88rem; font-weight: 700; color: var(--text-main); margin-top: 2px;">Probation / Confirmation</div>
+              <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px;">Performance reviewed during probation and confirmation granted per policy.</div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Diallo Official Compliance Guidelines (25 Mandatory Requirements) -->
