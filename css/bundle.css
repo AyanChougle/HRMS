@@ -1621,11 +1621,56 @@ table.data-table td, .table td {
   overflow-x: auto;
   white-space: nowrap;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  flex-shrink: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-focus, #cbd5e1) transparent;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-bottom: 2px;
 }
 .calendar-toolbar-pills::-webkit-scrollbar {
-  display: none;
+  height: 4px;
+}
+.calendar-toolbar-pills::-webkit-scrollbar-thumb {
+  background: var(--border-focus, #cbd5e1);
+  border-radius: 4px;
+}
+.calendar-toolbar-pills .holiday-filter-btn,
+.calendar-toolbar-pills .btn {
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+  min-width: max-content !important;
+  font-weight: 600;
+  padding: 6px 14px;
+}
+
+/* Notification Module Filter Pills (Feed Header) */
+.notification-module-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-light);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  white-space: nowrap;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-focus, #cbd5e1) transparent;
+  width: 100%;
+}
+.notification-module-pills::-webkit-scrollbar {
+  height: 4px;
+}
+.notification-module-pills::-webkit-scrollbar-thumb {
+  background: var(--border-focus, #cbd5e1);
+  border-radius: 4px;
+}
+.notification-module-pills .btn,
+.notification-filter-btn {
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+  min-width: max-content !important;
+  font-weight: 500;
+  padding: 6px 14px;
 }
 
 .calendar-toolbar-label {
@@ -1856,6 +1901,139 @@ table.data-table td, .table td {
     grid-template-columns: 1fr !important;
   }
 }
+
+/* ----------------------------------------------------
+   COMPANY OVERVIEW CARD & QUICK METRICS RIBBON
+   ---------------------------------------------------- */
+.company-overview-card {
+  margin-bottom: 24px;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.05), rgba(15, 23, 42, 0.02));
+  border: 1px solid var(--border-main);
+  border-left: 4px solid var(--primary) !important;
+  border-radius: var(--radius-lg, 12px);
+  width: 100%;
+  box-sizing: border-box;
+}
+.company-overview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.company-overview-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.company-overview-title {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin: 0 0 6px 0;
+  line-height: 1.25;
+}
+.company-overview-location {
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.company-helpline-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-main);
+  border-radius: var(--radius-md);
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+}
+.company-helpline-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--primary-light);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.company-helpline-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+}
+.company-helpline-number {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--primary);
+  font-family: var(--font-family-mono);
+  line-height: 1.2;
+}
+.company-helpline-desc {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+.company-metrics-ribbon {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 16px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-main);
+  width: 100%;
+  box-sizing: border-box;
+}
+.company-metric-col {
+  min-width: 0;
+}
+.company-metric-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+.company-metric-val {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.4;
+  word-break: break-word;
+}
+.company-metric-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+@media (max-width: 768px) {
+  .company-overview-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .company-helpline-box {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .company-metrics-ribbon {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding-top: 14px;
+  }
+}
+
 
 /* --- END: css/components.css --- */
 
@@ -3104,6 +3282,7 @@ textarea.form-control {
     display: block;
     opacity: 1;
     z-index: 55;
+    top: var(--header-height);
   }
 
   .main-wrapper {
@@ -3118,6 +3297,7 @@ textarea.form-control {
     padding: 0 10px;
     gap: 8px;
     height: var(--header-height, 58px);
+    z-index: 70 !important;
   }
 
   .header-left {
@@ -3309,17 +3489,48 @@ textarea.form-control {
     padding-bottom: 6px;
     margin-bottom: 16px;
     width: 100%;
-    scrollbar-width: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-focus, #cbd5e1) transparent;
   }
   .tab-list::-webkit-scrollbar,
   .tabs-nav::-webkit-scrollbar,
   .nav-tabs::-webkit-scrollbar {
-    display: none;
+    height: 3px;
+    display: block;
+  }
+  .tab-list::-webkit-scrollbar-thumb,
+  .tabs-nav::-webkit-scrollbar-thumb,
+  .nav-tabs::-webkit-scrollbar-thumb {
+    background: var(--border-focus, #cbd5e1);
+    border-radius: 4px;
   }
   .tab-btn {
-    flex-shrink: 0;
-    padding: 8px 12px;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    min-width: max-content !important;
+    padding: 8px 14px;
     font-size: 0.825rem;
+  }
+
+  /* Mobile Horizontal Pill Scroll Containers (Holidays, Notifications, Filters) */
+  .calendar-toolbar-pills,
+  .notification-module-pills {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    width: 100% !important;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-focus, #cbd5e1) transparent;
+    padding-bottom: 6px;
+  }
+  .calendar-toolbar-pills .holiday-filter-btn,
+  .calendar-toolbar-pills .btn,
+  .notification-module-pills .btn,
+  .notification-filter-btn {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    min-width: max-content !important;
   }
 
   /* Table Card & Responsive Table Scrolling */

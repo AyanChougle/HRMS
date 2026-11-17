@@ -157,6 +157,7 @@
     display: block;
     opacity: 1;
     z-index: 55;
+    top: var(--header-height);
   }
 
   .main-wrapper {
@@ -171,6 +172,7 @@
     padding: 0 10px;
     gap: 8px;
     height: var(--header-height, 58px);
+    z-index: 70 !important;
   }
 
   .header-left {
@@ -362,17 +364,48 @@
     padding-bottom: 6px;
     margin-bottom: 16px;
     width: 100%;
-    scrollbar-width: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-focus, #cbd5e1) transparent;
   }
   .tab-list::-webkit-scrollbar,
   .tabs-nav::-webkit-scrollbar,
   .nav-tabs::-webkit-scrollbar {
-    display: none;
+    height: 3px;
+    display: block;
+  }
+  .tab-list::-webkit-scrollbar-thumb,
+  .tabs-nav::-webkit-scrollbar-thumb,
+  .nav-tabs::-webkit-scrollbar-thumb {
+    background: var(--border-focus, #cbd5e1);
+    border-radius: 4px;
   }
   .tab-btn {
-    flex-shrink: 0;
-    padding: 8px 12px;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    min-width: max-content !important;
+    padding: 8px 14px;
     font-size: 0.825rem;
+  }
+
+  /* Mobile Horizontal Pill Scroll Containers (Holidays, Notifications, Filters) */
+  .calendar-toolbar-pills,
+  .notification-module-pills {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    width: 100% !important;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-focus, #cbd5e1) transparent;
+    padding-bottom: 6px;
+  }
+  .calendar-toolbar-pills .holiday-filter-btn,
+  .calendar-toolbar-pills .btn,
+  .notification-module-pills .btn,
+  .notification-filter-btn {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    min-width: max-content !important;
   }
 
   /* Table Card & Responsive Table Scrolling */

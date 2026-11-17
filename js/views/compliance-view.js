@@ -170,16 +170,16 @@ const ComplianceView = {
 
     return `
       <!-- Company Overview Hero Header -->
-      <div class="card" style="margin-bottom: 24px; background: linear-gradient(135deg, rgba(37,99,235,0.06), rgba(15,23,42,0.02)); border: 1px solid var(--border-main);">
+      <div class="card company-overview-card" id="card-company-overview">
         <div class="card-body" style="padding: 24px;">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+          <div class="company-overview-header">
             <div>
-              <div style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+              <div class="company-overview-badges">
                 <span class="badge badge-primary" style="font-weight: 700;">COMPANY OVERVIEW • MASTER FORMAT</span>
                 <span class="badge badge-success">Official Policy</span>
               </div>
-              <h2 style="font-size: 1.5rem; font-weight: 800; color: var(--text-main); margin: 0 0 6px 0;">${overview.name}</h2>
-              <div style="font-size: 0.95rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px;">
+              <h2 class="company-overview-title">${overview.name}</h2>
+              <div class="company-overview-location">
                 <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -189,38 +189,38 @@ const ComplianceView = {
             </div>
 
             <!-- HR Contact Card -->
-            <div style="background: var(--bg-surface); border: 1px solid var(--border-main); border-radius: var(--radius-md); padding: 14px 20px; display: flex; align-items: center; gap: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
-              <div style="width: 44px; height: 44px; border-radius: 50%; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center;">
+            <div class="company-helpline-box">
+              <div class="company-helpline-icon">
                 <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
                 </svg>
               </div>
               <div>
-                <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); letter-spacing: 0.05em;">HR Official Helpline</div>
-                <div style="font-size: 1.25rem; font-weight: 800; color: var(--primary); font-family: var(--font-family-mono);">${overview.hrContact}</div>
-                <div style="font-size: 0.75rem; color: var(--text-secondary);">Direct Assistance &amp; Queries</div>
+                <div class="company-helpline-label">HR Official Helpline</div>
+                <div class="company-helpline-number">${overview.hrContact}</div>
+                <div class="company-helpline-desc">Direct Assistance &amp; Queries</div>
               </div>
             </div>
           </div>
 
           <!-- Quick Metrics Ribbon -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 14px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border-main);">
-            <div>
-              <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Working Days</div>
-              <div style="font-size: 1.05rem; font-weight: 700; color: var(--text-main);">${overview.workingDays}</div>
+          <div class="company-metrics-ribbon">
+            <div class="company-metric-col">
+              <div class="company-metric-label">Working Days</div>
+              <div class="company-metric-val">${overview.workingDays}</div>
             </div>
-            <div>
-              <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Shift Duration</div>
-              <div style="font-size: 1.05rem; font-weight: 700; color: var(--text-main);">${overview.workingHours}</div>
-              <div style="font-size: 0.75rem; color: var(--text-muted);">8h Core Work • 1h Break</div>
+            <div class="company-metric-col">
+              <div class="company-metric-label">Shift Duration</div>
+              <div class="company-metric-val">${overview.workingHours}</div>
+              <div class="company-metric-sub">8h Core Work • 1h Break</div>
             </div>
-            <div>
-              <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Weekly Off</div>
-              <div style="font-size: 1.05rem; font-weight: 700; color: var(--text-main);">${overview.weeklyOff}</div>
+            <div class="company-metric-col">
+              <div class="company-metric-label">Weekly Off</div>
+              <div class="company-metric-val">${overview.weeklyOff}</div>
             </div>
-            <div>
-              <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Dress Code</div>
-              <div style="font-size: 0.88rem; font-weight: 600; color: var(--text-main);">${timings.dressCode}</div>
+            <div class="company-metric-col">
+              <div class="company-metric-label">Dress Code</div>
+              <div class="company-metric-val">${timings.dressCode}</div>
             </div>
           </div>
         </div>
@@ -230,7 +230,7 @@ const ComplianceView = {
       <div class="policy-cards-grid">
         
         <!-- 1. Office Timings & Biometric Rules -->
-        <div class="card">
+        <div class="card" id="card-office-timings">
           <div class="card-header" style="border-left: 4px solid var(--primary);">
             <div>
               <div class="card-title">Office Timings &amp; Attendance Rules</div>
@@ -263,7 +263,7 @@ const ComplianceView = {
         </div>
 
         <!-- 2. Break Timings & Target Hours -->
-        <div class="card">
+        <div class="card" id="card-break-timings">
           <div class="card-header" style="border-left: 4px solid var(--success);">
             <div>
               <div class="card-title">Daily Break Timings &amp; 8h Core Work</div>
@@ -297,7 +297,7 @@ const ComplianceView = {
         </div>
 
         <!-- 3. Leave Application & Approval Rules -->
-        <div class="card">
+        <div class="card" id="card-leave-process">
           <div class="card-header" style="border-left: 4px solid #d97706;">
             <div>
               <div class="card-title">Leave Application &amp; Approval Process</div>
@@ -327,8 +327,8 @@ const ComplianceView = {
         </div>
 
         <!-- 4. Official Paid Leave (PL) & Tenure Entitlement Policy -->
-        <div class="card">
-          <div class="card-header" style="border-left: 4px solid var(--primary);">
+        <div class="card" id="card-paid-leave-policy">
+          <div class="card-header" style="border-left: 4px solid #6366f1;">
             <div>
               <div class="card-title">Official Paid Leave (PL) &amp; Tenure Policy</div>
               <div class="card-subtitle">Tiered entitlements, monthly credits, and lapse rules</div>
@@ -361,7 +361,7 @@ const ComplianceView = {
         </div>
 
         <!-- 5. Workplace Conduct, Privacy & Exit Policy (Full Width Span) -->
-        <div class="card card-full-width">
+        <div class="card card-full-width" id="card-conduct-resignation">
           <div class="card-header" style="border-left: 4px solid #8b5cf6;">
             <div>
               <div class="card-title">Conduct, Data Privacy &amp; Resignation</div>
@@ -396,7 +396,7 @@ const ComplianceView = {
       </div> <!-- Close 2-Column Policy Cards Grid -->
 
       <!-- 6. 12-Step Recruitment & Onboarding Lifecycle -->
-      <div class="card" style="margin-bottom: 24px; border-left: 4px solid var(--primary);">
+      <div class="card" id="card-recruitment-lifecycle" style="margin-bottom: 24px; border-left: 4px solid var(--primary);">
         <div class="card-header">
           <div>
             <div class="card-title">Official Recruitment &amp; Employee Lifecycle (12 Steps)</div>

@@ -237,9 +237,9 @@ const CommsView = {
         </div>
         <div class="card-body" style="padding: 0;">
           <!-- Module Filter Tabs -->
-          <div class="flex items-center gap-2" style="padding: 12px 16px; border-bottom: 1px solid var(--border-light); overflow-x: auto;">
+          <div class="notification-module-pills">
             ${notificationService.NOTIFICATION_CATEGORIES.map(c => `
-              <button class="btn ${this.selectedNotificationModule === c.code ? 'btn-primary' : 'btn-soft'} btn-sm" onclick="CommsView.filterNotificationModule('${c.code}')">
+              <button class="btn ${this.selectedNotificationModule === c.code ? 'btn-primary' : 'btn-soft'} btn-sm notification-filter-btn" onclick="CommsView.filterNotificationModule('${c.code}')">
                 ${c.name}
               </button>
             `).join('')}

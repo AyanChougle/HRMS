@@ -644,9 +644,9 @@ if ($method === 'POST') {
                 'name' => 'Chaitanya Dharmnath Patil',
                 'doj' => '2025-09-11',
                 'entitlement' => 4.5,
-                'used' => 0.0,
-                'balance' => 4.5,
-                'dates' => []
+                'used' => 1.0,
+                'balance' => 3.5,
+                'dates' => ['2026-10-03']
             ]
         ];
 
