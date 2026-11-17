@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS `leave_applications` (
     `reviewed_at` DATETIME DEFAULT NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY `uk_emp_leave_date` (`employee_code`, `start_date`, `leave_type`),
     INDEX `idx_leave_emp` (`employee_id`),
     INDEX `idx_leave_code` (`employee_code`),
     INDEX `idx_leave_dates` (`start_date`, `end_date`),
@@ -71,39 +72,51 @@ INSERT INTO `leave_balances` (`employee_id`, `leave_type`, `year`, `total_credit
 VALUES
   -- 1. Rushikesh Ravindra Budar (D02122) - Entitlement: 12.0, Used: 12.0, Balance: 0.0
   (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D02122' LIMIT 1), 'D02122'), 'Paid Leave (PL)', 2026, 12.0, 12.0, 0.0),
+  ('D02122', 'Paid Leave (PL)', 2026, 12.0, 12.0, 0.0),
 
   -- 2. Arshad Abdul Majothi (D02119) - Entitlement: 12.0, Used: 7.0, Balance: 5.0
   (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D02119' LIMIT 1), 'D02119'), 'Paid Leave (PL)', 2026, 12.0, 7.0, 5.0),
+  ('D02119', 'Paid Leave (PL)', 2026, 12.0, 7.0, 5.0),
 
   -- 3. Omkar Tapshale (D03592) - Entitlement: 12.0, Used: 10.0, Balance: 2.0
   (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D03592' LIMIT 1), 'D03592'), 'Paid Leave (PL)', 2026, 12.0, 10.0, 2.0),
+  ('D03592', 'Paid Leave (PL)', 2026, 12.0, 10.0, 2.0),
 
   -- 4. Ankita Gothi (D04677) - Entitlement: 12.0, Used: 7.0, Balance: 5.0
   (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D04677' LIMIT 1), 'D04677'), 'Paid Leave (PL)', 2026, 12.0, 7.0, 5.0),
+  ('D04677', 'Paid Leave (PL)', 2026, 12.0, 7.0, 5.0),
 
   -- 5. Shailu Munda (D02026) - Entitlement: 12.0, Used: 8.0, Balance: 4.0
   (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D02026' LIMIT 1), 'D02026'), 'Paid Leave (PL)', 2026, 12.0, 8.0, 4.0),
+  ('D02026', 'Paid Leave (PL)', 2026, 12.0, 8.0, 4.0),
 
   -- 6. Ashwini Khedekar (D04785) - Entitlement: 12.0, Used: 8.0, Balance: 4.0
   (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D04785' LIMIT 1), 'D04785'), 'Paid Leave (PL)', 2026, 12.0, 8.0, 4.0),
+  ('D04785', 'Paid Leave (PL)', 2026, 12.0, 8.0, 4.0),
 
   -- 7. Adil Khan (D00914) - Entitlement: 12.0, Used: 12.0, Balance: 0.0
   (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D00914' LIMIT 1), 'D00914'), 'Paid Leave (PL)', 2026, 12.0, 12.0, 0.0),
+  ('D00914', 'Paid Leave (PL)', 2026, 12.0, 12.0, 0.0),
 
   -- 8. Viren Gupta (D04421) - Entitlement: 12.0, Used: 12.0, Balance: 0.0
   (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D04421' LIMIT 1), 'D04421'), 'Paid Leave (PL)', 2026, 12.0, 12.0, 0.0),
+  ('D04421', 'Paid Leave (PL)', 2026, 12.0, 12.0, 0.0),
 
   -- 9. Mayur Kaskar (D02765) - Entitlement: 12.0, Used: 9.0, Balance: 3.0
   (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D02765' LIMIT 1), 'D02765'), 'Paid Leave (PL)', 2026, 12.0, 9.0, 3.0),
+  ('D02765', 'Paid Leave (PL)', 2026, 12.0, 9.0, 3.0),
 
   -- 10. Saif Shaikh (D00028) - Entitlement: 9.0, Used: 4.0, Balance: 5.0
   (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D00028' LIMIT 1), 'D00028'), 'Paid Leave (PL)', 2026, 9.0, 4.0, 5.0),
+  ('D00028', 'Paid Leave (PL)', 2026, 9.0, 4.0, 5.0),
 
   -- 11. Ritik Shukla (D06812) - Entitlement: 7.5, Used: 6.0, Balance: 1.5
   (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D06812' LIMIT 1), 'D06812'), 'Paid Leave (PL)', 2026, 7.5, 6.0, 1.5),
+  ('D06812', 'Paid Leave (PL)', 2026, 7.5, 6.0, 1.5),
 
   -- 12. Chaitanya Dharmnath Patil (D06979) - Entitlement: 4.5, Used: 1.0, Balance: 3.5
-  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D06979' LIMIT 1), 'D06979'), 'Paid Leave (PL)', 2026, 4.5, 1.0, 3.5)
+  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D06979' LIMIT 1), 'D06979'), 'Paid Leave (PL)', 2026, 4.5, 1.0, 3.5),
+  ('D06979', 'Paid Leave (PL)', 2026, 4.5, 1.0, 3.5)
 ON DUPLICATE KEY UPDATE
   `total_credited` = VALUES(`total_credited`),
   `used` = VALUES(`used`),

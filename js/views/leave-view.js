@@ -428,7 +428,9 @@ const LeaveView = {
   async renderMyLeaveTab(balances) {
     const employeeId =
       AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid;
-    const requests = await leaveService.getLeaveRequests({ employeeId });
+    const employeeCode =
+      AuthGuard.userProfile?.employeeCode || AuthGuard.userProfile?.employee_code || '';
+    const requests = await leaveService.getLeaveRequests({ employeeId, employeeCode });
     const todayStr = new Date().toISOString().slice(0, 10);
     const upcoming = requests.filter(
       (r) => r.status === "APPROVED" && r.startDate >= todayStr,

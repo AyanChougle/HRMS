@@ -166,8 +166,19 @@ const leaveService = {
         } catch (_) {}
       }
 
-      let plAllocated = quotaInfo.allocated;
-      let monthlyQuota = quotaInfo.monthlyQuota;
+      let plAllocated = 12.0;
+      let monthlyQuota = 1.0;
+      let quotaInfo = null;
+
+      try {
+        quotaInfo = this.calculatePaidLeaveQuota(joiningDate);
+        if (quotaInfo) {
+          plAllocated = quotaInfo.allocated;
+          monthlyQuota = quotaInfo.monthlyQuota;
+        }
+      } catch (qErr) {
+        console.warn('[leaveService] Quota calculation fallback:', qErr);
+      }
 
       let plUsed = 0;
       let plPending = 0;
@@ -182,7 +193,13 @@ const leaveService = {
       let mysqlBalances = [];
       if (typeof apiClient !== 'undefined' && employeeId) {
         try {
-          const bResp = await apiClient.get('leaves.php', { action: 'balances', employee_id: employeeId, year: currentYear });
+          const empCode = AuthGuard.userProfile?.employeeCode || AuthGuard.userProfile?.employee_code || '';
+          const bResp = await apiClient.get('leaves.php', {
+            action: 'balances',
+            employee_id: employeeId,
+            employee_code: empCode,
+            year: currentYear
+          });
           if (bResp && bResp.success && Array.isArray(bResp.balances) && bResp.balances.length > 0) {
             mysqlBalances = bResp.balances;
           }
@@ -218,7 +235,9 @@ const leaveService = {
             // All paid leave categories map to the single Paid Leave pool
             if (isCurrentYear) {
               if (d.status === 'APPROVED') {
-                plUsed += days;
+                if (!hasMysqlPL) {
+                  plUsed += days;
+                }
               } else if (d.status === 'PENDING') {
                 plPending += days;
               }
@@ -234,6 +253,10 @@ const leaveService = {
         });
       }
 
+      const plAvailable = hasMysqlPL
+        ? Math.max(0, Number(mysqlPL.available) - plPending)
+        : Math.max(0, plAllocated - (plUsed + plPending));
+
       const balances = {
         PL: {
           code: 'PL',
@@ -241,14 +264,20 @@ const leaveService = {
           allocated: plAllocated,
           used: plUsed,
           pending: plPending,
-          available: Math.max(0, plAllocated - plUsed),
+          available: plAvailable,
           monthlyQuota: monthlyQuota,
           usedThisMonth: plUsedThisMonth,
           pendingThisMonth: plPendingThisMonth,
           availableThisMonth: Math.max(0, monthlyQuota - (plUsedThisMonth + plPendingThisMonth)),
           carryForwardAllowed: false,
           maxCarryForward: 0,
-          quotaInfo: quotaInfo
+          quotaInfo: {
+            ...(quotaInfo || {}),
+            ruleBadge: `${plAllocated} Paid Leaves (${monthlyQuota}/mo)`,
+            ruleExplanation: (quotaInfo && quotaInfo.tenureMonths > 12)
+              ? 'Tenure > 1 Year: Official policy 18 PL/year. Jan–Feb pre-taken (~6 days), tracker period March–Dec balance: ' + plAllocated + ' PL'
+              : (quotaInfo?.ruleExplanation || 'Official Paid Leave Tracker')
+          }
         },
         AL: {
           code: 'PL',
@@ -256,7 +285,7 @@ const leaveService = {
           allocated: plAllocated,
           used: plUsed,
           pending: plPending,
-          available: Math.max(0, plAllocated - plUsed),
+          available: plAvailable,
           monthlyQuota: monthlyQuota,
           usedThisMonth: plUsedThisMonth,
           pendingThisMonth: plPendingThisMonth,
@@ -282,8 +311,8 @@ const leaveService = {
     } catch (e) {
       console.warn('Could not fetch leave balances:', e);
       return {
-        PL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 18, monthlyQuota: 3, used: 0, pending: 0, available: 18, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '18 Paid Leaves (3/mo)', ruleExplanation: '<6m: 0 PL • 6m–1y: 12 PL (1/mo) • >1y: 18 PL (3/mo)' } },
-        AL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 18, monthlyQuota: 3, used: 0, pending: 0, available: 18, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '18 Paid Leaves (3/mo)', ruleExplanation: '<6m: 0 PL • 6m–1y: 12 PL (1/mo) • >1y: 18 PL (3/mo)' } },
+        PL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 12, monthlyQuota: 3, used: 0, pending: 0, available: 12, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '12 Paid Leaves', ruleExplanation: 'Official Paid Leave Tracker' } },
+        AL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 12, monthlyQuota: 3, used: 0, pending: 0, available: 12, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '12 Paid Leaves', ruleExplanation: 'Official Paid Leave Tracker' } },
         LWP: { code: 'LWP', name: 'Unpaid Leave (Loss of Pay)', allocated: 0, used: 0, pending: 0, available: 0, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: 'Unpaid Leave', ruleExplanation: 'Salary deduction applies for unpaid absences' } }
       };
     }
@@ -515,8 +544,11 @@ const leaveService = {
       // 1. Primary: Fetch from Hostinger MySQL
       if (typeof apiClient !== 'undefined') {
         try {
+          const activeCode = AuthGuard.userProfile?.employeeCode || AuthGuard.userProfile?.employee_code || '';
+          const empCode = filters.employeeCode || (filters.employeeId === (AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid) ? activeCode : '');
           const sqlRes = await apiClient.get('leaves.php', {
             employee_id: filters.employeeId || '',
+            employee_code: empCode,
             status: (filters.status && filters.status !== 'All Status') ? filters.status : ''
           });
           if (sqlRes && sqlRes.success && Array.isArray(sqlRes.leaves) && sqlRes.leaves.length > 0) {
