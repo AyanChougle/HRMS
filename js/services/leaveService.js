@@ -68,26 +68,28 @@ const leaveService = {
   calculatePaidLeaveQuota(joiningDate, asOfDate = new Date()) {
     if (!joiningDate) {
       return {
-        allocated: 12,
-        monthlyQuota: 1,
+        allocated: 18,
+        monthlyQuota: 3,
+        monthlyCredit: 1.5,
         tenureMonths: 24,
         carryForwardAllowed: false,
         maxCarryForward: 0,
-        ruleBadge: '12 Paid Leaves',
-        ruleExplanation: 'Standard annual quota • 12 Total PL (1 PL/mo max, no carry-forward)'
+        ruleBadge: '18 Paid Leaves (3/mo)',
+        ruleExplanation: '<6m: 0 PL • 6m–1y: 12 PL (1/mo) • >1y: 18 PL (3/mo, 1.5/mo credit)'
       };
     }
 
     const join = new Date(joiningDate);
     if (isNaN(join.getTime())) {
       return {
-        allocated: 12,
-        monthlyQuota: 1,
+        allocated: 18,
+        monthlyQuota: 3,
+        monthlyCredit: 1.5,
         tenureMonths: 24,
         carryForwardAllowed: false,
         maxCarryForward: 0,
-        ruleBadge: '12 Paid Leaves',
-        ruleExplanation: 'Standard annual quota • 12 Total PL (1 PL/mo max, no carry-forward)'
+        ruleBadge: '18 Paid Leaves (3/mo)',
+        ruleExplanation: '<6m: 0 PL • 6m–1y: 12 PL (1/mo) • >1y: 18 PL (3/mo, 1.5/mo credit)'
       };
     }
 
@@ -100,28 +102,44 @@ const leaveService = {
     }
     tenureMonths = Math.max(0, tenureMonths);
 
-    // 1. Below 6 months tenure: 0 Paid Leaves
+    // 1. Below 6 months tenure: 0 Paid Leaves (Zero entitlement during probation)
     if (tenureMonths < 6) {
       return {
         allocated: 0,
         monthlyQuota: 0,
+        monthlyCredit: 0,
         tenureMonths,
         carryForwardAllowed: false,
         maxCarryForward: 0,
         ruleBadge: '0 Paid Leaves',
-        ruleExplanation: `Tenure under 6 months (${tenureMonths}m completed) • 0 PL total (Eligible after 6 months)`
+        ruleExplanation: `Tenure <6m (${tenureMonths}m completed) • 0 PL total (Eligible after 6 months)`
       };
     }
 
-    // 2. 6 months and above: 12 Total Paid Leaves, 1 PL per month max
+    // 2. 6 months to 1 year tenure: 12 Paid Leaves per year (1 PL/month max) - Agents / Employees
+    if (tenureMonths < 12) {
+      return {
+        allocated: 12,
+        monthlyQuota: 1,
+        monthlyCredit: 1.0,
+        tenureMonths,
+        carryForwardAllowed: false,
+        maxCarryForward: 0,
+        ruleBadge: '12 Paid Leaves (1/mo)',
+        ruleExplanation: `Tenure 6m–1y (${tenureMonths}m completed) • 12 Total PL (1 PL/month max, no carry-forward)`
+      };
+    }
+
+    // 3. Above 1 year of service / Upper Management: 18 Paid Leaves per year (1.5/mo credit, max 3 PLs/month)
     return {
-      allocated: 12,
-      monthlyQuota: 1,
+      allocated: 18,
+      monthlyQuota: 3,
+      monthlyCredit: 1.5,
       tenureMonths,
       carryForwardAllowed: false,
       maxCarryForward: 0,
-      ruleBadge: '12 Paid Leaves (1/mo)',
-      ruleExplanation: `Tenure completed (${Math.floor(tenureMonths / 12)}y ${tenureMonths % 12}m) • 12 Total PL (1 PL/month max, no carry-forward)`
+      ruleBadge: '18 Paid Leaves (3/mo)',
+      ruleExplanation: `Tenure >1y (${Math.floor(tenureMonths / 12)}y ${tenureMonths % 12}m completed) • 18 Total PL (1.5/mo credit, max 3 PL/month)`
     };
   },
 
@@ -264,8 +282,8 @@ const leaveService = {
     } catch (e) {
       console.warn('Could not fetch leave balances:', e);
       return {
-        PL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 12, monthlyQuota: 1, used: 0, pending: 0, available: 12, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '12 Paid Leaves', ruleExplanation: 'Standard annual quota (12 PL/yr max)' } },
-        AL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 12, monthlyQuota: 1, used: 0, pending: 0, available: 12, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '12 Paid Leaves', ruleExplanation: 'Standard annual quota (12 PL/yr max)' } },
+        PL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 18, monthlyQuota: 3, used: 0, pending: 0, available: 18, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '18 Paid Leaves (3/mo)', ruleExplanation: '<6m: 0 PL • 6m–1y: 12 PL (1/mo) • >1y: 18 PL (3/mo)' } },
+        AL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 18, monthlyQuota: 3, used: 0, pending: 0, available: 18, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '18 Paid Leaves (3/mo)', ruleExplanation: '<6m: 0 PL • 6m–1y: 12 PL (1/mo) • >1y: 18 PL (3/mo)' } },
         LWP: { code: 'LWP', name: 'Unpaid Leave (Loss of Pay)', allocated: 0, used: 0, pending: 0, available: 0, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: 'Unpaid Leave', ruleExplanation: 'Salary deduction applies for unpaid absences' } }
       };
     }

@@ -449,9 +449,9 @@ const EmployeeDashboardView = {
                 </div>
                 <div class="text-secondary" style="font-size: 0.85rem; font-weight: 600;">Tenure Entitlement Rule</div>
                 <div style="font-size: 0.82rem; font-weight: 600; color: var(--text-main); margin-top: 4px; line-height: 1.4;" id="emp-dash-tenure-rule">
-                  &lt;6m: 0 PL • 6m+: 12 Total PL (1/mo max) • Max 12 PL/year
+                  &lt;6m: 0 PL • 6m–1y: 12 PL (1/mo) • &gt;1y: 18 PL (3/mo)
                 </div>
-                <div class="text-muted" style="font-size: 0.75rem; margin-top: 4px;" id="emp-dash-tenure-status">No carry-forward to next year</div>
+                <div class="text-muted" style="font-size: 0.75rem; margin-top: 4px;" id="emp-dash-tenure-status">Standard annual quota (3 PL/mo max, 1.5/mo credit)</div>
               </div>
 
             </div>

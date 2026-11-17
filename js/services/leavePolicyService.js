@@ -2,7 +2,7 @@
 const leavePolicyService = {
   // Built-in Single Official Paid Leave Scheme & Unpaid Leave
   DEFAULT_LEAVE_TYPES: [
-    { code: 'PL', name: 'Paid Leave (PL)', annualQuota: 12, monthlyQuota: 1, paid: true, carryForwardAllowed: false, maxCarryForward: 0, allowHalfDay: true, encashmentAllowed: true, description: 'Single official statutory Paid Leave (PL) scheme: maximum 12 Paid Leaves annually (1 PL/month max, tenure prorated). Cannot be carried forward to next year.' },
+    { code: 'PL', name: 'Paid Leave (PL)', annualQuota: 18, monthlyQuota: 3, paid: true, carryForwardAllowed: false, maxCarryForward: 0, allowHalfDay: true, encashmentAllowed: true, description: 'Official Diallo Paid Leave (PL) Policy: <6m: 0 PL • 6m–1y: 12 PL (1/mo max) • >1y (Upper Management): 18 PL (1.5/mo credit, max 3/mo). No carry forward. Monthly utilization (lapses at end of month). Prior approval required.' },
     { code: 'LWP', name: 'Unpaid Leave (Loss of Pay)', annualQuota: 0, monthlyQuota: 0, paid: false, carryForwardAllowed: false, maxCarryForward: 0, allowHalfDay: true, encashmentAllowed: false, description: 'Unpaid leave / leave without pay' }
   ],
 

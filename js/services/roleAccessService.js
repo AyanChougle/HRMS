@@ -2,7 +2,7 @@
 const roleAccessService = {
   COLLECTION: 'systemConfig',
   DOC_ID: 'role_page_permissions',
-  STORAGE_KEY: 'diallo_role_page_permissions_v9',
+  STORAGE_KEY: 'diallo_role_page_permissions_v10',
 
   // Master Registry of all system views and navigation pages
   PAGES: [
@@ -12,6 +12,7 @@ const roleAccessService = {
     { key: 'training', label: '7-Day Training Modules', category: 'L&D & Training', icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253' },
     { key: 'attendance', label: 'Attendance & Late Marks', category: 'Core', icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
     { key: 'leave', label: 'Leave Management', category: 'Core', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
+    { key: 'compliance', label: 'Company Policies & Compliance', category: 'Core', icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z' },
     { key: 'recruitment', label: 'Recruitment & ATS', category: 'Talent', icon: 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
     { key: 'expenses', label: 'Expense Claims', category: 'Finance', icon: 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z' },
     { key: 'assets', label: 'IT Assets Management', category: 'Operations', icon: 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
@@ -26,33 +27,33 @@ const roleAccessService = {
   ],
 
   // Official Policy Defaults Per Role (Strict Canonical Roles Hierarchy)
-  // Compliance and Statutory removed; Reports & Analytics restricted to HR, OPS, Managers, and Admins
+  // Compliance enabled for all roles; Reports & Analytics restricted to HR, OPS, Managers, and Admins
   DEFAULT_ROLE_PAGES: {
     ADMIN: [
-      'dashboard', 'people', 'create-employee', 'training', 'attendance', 'leave',
+      'dashboard', 'people', 'create-employee', 'training', 'attendance', 'leave', 'compliance',
       'recruitment', 'expenses', 'assets', 'performance',
       'requests', 'communication', 'reports', 'users', 'role-permissions',
       'settings', 'ess'
     ],
     HR: [
-      'dashboard', 'people', 'create-employee', 'training', 'attendance', 'leave',
+      'dashboard', 'people', 'create-employee', 'training', 'attendance', 'leave', 'compliance',
       'recruitment', 'expenses', 'assets', 'performance',
       'requests', 'communication', 'reports', 'users', 'ess'
     ],
     OPS: [
-      'dashboard', 'people', 'attendance', 'leave', 'performance',
+      'dashboard', 'people', 'attendance', 'leave', 'compliance', 'performance',
       'assets', 'requests', 'communication', 'reports', 'ess'
     ],
     MANAGER: [
-      'dashboard', 'people', 'attendance', 'leave', 'performance',
+      'dashboard', 'people', 'attendance', 'leave', 'compliance', 'performance',
       'requests', 'communication', 'reports', 'ess'
     ],
     TL: [
-      'dashboard', 'people', 'attendance', 'leave', 'performance',
+      'dashboard', 'people', 'attendance', 'leave', 'compliance', 'performance',
       'requests', 'communication', 'ess'
     ],
     EMPLOYEE: [
-      'dashboard', 'ess', 'attendance', 'leave', 'performance',
+      'dashboard', 'ess', 'attendance', 'leave', 'compliance', 'performance',
       'assets', 'requests', 'communication'
     ]
   },
@@ -69,6 +70,8 @@ const roleAccessService = {
       localStorage.removeItem('diallo_role_page_permissions_v5');
       localStorage.removeItem('diallo_role_page_permissions_v6');
       localStorage.removeItem('diallo_role_page_permissions_v7');
+      localStorage.removeItem('diallo_role_page_permissions_v8');
+      localStorage.removeItem('diallo_role_page_permissions_v9');
       const local = localStorage.getItem(this.STORAGE_KEY);
       if (local) {
         this.cachedConfig = JSON.parse(local);
@@ -101,15 +104,25 @@ const roleAccessService = {
       pages = [...this.DEFAULT_ROLE_PAGES.EMPLOYEE];
     }
 
-    // Unconditional security: Hard remove payroll, payslips, documents, and compliance across all roles
-    pages = pages.filter(p => p !== 'payroll' && p !== 'payslip-templates' && p !== 'documents' && p !== 'compliance');
+    // Ensure compliance is always available across all roles
+    if (!pages.includes('compliance')) {
+      pages.splice(3, 0, 'compliance');
+    }
+
+    // Unconditional security: Hard remove payroll, payslips, and documents across all roles
+    pages = pages.filter(p => p !== 'payroll' && p !== 'payslip-templates' && p !== 'documents');
 
     return pages;
   },
 
   isRouteAllowed(roleId, routeKey) {
-    // Hard removal: Documents, Payroll, and Compliance routes are universally deactivated
-    if (routeKey === 'documents' || routeKey === 'payroll' || routeKey === 'payslip-templates' || routeKey === 'compliance') {
+    // Company Policies & Compliance is universally accessible to all authenticated staff
+    if (routeKey === 'compliance') {
+      return true;
+    }
+
+    // Hard removal: Documents and Payroll routes are universally deactivated
+    if (routeKey === 'documents' || routeKey === 'payroll' || routeKey === 'payslip-templates') {
       return false;
     }
 

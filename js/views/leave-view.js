@@ -1314,7 +1314,7 @@ const LeaveView = {
                 .join("")}
             </select>
             <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 6px; line-height: 1.4; padding: 6px 10px; background: var(--bg-hover); border-radius: var(--radius-sm); border-left: 3px solid var(--primary);">
-              <div><strong>Paid Leave (PL) Tenure Policy:</strong> &lt;6 Months = <strong>0 PL</strong> • 6+ Months = <strong>12 Total PL max (1 PL/month max)</strong> • <strong>Max 12 PL per year</strong>. <em>Leaves cannot be carried forward to next year.</em></div>
+              <div><strong>Official Paid Leave (PL) Policy:</strong> &lt;6m: <strong>0 PL</strong> • 6m–1y: <strong>12 PL (1/mo max)</strong> • &gt;1y (Upper Management): <strong>18 PL (3/mo max, 1.5/mo credit)</strong>. <em>No carry forward • Monthly utilization (lapses at end of month) • Prior approval required.</em></div>
               ${balances?.PL?.quotaInfo?.ruleExplanation ? `<div style="color: var(--primary); font-weight: 600; margin-top: 3px;">Your Status: ${balances.PL.quotaInfo.ruleExplanation}</div>` : ''}
             </div>
           </div>

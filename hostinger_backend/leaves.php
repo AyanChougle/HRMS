@@ -297,7 +297,7 @@ if ($method === 'POST') {
         }
 
         $year = intval($input['year'] ?? date('Y'));
-        $standardQuota = floatval($input['standard_quota'] ?? 12.0);
+        $standardQuota = floatval($input['standard_quota'] ?? 18.0);
         $leaveType = trim($input['leave_type'] ?? 'Paid Leave (PL)');
 
         // Fetch all active employees
@@ -308,21 +308,47 @@ if ($method === 'POST') {
         $insertStmt = $pdo->prepare("
             INSERT INTO leave_balances (employee_id, leave_type, year, total_credited, used, available)
             VALUES (:eid, :lt, :y, :tc, 0.0, :tc)
-            ON DUPLICATE KEY UPDATE updated_at = CURRENT_TIMESTAMP
+            ON DUPLICATE KEY UPDATE 
+                total_credited = VALUES(total_credited),
+                available = GREATEST(0.0, VALUES(total_credited) - used),
+                updated_at = CURRENT_TIMESTAMP
         ");
+
+        $today = new DateTime();
 
         foreach ($employees as $emp) {
             $eid = $emp['id'];
+            $empQuota = $standardQuota;
+
+            // Apply official tenure entitlement: <6m = 0 PL, 6m-1y = 12 PL, >1y = 18 PL
+            if (!empty($emp['date_of_joining'])) {
+                try {
+                    $doj = new DateTime($emp['date_of_joining']);
+                    $diff = $doj->diff($today);
+                    $tenureMonths = ($diff->y * 12) + $diff->m;
+
+                    if ($tenureMonths < 6) {
+                        $empQuota = 0.0;
+                    } else if ($tenureMonths < 12) {
+                        $empQuota = 12.0;
+                    } else {
+                        $empQuota = 18.0;
+                    }
+                } catch (Exception $e) {
+                    $empQuota = $standardQuota;
+                }
+            }
+
             $insertStmt->execute([
                 ':eid' => $eid,
                 ':lt' => $leaveType,
                 ':y' => $year,
-                ':tc' => $standardQuota
+                ':tc' => $empQuota
             ]);
             $count++;
         }
 
-        json_out(["success" => true, "count" => $count, "message" => "Initialized {$count} employee balances for year {$year} ({$leaveType}: {$standardQuota} days)."]);
+        json_out(["success" => true, "count" => $count, "message" => "Initialized {$count} employee balances for year {$year} according to official tenure rules (<6m: 0 PL, 6m–1y: 12 PL, >1y: 18 PL)."]);
     }
 
     // 4. Set or Adjust Leave Balance for an Employee

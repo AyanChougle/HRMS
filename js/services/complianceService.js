@@ -17,26 +17,37 @@ const complianceService = {
     },
     attendanceRules: {
       method: "Biometric Attendance",
-      reportingTime: "10:00 AM",
-      gracePeriod: "Up to 10:15 AM",
-      lateMarkStart: "10:15:01 AM",
+      reportingTime: "10:00:00 AM",
+      gracePeriod: "Up to 10:10 AM",
+      lateMarkStart: "10:10:01 AM",
       lateMarkRules:
-        "Up to 3 late marks: No deduction. 4th late mark onwards: Half Day marked with salary deduction.",
-      halfDayRule: "Reporting after 11:30 AM is marked as Half Day.",
+        "Up to 3 late marks: No deduction. 4th late mark onwards: Half Day will be marked (with salary deduction).",
+      halfDayRule: "Reporting after 11:10 AM will be marked as Half Day.",
       correctionProcess:
-        "Attendance correction request must be sent by email on next working day.",
-      regularizationProcess: "Must be approved by Reporting Manager.",
+        "If an employee forgets to mark biometric attendance, a correction request must be sent by email on the next working day.",
+      regularizationProcess: "Attendance corrections/regularization must be approved by Reporting Manager.",
     },
     generalRules: {
       absenceRules:
-        "Leave must be informed and approved by HR/Reporting Manager in advance. Uninformed absence is marked as UL (Unauthorized Leave) with 2 days salary deduction. Repeated unauthorized absence may lead to disciplinary action.",
+        "Leave must be informed and approved by HR/Reporting Manager in advance. Uninformed absence will be marked as UL (Unauthorized Leave). 2 days salary deduction will apply for unauthorized absence. Repeated unauthorized absence may lead to disciplinary action.",
       leaveTypes: "Only Paid Leave is applicable.",
       sandwichLeave:
-        "Weekly offs/holidays between leave days are treated as leave (3 Days Salary Deducted).",
+        "Weekly offs/holidays between leave days will be treated as leave as per company policy (3 Days Salary Deducted).",
+      tenurePolicy: {
+        probation: "<6 Months service: 0 Paid Leaves (Zero leave entitlement during probation/first 6 months).",
+        employees: "6 Months to 1 Year service: 12 Paid Leaves per year (1 PL/month max). Applicable to Agents and general staff.",
+        management: ">1 Year of service: 18 Paid Leaves per year (credited at 1.5 days per month, maximum 3 PLs can be availed in a month). Applicable to Upper Management and staff with over 1 year of service.",
+        rules: [
+          "No Carry Forward: Unused PLs cannot be carried forward to the next month or year.",
+          "Monthly Utilization: Employees must utilize their available PL within the same month.",
+          "Lapse of Leave: Any unused PL balance will automatically lapse at the end of the month.",
+          "Prior Approval: All PL requests must be approved by the reporting manager or HR in advance."
+        ]
+      },
       workplaceBehaviour:
-        "Maintain respectful, disciplined behaviour. No abusive language, harassment, or misconduct. Follow management instructions.",
+        "Maintain respectful and professional behaviour. No abusive language, arguments or misconduct. Cooperate with colleagues and follow management instructions.",
       disciplinaryAction:
-        "Violation of company rules may result in warning, salary deduction, suspension or termination.",
+        "Violation of company rules may result in warning or disciplinary action. Repeated misconduct may lead to salary deduction, suspension or termination.",
     },
     codeOfConduct: [
       "Maintain respectful and professional behaviour at all times.",
@@ -85,6 +96,30 @@ const complianceService = {
       "Official SIM Card",
       "Noise-Canceling Headset",
       "Access Credentials & Tools",
+    ],
+    departments: [
+      { name: "Digital Team", roles: "Digital Executive", teamSize: 5, responsibilities: "Digital activities and online support" },
+      { name: "Operations", roles: "Operations Executive", teamSize: 2, responsibilities: "Daily operational activities" },
+      { name: "Sales", roles: "TL, Assistant TL, Sales Agent", teamSize: 33, responsibilities: "Sales, Client handling and target achievement" },
+      { name: "Real Estate", roles: "Real Estate Executive", teamSize: 3, responsibilities: "Real estate sales and client handling" },
+      { name: "Car Rental", roles: "Car Rental Executive", teamSize: 2, responsibilities: "Car rental sales and customer handling" },
+      { name: "Compliance", roles: "Compliance Executive", teamSize: 1, responsibilities: "Compliance and documentation" },
+      { name: "Training", roles: "Trainer", teamSize: 1, responsibilities: "Employee training and development" },
+      { name: "Human Resources", roles: "2-Recruiter, 1 HR Lead", teamSize: 3, responsibilities: "Recruiter, Onboarding, Attendance, Employee Coordination & HR Operation" }
+    ],
+    recruitmentProcess: [
+      { step: 1, name: "Manpower Requirement", desc: "Department/TL submits the requirement to HR with required headcount and role details." },
+      { step: 2, name: "JD Preparation", desc: "HR prepares and finalizes the JD as per the requirement." },
+      { step: 3, name: "Candidate Sourcing", desc: "HR sources candidates through job portals, references and other recruitment channels." },
+      { step: 4, name: "Telephonic Screening", desc: "HR conducts an initial telephonic screening to check basic eligibility and interest." },
+      { step: 5, name: "HR Round", desc: "HR conducts the HR interview and evaluates the candidate's suitability." },
+      { step: 6, name: "TL/Manager Round", desc: "Shortlisted candidates are interviewed by the respective TL/Manager." },
+      { step: 7, name: "Selection Process", desc: "Final selection is based on interview performance, skills and role requirements." },
+      { step: 8, name: "Document Collection", desc: "Required documents are collected and verified at joining time." },
+      { step: 9, name: "Offer Letter", desc: "Selected candidates are issued an offer letter as per company terms." },
+      { step: 10, name: "Joining Process", desc: "HR completes joining formalities, documentation and employee onboarding." },
+      { step: 11, name: "Training Process", desc: "New employees undergo the required training before/after joining as per department process." },
+      { step: 12, name: "Probation/Confirmation", desc: "Employee performance is reviewed during probation and confirmation is provided as per company policy." }
     ],
     tradingComplianceGuidelines: [
       {

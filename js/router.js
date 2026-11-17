@@ -121,7 +121,7 @@ const Router = {
     const rawHash = window.location.hash.slice(1).trim();
     const route = rawHash.split('?')[0] || 'dashboard';
 
-    if (route === 'payroll' || route === 'payslip-templates' || route === 'documents' || route === 'compliance') {
+    if (route === 'payroll' || route === 'payslip-templates' || route === 'documents') {
       window.location.hash = '#dashboard';
       return;
     }

@@ -9,6 +9,7 @@ const AttendanceView = {
   currentFilters: {},
   myAttendanceMonth: new Date().toISOString().slice(0, 7),
   myAttendanceDate: '',
+  holidayFilter: 'upcoming',
   lastFilteredHistory: [],
   lastTeamAttendanceList: [],
 
@@ -1757,73 +1758,225 @@ const AttendanceView = {
     }
   },
 
-  // 5. HOLIDAYS & SHIFTS TAB
+  setHolidayFilter(filter) {
+    this.holidayFilter = filter;
+    this.switchTab('holidays');
+  },
+
+  // 5. HOLIDAYS & SHIFTS TAB (DYNAMIC REAL-TIME CALENDAR & DIALLO HR RULES)
   async renderHolidaysTab() {
     const role = (AuthGuard._previewRoleId || AuthGuard.userProfile?.roleId || 'EMPLOYEE').toString().toUpperCase().trim();
     const canManageHolidays = ['SUPER_ADMIN', 'COMPANY_ADMIN', 'ADMIN', 'HR', 'HR_MANAGER'].includes(role);
 
-    const [holidays, shifts] = await Promise.all([
+    const [rawHolidays, shifts] = await Promise.all([
       attendanceSettingsService.getHolidays(),
       attendanceSettingsService.getShifts()
     ]);
 
+    const holidays = Array.isArray(rawHolidays) ? rawHolidays : [];
+    const todayIso = new Date().toISOString().slice(0, 10);
+
+    const upcomingHolidays = holidays.filter(h => (h.date || '') >= todayIso && h.status !== 'INACTIVE').sort((a, b) => a.date.localeCompare(b.date));
+    const holidays2026 = holidays.filter(h => (h.date || '').startsWith('2026') && h.status !== 'INACTIVE').sort((a, b) => a.date.localeCompare(b.date));
+    const holidays2027 = holidays.filter(h => (h.date || '').startsWith('2027') && h.status !== 'INACTIVE').sort((a, b) => a.date.localeCompare(b.date));
+
+    const nextHoliday = upcomingHolidays.length > 0 ? upcomingHolidays[0] : null;
+    let nextHolidayRel = '';
+    if (nextHoliday) {
+      const diffDays = Math.round((new Date(nextHoliday.date + "T00:00:00") - new Date(todayIso + "T00:00:00")) / (1000 * 60 * 60 * 24));
+      nextHolidayRel = diffDays === 0 ? "Today" : diffDays === 1 ? "Tomorrow" : `In ${diffDays} Days`;
+    }
+
+    let displayedHolidays = upcomingHolidays;
+    if (this.holidayFilter === '2026') displayedHolidays = holidays2026;
+    else if (this.holidayFilter === '2027') displayedHolidays = holidays2027;
+    else if (this.holidayFilter === 'all') displayedHolidays = [...holidays].sort((a, b) => a.date.localeCompare(b.date));
+
     return `
-      <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 20px;">
-        <!-- Holidays -->
+      <div class="grid" style="grid-template-columns: 1.15fr 0.85fr; gap: 20px;">
+        <!-- Dynamic Holidays Column -->
         <div class="card">
-          <div class="card-header">
+          <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
             <div>
-              <div class="card-title">Corporate & Statutory Holidays</div>
-              <div class="card-subtitle">Official company calendar and non-working paid days</div>
+              <div class="card-title">Corporate &amp; Statutory Holidays</div>
+              <div class="card-subtitle">Dynamic official company calendar and paid non-working days</div>
             </div>
-            ${canManageHolidays ? `<button class="btn btn-primary btn-sm" onclick="AttendanceView.openAddHolidayModal()">+ Add Holiday</button>` : ''}
+            <div class="flex items-center gap-2">
+              <button class="btn btn-secondary btn-sm" onclick="Router.navigate('leave')">
+                <span>View Leave Calendar</span>
+              </button>
+              ${canManageHolidays ? `<button class="btn btn-primary btn-sm" onclick="AttendanceView.openAddHolidayModal()">+ Add Holiday</button>` : ''}
+            </div>
           </div>
-          <div class="card-body" style="padding: 0;">
+
+          <!-- Filter Pills Toolbar -->
+          <div style="padding: 10px 16px; background: var(--bg-hover); border-bottom: 1px solid var(--border-main); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted);">FILTER:</span>
+              <button class="btn btn-xs ${this.holidayFilter === 'upcoming' ? 'btn-primary' : 'btn-secondary'}" onclick="AttendanceView.setHolidayFilter('upcoming')">
+                Upcoming (${upcomingHolidays.length})
+              </button>
+              <button class="btn btn-xs ${this.holidayFilter === '2026' ? 'btn-primary' : 'btn-secondary'}" onclick="AttendanceView.setHolidayFilter('2026')">
+                Year 2026 (${holidays2026.length})
+              </button>
+              <button class="btn btn-xs ${this.holidayFilter === '2027' ? 'btn-primary' : 'btn-secondary'}" onclick="AttendanceView.setHolidayFilter('2027')">
+                Year 2027 (${holidays2027.length})
+              </button>
+              <button class="btn btn-xs ${this.holidayFilter === 'all' ? 'btn-primary' : 'btn-secondary'}" onclick="AttendanceView.setHolidayFilter('all')">
+                All Holidays (${holidays.length})
+              </button>
+            </div>
+            <span class="text-muted text-xs">Today: <strong>${todayIso}</strong></span>
+          </div>
+
+          ${nextHoliday && this.holidayFilter === 'upcoming' ? `
+            <!-- Next Upcoming Holiday Spotlight -->
+            <div style="margin: 14px 16px; padding: 14px 16px; background: linear-gradient(135deg, rgba(37,99,235,0.06), rgba(37,99,235,0.01)); border: 1px solid rgba(37,99,235,0.25); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+              <div>
+                <span class="badge badge-primary font-bold" style="font-size: 0.65rem; margin-bottom: 4px;">NEXT UPCOMING HOLIDAY</span>
+                <div class="font-bold text-main" style="font-size: 1rem;">${nextHoliday.name}</div>
+                <div class="text-muted" style="font-size: 0.78rem;">${nextHoliday.date} • ${nextHoliday.type || 'Statutory Paid Day-Off'}</div>
+              </div>
+              <span class="badge badge-primary font-bold" style="font-size: 0.85rem; padding: 6px 12px;">${nextHolidayRel}</span>
+            </div>
+          ` : ''}
+
+          <div class="card-body" style="padding: 0; max-height: 540px; overflow-y: auto;">
             ${role.toUpperCase().trim() === 'TRAINEE' ? `
               <div style="padding: 30px; text-align: center; color: var(--text-muted);">
-                <strong>Zero Leave & Holiday Entitlement</strong><br><br>
+                <strong>Zero Leave &amp; Holiday Entitlement</strong><br><br>
                 As per the trainee agreement, there are no holidays or paid time off during the 7-day training track. Mandatory attendance is required.
               </div>
-            ` : holidays.length === 0 ? `
-              <div style="padding: 30px; text-align: center; color: var(--text-muted);">No holidays configured.</div>
+            ` : displayedHolidays.length === 0 ? `
+              <div style="padding: 30px; text-align: center; color: var(--text-muted);">No holidays match the selected filter.</div>
             ` : `
               <table class="data-table">
-                <thead><tr><th>Holiday Name</th><th>Date</th><th>Type</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Holiday Name</th>
+                    <th>Category</th>
+                    <th style="text-align: right;">Status</th>
+                  </tr>
+                </thead>
                 <tbody>
-                  ${holidays.map(h => `
-                    <tr>
-                      <td class="font-semibold text-main">${h.name}</td>
-                      <td>${h.date}</td>
-                      <td><span class="badge badge-primary">${h.type}</span></td>
-                    </tr>
-                  `).join('')}
+                  ${displayedHolidays.map(h => {
+                    const hDate = new Date(h.date + "T00:00:00");
+                    const mShort = !isNaN(hDate.getTime()) ? hDate.toLocaleDateString("en-US", { month: "short" }).toUpperCase() : '';
+                    const dNum = !isNaN(hDate.getTime()) ? hDate.toLocaleDateString("en-US", { day: "2-digit" }) : '';
+                    const wDay = !isNaN(hDate.getTime()) ? hDate.toLocaleDateString("en-US", { weekday: "short" }) : '';
+                    const isPast = h.date < todayIso;
+                    const isToday = h.date === todayIso;
+                    const isNext = (nextHoliday && h.date === nextHoliday.date);
+
+                    const diff = Math.round((new Date(h.date + "T00:00:00") - new Date(todayIso + "T00:00:00")) / (1000 * 60 * 60 * 24));
+                    let rel = isToday ? "Today" : isPast ? "Past" : diff === 1 ? "Tomorrow" : diff <= 30 ? `In ${diff}d` : `In ~${Math.round(diff/30)}mo`;
+
+                    const isNat = (h.type || "").toUpperCase() === "NATIONAL";
+                    const isFest = (h.type || "").toUpperCase() === "FESTIVAL";
+                    const isGaz = (h.type || "").toUpperCase() === "GAZETTED";
+                    const badgeClass = isNat ? "badge-primary" : isFest ? "badge-warning" : isGaz ? "badge-info" : "badge-neutral";
+
+                    return `
+                      <tr style="${isNext ? 'background: rgba(37,99,235,0.04); font-weight: 600;' : isPast ? 'opacity: 0.65;' : ''}">
+                        <td>
+                          <div style="display: flex; align-items: center; gap: 8px;">
+                            <div style="width: 36px; height: 38px; border-radius: 6px; background: ${isNext ? 'var(--primary)' : 'var(--bg-hover)'}; color: ${isNext ? '#fff' : 'var(--text-main)'}; border: 1px solid var(--border-main); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; flex-shrink: 0;">
+                              <span style="font-size: 0.55rem; font-weight: 700; color: ${isNext ? 'rgba(255,255,255,0.85)' : 'var(--primary)'};">${mShort}</span>
+                              <span style="font-size: 0.95rem; font-weight: 800;">${dNum}</span>
+                            </div>
+                            <div>
+                              <div style="font-size: 0.75rem; color: var(--text-muted);">${wDay}</div>
+                              <code style="font-size: 0.75rem;">${h.date}</code>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <div class="font-semibold text-main" style="font-size: 0.88rem;">${h.name}</div>
+                          ${isNext ? '<span class="badge badge-primary font-bold" style="font-size: 0.6rem; padding: 1px 5px; margin-top: 2px;">Next Upcoming</span>' : ''}
+                        </td>
+                        <td><span class="badge ${badgeClass}" style="font-size: 0.68rem;">${h.type || 'Holiday'}</span></td>
+                        <td style="text-align: right;">
+                          <span class="badge ${isToday ? 'badge-success' : isNext ? 'badge-primary font-bold' : isPast ? 'badge-neutral' : 'badge-soft'}" style="font-size: 0.72rem;">
+                            ${rel}
+                          </span>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
                 </tbody>
               </table>
             `}
           </div>
         </div>
 
-        <!-- Shifts -->
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Official Company Work Shift</div>
-              <div class="card-subtitle">Mandatory single operational shift schedule as per Diallo HR Policy</div>
+        <!-- Official Company Work Shift & Attendance Rules Column -->
+        <div class="flex flex-col gap-4">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Official Company Work Shift</div>
+                <div class="card-subtitle">Mandatory single operational schedule as per Diallo HR Policy</div>
+              </div>
+              <span class="badge badge-success" style="font-weight: 600;">Active Standard Shift</span>
             </div>
-            <span class="badge badge-success" style="font-weight: 600;">Active Standard Shift</span>
+            <div class="card-body" style="padding: 16px;">
+              <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.88rem;">
+                <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
+                  <span class="text-muted">General Shift Timings:</span>
+                  <strong style="color: var(--primary);">Mon–Fri 10:00 AM – 07:00 PM</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
+                  <span class="text-muted">Saturday Half Day:</span>
+                  <strong style="color: var(--text-main);">10:00 AM – 04:00 PM</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
+                  <span class="text-muted">Morning Grace Period:</span>
+                  <span class="badge badge-success">Up to 10:10 AM (10 mins)</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
+                  <span class="text-muted">Late Mark Recorded From:</span>
+                  <span class="badge badge-warning">10:10:01 AM onwards</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
+                  <span class="text-muted">Half-Day Cutoff:</span>
+                  <span class="badge badge-danger">Reporting after 11:10 AM</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
+                  <span class="text-muted">Daily Break Quota:</span>
+                  <strong style="color: var(--text-main);">1 Hour Tracked (max 60 mins)</strong>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="card-body" style="padding: 0;">
-            <table class="data-table">
-              <thead><tr><th>Shift Name</th><th>Timings</th><th>Break Quota</th><th>Grace Period</th></tr></thead>
-              <tbody>
-                <tr>
-                  <td class="font-semibold text-main">General Shift</td>
-                  <td><strong style="color: var(--primary);">Mon–Fri 10:00 AM – 07:00 PM • Sat 10:00 AM – 04:00 PM (Half Day)</strong></td>
-                  <td>1 Hour (Tracked)</td>
-                  <td><span class="badge badge-neutral">15 mins (past 10:15 AM = Late)</span></td>
-                </tr>
-              </tbody>
-            </table>
+
+          <!-- Attendance Penalties & Deductions Quick Reference -->
+          <div class="card">
+            <div class="card-header" style="border-left: 4px solid var(--danger);">
+              <div>
+                <div class="card-title">Salary Deductions &amp; Penalty Rules</div>
+                <div class="card-subtitle">Transparent payroll deduction policy</div>
+              </div>
+              <button class="btn btn-secondary btn-xs" onclick="Router.navigate('compliance')">
+                <span>View Full Policy</span>
+              </button>
+            </div>
+            <div class="card-body" style="padding: 16px;">
+              <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.82rem; line-height: 1.45;">
+                <div style="background: rgba(217, 119, 6, 0.08); border-left: 3px solid #d97706; padding: 8px 10px; border-radius: 4px;">
+                  <strong>Late Marks:</strong> 1st to 3rd late mark in month: <strong>No deduction</strong>. 4th late mark onwards: <strong>Half Day salary deduction</strong>.
+                </div>
+                <div style="background: rgba(220, 38, 38, 0.08); border-left: 3px solid var(--danger); padding: 8px 10px; border-radius: 4px;">
+                  <strong>Unauthorized Leave (UL):</strong> Uninformed absence results in <strong>2 Days salary deduction</strong>.
+                </div>
+                <div style="background: rgba(220, 38, 38, 0.08); border-left: 3px solid var(--danger); padding: 8px 10px; border-radius: 4px;">
+                  <strong>Sandwich Leave:</strong> Weekly offs/holidays between leave days count as leave: <strong>3 Days salary deduction</strong>.
+                </div>
+                <div style="background: var(--bg-hover); padding: 8px 10px; border-radius: 4px;">
+                  <strong>Attendance Correction:</strong> Missed biometric punch requests must be emailed on the next working day with Reporting Manager approval.
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

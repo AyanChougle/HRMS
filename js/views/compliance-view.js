@@ -245,20 +245,20 @@ const ComplianceView = {
               </div>
               <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
                 <span class="text-muted">Morning Grace Period:</span>
-                <strong style="color: var(--success);">10:00 AM to 10:15 AM (15 Minutes)</strong>
+                <strong style="color: var(--success);">10:00 AM to 10:10 AM (10 Minutes)</strong>
               </div>
               <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
                 <span class="text-muted">Late Mark Recorded From:</span>
-                <strong style="color: #d97706;">10:15:01 AM onwards</strong>
+                <strong style="color: #d97706;">10:10:01 AM onwards</strong>
               </div>
               <div style="background: rgba(217, 119, 6, 0.08); border-left: 3px solid #d97706; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.85rem; line-height: 1.45;">
-                <strong>Late Mark Allowance:</strong> You receive up to <strong>3 late marks per month</strong> without any salary deduction. Starting from the <strong>4th late mark</strong> in the same month, a <strong>Half-Day salary deduction</strong> applies.
+                <strong>Late Mark Allowance:</strong> Up to <strong>3 late marks per month</strong>: No deduction. Starting from the <strong>4th late mark</strong> in the same month, a <strong>Half-Day salary deduction</strong> applies.
               </div>
               <div style="background: rgba(220, 38, 38, 0.08); border-left: 3px solid var(--danger); padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.85rem; line-height: 1.45;">
-                <strong>Reporting After 11:30 AM:</strong> Arriving after 11:30 AM is automatically recorded as a <strong>Half Day</strong>, and half-day salary is deducted.
+                <strong>Reporting After 11:10 AM:</strong> Arriving after 11:10 AM is automatically recorded as a <strong>Half Day</strong>, and half-day salary will be deducted.
               </div>
               <div style="font-size: 0.825rem; color: var(--text-secondary); line-height: 1.5; margin-top: 4px;">
-                <strong>Attendance Lockout:</strong> When you punch out for the day, your attendance locks until <strong>09:30 AM next working morning</strong>. Any correction requests must be emailed on the next working day with Reporting Manager approval.
+                <strong>Attendance Lockout:</strong> When you punch out for the day, your attendance locks until <strong>09:30 AM next working morning</strong>. If you forget to mark biometric attendance, a correction request must be emailed on the next working day with Reporting Manager approval.
               </div>
             </div>
           </div>
@@ -316,13 +316,51 @@ const ComplianceView = {
               </div>
               <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
                 <span class="text-muted">Applicable Leave Type:</span>
-                <strong style="color: var(--primary);">Paid Leave (PL)</strong>
+                <strong style="color: var(--primary);">Only Paid Leave (PL) is applicable</strong>
               </div>
               <div style="background: rgba(220, 38, 38, 0.08); border-left: 3px solid var(--danger); padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.85rem; line-height: 1.45;">
                 <strong>Unauthorized Leave (UL):</strong> Taking leave without informing or without prior approval from HR and Reporting Manager is marked as UL. <strong>2 Days of salary will be deducted</strong> for every unauthorized day.
               </div>
               <div style="background: rgba(217, 119, 6, 0.08); border-left: 3px solid #d97706; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.85rem; line-height: 1.45;">
-                <strong>Sandwich Leave Rule:</strong> Taking leave on Saturday and Monday (or before and after a Sunday/holiday) causes the intervening holiday to count as leave, resulting in <strong>3 Days of salary deduction</strong>.
+                <strong>Sandwich Leave Rule:</strong> Weekly offs / holidays between leave days will be treated as leave as per company policy, resulting in <strong>3 Days of salary deduction</strong>.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3B. Official Paid Leave (PL) & Tenure Entitlement Policy -->
+        <div class="card">
+          <div class="card-header" style="border-left: 4px solid var(--primary);">
+            <div>
+              <div class="card-title">Official Paid Leave (PL) &amp; Tenure Policy</div>
+              <div class="card-subtitle">Tiered entitlements, monthly credits, and lapse rules</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.88rem; line-height: 1.5;">
+              <div style="background: var(--bg-hover); padding: 10px 12px; border-radius: var(--radius-sm);">
+                <div style="font-weight: 700; color: var(--text-main); margin-bottom: 4px;">1. Upper Management / Tenure &gt; 1 Year</div>
+                <div style="color: var(--text-secondary); font-size: 0.85rem;">
+                  - Employees who have completed <strong>1 year of service</strong> are eligible for <strong>18 Paid Leaves (PL) per year</strong>.<br>
+                  - PL will be credited at the rate of <strong>1.5 days per month</strong>.<br>
+                  - A maximum of <strong>3 PLs can be availed in a month</strong>.<br>
+                  - Leave approval is subject to management approval and business requirements.
+                </div>
+              </div>
+              <div style="background: var(--bg-hover); padding: 10px 12px; border-radius: var(--radius-sm);">
+                <div style="font-weight: 700; color: var(--text-main); margin-bottom: 4px;">2. Agents / Employees (6 Months to 1 Year)</div>
+                <div style="color: var(--text-secondary); font-size: 0.85rem;">
+                  - Paid Leave eligibility starts after completing <strong>6 months of service</strong>.<br>
+                  - Eligible employees receive <strong>12 Paid Leaves per year</strong> (maximum <strong>1 PL per month</strong>).<br>
+                  - Employees with tenure under 6 months have <strong>0 Paid Leaves</strong> during their eligibility period.
+                </div>
+              </div>
+              <div style="background: rgba(37, 99, 235, 0.06); border-left: 3px solid var(--primary); padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.84rem;">
+                <strong>Key Leave Rules:</strong><br>
+                - <strong>No Carry Forward:</strong> Unused PLs cannot be carried forward to the next month or year.<br>
+                - <strong>Monthly Utilization:</strong> Employees must utilize their available PL within the same month.<br>
+                - <strong>Lapse of Leave:</strong> Any unused PL balance will automatically lapse at the end of the month.<br>
+                - <strong>Prior Approval:</strong> All PL requests must be approved by the reporting manager or HR before availing leave.
               </div>
             </div>
           </div>
@@ -340,25 +378,98 @@ const ComplianceView = {
             <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.88rem; line-height: 1.45;">
               <div>
                 <strong style="color: var(--text-main);">Workplace Discipline:</strong>
-                <span style="color: var(--text-secondary);"> All staff must treat colleagues and clients with respect. Rudeness, abusive language, discrimination, and harassment carry immediate zero-tolerance disciplinary action.</span>
+                <span style="color: var(--text-secondary);"> Maintain respectful and professional behaviour. Follow company rules and management instructions. Maintain discipline and punctuality. Zero tolerance for abusive language or misconduct.</span>
               </div>
               <div>
                 <strong style="color: var(--text-main);">Client &amp; Company Confidentiality:</strong>
-                <span style="color: var(--text-secondary);"> Never share client contact numbers, trade data, internal documents, or financial information with outside parties or unauthorized colleagues.</span>
+                <span style="color: var(--text-secondary);"> Do not share company or client information with unauthorized persons. Keep employee data, documents and business information confidential.</span>
               </div>
               <div>
-                <strong style="color: var(--text-main);">Personal Mobile Usage:</strong>
-                <span style="color: var(--text-secondary);"> Limit personal phone use during working hours. Photography or videography of office computer screens and confidential material is strictly forbidden.</span>
+                <strong style="color: var(--text-main);">Mobile / Phone Policy:</strong>
+                <span style="color: var(--text-secondary);"> Avoid unnecessary personal mobile use during working hours. Use mobile phones only when required. Prioritize official/client-related calls. Do not take photos/videos of confidential company information without permission.</span>
               </div>
               <div style="background: var(--bg-hover); padding: 10px 12px; border-radius: var(--radius-sm);">
-                <strong style="color: var(--text-main);">Notice Period &amp; Exit:</strong>
+                <strong style="color: var(--text-main);">Notice Period &amp; Exit Process:</strong>
                 <div style="color: var(--text-secondary); margin-top: 4px;">
-                  - Service under 6 months: <strong>15 days notice period</strong>.<br>
-                  - Service 6 months or above: <strong>30 days notice period</strong>.<br>
-                  - Full &amp; Final (F&amp;F) settlement and Relieving/Experience Letter are processed after 60 days following complete asset return.
+                  - Employees with less than 6 months of service: <strong>15 days notice period</strong>.<br>
+                  - Employees who have completed 6 months or more: <strong>30 days notice period</strong>.<br>
+                  - Resignation must be submitted in writing to HR. Complete work handover and return all company assets.<br>
+                  - Full &amp; Final (F&amp;F) settlement and Relieving/Experience Letter processed after 60 days.
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- 5. Departments & Team Headcounts -->
+        <div class="card">
+          <div class="card-header" style="border-left: 4px solid #10b981;">
+            <div>
+              <div class="card-title">Company Departments &amp; Structure</div>
+              <div class="card-subtitle">Operational teams, designations, and headcount distribution</div>
+            </div>
+          </div>
+          <div class="card-body" style="padding: 0;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Department</th>
+                  <th>Roles / Designations</th>
+                  <th>Team Size</th>
+                  <th>Key Responsibilities</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Digital Team</strong></td>
+                  <td>Digital Executive</td>
+                  <td><span class="badge badge-primary">5 Members</span></td>
+                  <td>Digital activities and online support</td>
+                </tr>
+                <tr>
+                  <td><strong>Operations</strong></td>
+                  <td>Operations Executive</td>
+                  <td><span class="badge badge-primary">2 Members</span></td>
+                  <td>Daily operational activities</td>
+                </tr>
+                <tr>
+                  <td><strong>Sales</strong></td>
+                  <td>TL, Assistant TL, Sales Agent</td>
+                  <td><span class="badge badge-success">33 Members</span></td>
+                  <td>Sales, Client handling and target achievement</td>
+                </tr>
+                <tr>
+                  <td><strong>Real Estate</strong></td>
+                  <td>Real Estate Executive</td>
+                  <td><span class="badge badge-primary">3 Members</span></td>
+                  <td>Real estate sales and client handling</td>
+                </tr>
+                <tr>
+                  <td><strong>Car Rental</strong></td>
+                  <td>Car Rental Executive</td>
+                  <td><span class="badge badge-primary">2 Members</span></td>
+                  <td>Car rental sales and customer handling</td>
+                </tr>
+                <tr>
+                  <td><strong>Compliance</strong></td>
+                  <td>Compliance Executive</td>
+                  <td><span class="badge badge-neutral">1 Member</span></td>
+                  <td>Compliance and documentation</td>
+                </tr>
+                <tr>
+                  <td><strong>Training</strong></td>
+                  <td>Trainer</td>
+                  <td><span class="badge badge-neutral">1 Member</span></td>
+                  <td>Employee training and development</td>
+                </tr>
+                <tr>
+                  <td><strong>Human Resources</strong></td>
+                  <td>2-Recruiter, 1 HR Lead</td>
+                  <td><span class="badge badge-primary">3 Members</span></td>
+                  <td>Recruiter, Onboarding, Attendance, Coordination &amp; HR Operation</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -435,16 +546,16 @@ const ComplianceView = {
         id: 'LATE_MARK',
         title: 'Late Marks (Punctuality Penalty)',
         penalty: '4th Late Mark = Half-Day Salary Deduction',
-        condition: 'Reporting to work between 10:15:01 AM and 11:30:00 AM (past the 15-minute grace period).',
-        explanation: 'Up to 3 late marks in a single calendar month are permitted as grace with zero penalty. From the 4th late mark onwards in the same month, each late mark incurs a Half-Day (0.5 day) salary deduction.',
+        condition: 'Reporting to work between 10:10:01 AM and 11:10:00 AM (past the 10-minute grace period).',
+        explanation: 'Up to 3 late marks in a single calendar month are permitted as grace with zero deduction. From the 4th late mark onwards in the same month, each late mark incurs a Half-Day (0.5 day) salary deduction.',
         severity: 'MEDIUM'
       },
       {
         id: 'CUTOFF_LATE',
-        title: 'Reporting After 11:30 AM',
+        title: 'Reporting After 11:10 AM',
         penalty: 'Automatic Half-Day Salary Deduction',
-        condition: 'Punching in past 11:30:00 AM (more than 90 minutes after official shift start).',
-        explanation: 'Arrival after 11:30 AM is automatically categorized as Half-Day work. The afternoon shift must still be completed until 07:00 PM (or 04:00 PM on Saturdays).',
+        condition: 'Punching in past 11:10:00 AM (more than 70 minutes after official shift start).',
+        explanation: 'Arrival after 11:10 AM is automatically categorized as Half-Day work with half-day salary deducted. The afternoon shift must still be completed until 07:00 PM (or 04:00 PM on Saturdays).',
         severity: 'MEDIUM'
       },
       {
