@@ -20,9 +20,9 @@ function seed_official_pl_tracker_core($pdo) {
             `employee_id` VARCHAR(128) NOT NULL,
             `leave_type` VARCHAR(50) NOT NULL DEFAULT 'Paid Leave (PL)',
             `year` INT NOT NULL DEFAULT 2026,
-            `total_credited` DECIMAL(5, 1) NOT NULL DEFAULT 12.0,
+            `total_credited` DECIMAL(5, 1) NOT NULL DEFAULT 18.0,
             `used` DECIMAL(5, 1) NOT NULL DEFAULT 0.0,
-            `available` DECIMAL(5, 1) NOT NULL DEFAULT 12.0,
+            `available` DECIMAL(5, 1) NOT NULL DEFAULT 18.0,
             `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             UNIQUE KEY `uk_emp_leave_year` (`employee_id`, `leave_type`, `year`),
@@ -70,87 +70,87 @@ function seed_official_pl_tracker_core($pdo) {
         }
     } catch (\Throwable $e) {}
 
-    // Official 12-employee data extracted directly from Employee_PL_Tracker_(1).xlsx
+    // Official 12-employee data extracted directly from Employee_PL_Tracker_(1).xlsx (Annual PL = 18.0)
     $trackerEmployees = [
         [
             'code' => 'D02122',
             'name' => 'Rushikesh Ravindra Budar',
             'doj' => '2022-08-10',
-            'entitlement' => 12.0,
+            'entitlement' => 18.0,
             'used' => 12.0,
-            'balance' => 0.0,
+            'balance' => 6.0,
             'dates' => ['2026-05-13', '2026-06-08', '2026-06-17', '2026-06-18', '2026-07-15', '2026-07-29', '2026-08-06', '2026-08-08', '2026-08-10', '2026-09-15', '2026-09-16', '2026-09-17']
         ],
         [
             'code' => 'D02119',
             'name' => 'Arshad Abdul Majothi',
             'doj' => '2023-08-10',
-            'entitlement' => 12.0,
+            'entitlement' => 18.0,
             'used' => 7.0,
-            'balance' => 5.0,
+            'balance' => 11.0,
             'dates' => ['2026-05-04', '2026-06-01', '2026-06-02', '2026-06-03', '2026-07-25', '2026-08-19', '2026-09-02']
         ],
         [
             'code' => 'D03592',
             'name' => 'Omkar Tapshale',
             'doj' => '2024-03-02',
-            'entitlement' => 12.0,
+            'entitlement' => 18.0,
             'used' => 10.0,
-            'balance' => 2.0,
+            'balance' => 8.0,
             'dates' => ['2026-05-02', '2026-05-04', '2026-05-05', '2026-06-19', '2026-07-02', '2026-07-03', '2026-07-04', '2026-08-08', '2026-08-13', '2026-08-29']
         ],
         [
             'code' => 'D04677',
             'name' => 'Ankita Gothi',
             'doj' => '2024-08-20',
-            'entitlement' => 12.0,
+            'entitlement' => 18.0,
             'used' => 7.0,
-            'balance' => 5.0,
+            'balance' => 11.0,
             'dates' => ['2026-05-09', '2026-05-11', '2026-05-12', '2026-08-08', '2026-09-19', '2026-09-25', '2026-09-26']
         ],
         [
             'code' => 'D02026',
             'name' => 'Shailu Munda',
             'doj' => '2024-06-20',
-            'entitlement' => 12.0,
+            'entitlement' => 18.0,
             'used' => 8.0,
-            'balance' => 4.0,
+            'balance' => 10.0,
             'dates' => ['2026-05-06', '2026-06-19', '2026-07-21', '2026-08-10', '2026-08-25', '2026-09-10', '2026-09-25', '2026-09-26']
         ],
         [
             'code' => 'D04785',
             'name' => 'Ashwini Khedekar',
             'doj' => '2024-09-10',
-            'entitlement' => 12.0,
+            'entitlement' => 18.0,
             'used' => 8.0,
-            'balance' => 4.0,
+            'balance' => 10.0,
             'dates' => ['2026-05-04', '2026-06-15', '2026-07-08', '2026-08-12', '2026-09-15', '2026-09-21', '2026-09-28', '2026-10-14']
         ],
         [
             'code' => 'D00914',
             'name' => 'Adil Khan',
             'doj' => '2024-05-01',
-            'entitlement' => 12.0,
+            'entitlement' => 18.0,
             'used' => 12.0,
-            'balance' => 0.0,
+            'balance' => 6.0,
             'dates' => ['2026-05-14', '2026-06-01', '2026-06-02', '2026-06-03', '2026-07-02', '2026-07-23', '2026-08-05', '2026-08-21', '2026-09-05', '2026-09-11', '2026-09-22', '2026-09-29']
         ],
         [
             'code' => 'D04421',
             'name' => 'Viren Gupta',
             'doj' => '2024-07-10',
-            'entitlement' => 12.0,
+            'entitlement' => 18.0,
             'used' => 12.0,
-            'balance' => 0.0,
+            'balance' => 6.0,
             'dates' => ['2026-05-19', '2026-06-01', '2026-06-02', '2026-06-03', '2026-07-20', '2026-07-21', '2026-07-22', '2026-08-01', '2026-08-03', '2026-08-31', '2026-09-09', '2026-09-16']
         ],
         [
             'code' => 'D02765',
             'name' => 'Mayur Kaskar',
             'doj' => '2023-10-10',
-            'entitlement' => 12.0,
+            'entitlement' => 18.0,
             'used' => 9.0,
-            'balance' => 3.0,
+            'balance' => 9.0,
             'dates' => ['2026-05-09', '2026-07-20', '2026-08-05', '2026-08-06', '2026-08-07', '2026-09-21', '2026-09-22', '2026-09-23', '2026-10-17']
         ],
         [
@@ -292,10 +292,11 @@ if ($action === 'seed_official_pl_tracker' || $action === 'run_auto_migration') 
     }
 }
 
-// Automatic self-healing: If leave_applications does not have the 96 tracker leaves, auto-seed immediately!
+// Automatic self-healing: If leave_applications does not have the 96 tracker leaves OR if balances are below 18.0, auto-seed immediately!
 try {
     $chk = $pdo->query("SELECT COUNT(*) AS c FROM leave_applications WHERE leave_type LIKE '%Paid Leave%' OR leave_type = 'PL'")->fetch();
-    if (empty($chk) || intval($chk['c'] ?? 0) < 90) {
+    $chkMax = $pdo->query("SELECT MAX(total_credited) AS m FROM leave_balances WHERE (leave_type LIKE '%Paid Leave%' OR leave_type = 'PL') AND year = 2026")->fetch();
+    if (empty($chk) || intval($chk['c'] ?? 0) < 90 || empty($chkMax) || floatval($chkMax['m'] ?? 0) < 18.0) {
         seed_official_pl_tracker_core($pdo);
     }
 } catch (\Throwable $e) {
@@ -348,7 +349,7 @@ if ($method === 'GET') {
 
         // Default standard leave balance if none initialized
         if (empty($balances)) {
-            $types = ['Paid Leave (PL)' => 12, 'Casual Leave' => 12, 'Sick Leave' => 12, 'Earned Leave' => 15];
+            $types = ['Paid Leave (PL)' => 18, 'Casual Leave' => 12, 'Sick Leave' => 12, 'Earned Leave' => 15];
             foreach ($types as $t => $days) {
                 $pdo->prepare("
                     INSERT IGNORE INTO leave_balances (employee_id, leave_type, year, total_credited, used, available)

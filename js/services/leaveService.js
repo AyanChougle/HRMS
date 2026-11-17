@@ -166,8 +166,8 @@ const leaveService = {
         } catch (_) {}
       }
 
-      let plAllocated = 12.0;
-      let monthlyQuota = 1.0;
+      let plAllocated = 18.0;
+      let monthlyQuota = 3.0;
       let quotaInfo = null;
 
       try {
@@ -210,7 +210,7 @@ const leaveService = {
       const hasMysqlPL = !!mysqlPL;
 
       if (hasMysqlPL) {
-        plAllocated = Number(mysqlPL.total_credited ?? 12.0);
+        plAllocated = Number(mysqlPL.total_credited ?? 18.0);
         plUsed = Number(mysqlPL.used ?? 0.0);
       }
 
@@ -275,8 +275,8 @@ const leaveService = {
             ...(quotaInfo || {}),
             ruleBadge: `${plAllocated} Paid Leaves (${monthlyQuota}/mo)`,
             ruleExplanation: (quotaInfo && quotaInfo.tenureMonths > 12)
-              ? 'Tenure > 1 Year: Official policy 18 PL/year. Jan–Feb pre-taken (~6 days), tracker period March–Dec balance: ' + plAllocated + ' PL'
-              : (quotaInfo?.ruleExplanation || 'Official Paid Leave Tracker')
+              ? 'Tenure > 1 Year: Official policy 18 PL/year (1.5 PL/month credit, max 3 PL/month)'
+              : (quotaInfo?.ruleExplanation || 'Official Paid Leave Policy')
           }
         },
         AL: {
@@ -311,8 +311,8 @@ const leaveService = {
     } catch (e) {
       console.warn('Could not fetch leave balances:', e);
       return {
-        PL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 12, monthlyQuota: 3, used: 0, pending: 0, available: 12, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '12 Paid Leaves', ruleExplanation: 'Official Paid Leave Tracker' } },
-        AL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 12, monthlyQuota: 3, used: 0, pending: 0, available: 12, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '12 Paid Leaves', ruleExplanation: 'Official Paid Leave Tracker' } },
+        PL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 18, monthlyQuota: 3, used: 0, pending: 0, available: 18, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '18 Paid Leaves (3/mo)', ruleExplanation: 'Official Paid Leave Policy' } },
+        AL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 18, monthlyQuota: 3, used: 0, pending: 0, available: 18, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '18 Paid Leaves (3/mo)', ruleExplanation: 'Official Paid Leave Policy' } },
         LWP: { code: 'LWP', name: 'Unpaid Leave (Loss of Pay)', allocated: 0, used: 0, pending: 0, available: 0, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: 'Unpaid Leave', ruleExplanation: 'Salary deduction applies for unpaid absences' } }
       };
     }

@@ -19,9 +19,9 @@ CREATE TABLE IF NOT EXISTS `leave_balances` (
     `employee_id` VARCHAR(128) NOT NULL,
     `leave_type` VARCHAR(50) NOT NULL DEFAULT 'Paid Leave (PL)',
     `year` INT NOT NULL,
-    `total_credited` DECIMAL(5, 1) NOT NULL DEFAULT 12.0,
+    `total_credited` DECIMAL(5, 1) NOT NULL DEFAULT 18.0,
     `used` DECIMAL(5, 1) NOT NULL DEFAULT 0.0,
-    `available` DECIMAL(5, 1) NOT NULL DEFAULT 12.0,
+    `available` DECIMAL(5, 1) NOT NULL DEFAULT 18.0,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY `uk_emp_leave_year` (`employee_id`, `leave_type`, `year`),
@@ -65,46 +65,46 @@ CREATE TABLE IF NOT EXISTS `leave_applications` (
 -- ------------------------------------------------------------------------------
 -- 3. SEED THE 12 ELIGIBLE EMPLOYEES & INITIALIZE BALANCES (YEAR 2026)
 -- Entitlements derived from official tenure policy & joining dates:
---   - Standard Tenure (>= 1 Year): 12.0 Days max annual entitlement
+--   - Standard Tenure (>= 1 Year): 18.0 Days annual entitlement
 --   - Prorated Tenure (Saif Shaikh, Ritik Shukla, Chaitanya Patil): 9.0, 7.5, 4.5 Days
 -- ------------------------------------------------------------------------------
 INSERT INTO `leave_balances` (`employee_id`, `leave_type`, `year`, `total_credited`, `used`, `available`)
 VALUES
-  -- 1. Rushikesh Ravindra Budar (D02122) - Entitlement: 12.0, Used: 12.0, Balance: 0.0
-  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D02122' LIMIT 1), 'D02122'), 'Paid Leave (PL)', 2026, 12.0, 12.0, 0.0),
-  ('D02122', 'Paid Leave (PL)', 2026, 12.0, 12.0, 0.0),
+  -- 1. Rushikesh Ravindra Budar (D02122) - Entitlement: 18.0, Used: 12.0, Balance: 6.0
+  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D02122' LIMIT 1), 'D02122'), 'Paid Leave (PL)', 2026, 18.0, 12.0, 6.0),
+  ('D02122', 'Paid Leave (PL)', 2026, 18.0, 12.0, 6.0),
 
-  -- 2. Arshad Abdul Majothi (D02119) - Entitlement: 12.0, Used: 7.0, Balance: 5.0
-  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D02119' LIMIT 1), 'D02119'), 'Paid Leave (PL)', 2026, 12.0, 7.0, 5.0),
-  ('D02119', 'Paid Leave (PL)', 2026, 12.0, 7.0, 5.0),
+  -- 2. Arshad Abdul Majothi (D02119) - Entitlement: 18.0, Used: 7.0, Balance: 11.0
+  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D02119' LIMIT 1), 'D02119'), 'Paid Leave (PL)', 2026, 18.0, 7.0, 11.0),
+  ('D02119', 'Paid Leave (PL)', 2026, 18.0, 7.0, 11.0),
 
-  -- 3. Omkar Tapshale (D03592) - Entitlement: 12.0, Used: 10.0, Balance: 2.0
-  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D03592' LIMIT 1), 'D03592'), 'Paid Leave (PL)', 2026, 12.0, 10.0, 2.0),
-  ('D03592', 'Paid Leave (PL)', 2026, 12.0, 10.0, 2.0),
+  -- 3. Omkar Tapshale (D03592) - Entitlement: 18.0, Used: 10.0, Balance: 8.0
+  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D03592' LIMIT 1), 'D03592'), 'Paid Leave (PL)', 2026, 18.0, 10.0, 8.0),
+  ('D03592', 'Paid Leave (PL)', 2026, 18.0, 10.0, 8.0),
 
-  -- 4. Ankita Gothi (D04677) - Entitlement: 12.0, Used: 7.0, Balance: 5.0
-  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D04677' LIMIT 1), 'D04677'), 'Paid Leave (PL)', 2026, 12.0, 7.0, 5.0),
-  ('D04677', 'Paid Leave (PL)', 2026, 12.0, 7.0, 5.0),
+  -- 4. Ankita Gothi (D04677) - Entitlement: 18.0, Used: 7.0, Balance: 11.0
+  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D04677' LIMIT 1), 'D04677'), 'Paid Leave (PL)', 2026, 18.0, 7.0, 11.0),
+  ('D04677', 'Paid Leave (PL)', 2026, 18.0, 7.0, 11.0),
 
-  -- 5. Shailu Munda (D02026) - Entitlement: 12.0, Used: 8.0, Balance: 4.0
-  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D02026' LIMIT 1), 'D02026'), 'Paid Leave (PL)', 2026, 12.0, 8.0, 4.0),
-  ('D02026', 'Paid Leave (PL)', 2026, 12.0, 8.0, 4.0),
+  -- 5. Shailu Munda (D02026) - Entitlement: 18.0, Used: 8.0, Balance: 10.0
+  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D02026' LIMIT 1), 'D02026'), 'Paid Leave (PL)', 2026, 18.0, 8.0, 10.0),
+  ('D02026', 'Paid Leave (PL)', 2026, 18.0, 8.0, 10.0),
 
-  -- 6. Ashwini Khedekar (D04785) - Entitlement: 12.0, Used: 8.0, Balance: 4.0
-  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D04785' LIMIT 1), 'D04785'), 'Paid Leave (PL)', 2026, 12.0, 8.0, 4.0),
-  ('D04785', 'Paid Leave (PL)', 2026, 12.0, 8.0, 4.0),
+  -- 6. Ashwini Khedekar (D04785) - Entitlement: 18.0, Used: 8.0, Balance: 10.0
+  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D04785' LIMIT 1), 'D04785'), 'Paid Leave (PL)', 2026, 18.0, 8.0, 10.0),
+  ('D04785', 'Paid Leave (PL)', 2026, 18.0, 8.0, 10.0),
 
-  -- 7. Adil Khan (D00914) - Entitlement: 12.0, Used: 12.0, Balance: 0.0
-  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D00914' LIMIT 1), 'D00914'), 'Paid Leave (PL)', 2026, 12.0, 12.0, 0.0),
-  ('D00914', 'Paid Leave (PL)', 2026, 12.0, 12.0, 0.0),
+  -- 7. Adil Khan (D00914) - Entitlement: 18.0, Used: 12.0, Balance: 6.0
+  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D00914' LIMIT 1), 'D00914'), 'Paid Leave (PL)', 2026, 18.0, 12.0, 6.0),
+  ('D00914', 'Paid Leave (PL)', 2026, 18.0, 12.0, 6.0),
 
-  -- 8. Viren Gupta (D04421) - Entitlement: 12.0, Used: 12.0, Balance: 0.0
-  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D04421' LIMIT 1), 'D04421'), 'Paid Leave (PL)', 2026, 12.0, 12.0, 0.0),
-  ('D04421', 'Paid Leave (PL)', 2026, 12.0, 12.0, 0.0),
+  -- 8. Viren Gupta (D04421) - Entitlement: 18.0, Used: 12.0, Balance: 6.0
+  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D04421' LIMIT 1), 'D04421'), 'Paid Leave (PL)', 2026, 18.0, 12.0, 6.0),
+  ('D04421', 'Paid Leave (PL)', 2026, 18.0, 12.0, 6.0),
 
-  -- 9. Mayur Kaskar (D02765) - Entitlement: 12.0, Used: 9.0, Balance: 3.0
-  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D02765' LIMIT 1), 'D02765'), 'Paid Leave (PL)', 2026, 12.0, 9.0, 3.0),
-  ('D02765', 'Paid Leave (PL)', 2026, 12.0, 9.0, 3.0),
+  -- 9. Mayur Kaskar (D02765) - Entitlement: 18.0, Used: 9.0, Balance: 9.0
+  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D02765' LIMIT 1), 'D02765'), 'Paid Leave (PL)', 2026, 18.0, 9.0, 9.0),
+  ('D02765', 'Paid Leave (PL)', 2026, 18.0, 9.0, 9.0),
 
   -- 10. Saif Shaikh (D00028) - Entitlement: 9.0, Used: 4.0, Balance: 5.0
   (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D00028' LIMIT 1), 'D00028'), 'Paid Leave (PL)', 2026, 9.0, 4.0, 5.0),
