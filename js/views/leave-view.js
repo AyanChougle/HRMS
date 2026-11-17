@@ -1526,9 +1526,13 @@ const LeaveView = {
   // ---------------------------------------------------------------------------
   async renderBalancesTab() {
     let balances = [];
+    let eligiblePlStaff = [];
     const currentYear = new Date().getFullYear();
     try {
-      balances = await leaveService.getAllEmployeeBalances(currentYear);
+      [balances, eligiblePlStaff] = await Promise.all([
+        leaveService.getAllEmployeeBalances(currentYear),
+        leaveService.getEligibleEmployeesPLHistory(currentYear)
+      ]);
     } catch (e) {
       console.warn('Error fetching all balances:', e);
     }
@@ -1543,29 +1547,29 @@ const LeaveView = {
       <div class="card p-4" style="margin-bottom: 20px;">
         <div class="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h3 class="font-bold text-lg" style="margin: 0; color: var(--text-primary);">Workforce Leave Balances & Historical Ledgers</h3>
+            <h3 class="font-bold text-lg" style="margin: 0; color: var(--text-primary);">Workforce Leave Balances & Paid Leave Tracker</h3>
             <p class="text-secondary text-sm" style="margin: 2px 0 0 0;">
-              Live Hostinger MySQL <code>leave_balances</code> ledger • Input historical/old leaves and adjust annual quotas
+              Live Hostinger MySQL <code>leave_balances</code> ledger • Eligible employees, historical leaves taken (March–Present), and atomic balance tracking
             </p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
-            <button class="btn btn-secondary btn-sm" onclick="LeaveView.openInitBalancesModal()">
+            <button class="btn btn-primary btn-sm" onclick="LeaveView.openRecordOldLeaveModal()">
+              <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+              </svg>
+              <span>+ Record Paid Leave</span>
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="LeaveView.seedOfficialPLTracker()">
               <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
               </svg>
-              <span>Initialize 2026 Quotas</span>
+              <span>Sync 12-Employee PL Tracker</span>
             </button>
             <button class="btn btn-secondary btn-sm" onclick="LeaveView.openBulkImportModal()">
               <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/>
               </svg>
-              <span>Bulk Import Balances</span>
-            </button>
-            <button class="btn btn-primary btn-sm" onclick="LeaveView.openRecordOldLeaveModal()">
-              <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-              </svg>
-              <span>+ Record Old / Historical Leave</span>
+              <span>Bulk Import</span>
             </button>
           </div>
         </div>
@@ -1574,9 +1578,9 @@ const LeaveView = {
       <!-- Quick KPI Strip -->
       <div class="kpi-grid" style="margin-bottom: 20px;">
         <div class="kpi-card">
-          <div class="kpi-label">Employees with Balances</div>
-          <div class="kpi-value">${totalEmployeesTracked} Staff</div>
-          <div class="kpi-subtitle">Year ${currentYear} Census</div>
+          <div class="kpi-label">Eligible PL Employees</div>
+          <div class="kpi-value">${eligiblePlStaff.length} Staff</div>
+          <div class="kpi-subtitle">Tenure Eligible (Year ${currentYear})</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Total Credited Days</div>
@@ -1584,9 +1588,9 @@ const LeaveView = {
           <div class="kpi-subtitle">Allocated Quota Across Team</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Total Used / Old Leaves</div>
+          <div class="kpi-label">Total Leaves Taken</div>
           <div class="kpi-value text-warning" style="color: #d97706;">${totalLeavesUsed.toFixed(1)} Days</div>
-          <div class="kpi-subtitle">Consumed & Historical Days</div>
+          <div class="kpi-subtitle">March to Present</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Net Available Balance</div>
@@ -1595,12 +1599,112 @@ const LeaveView = {
         </div>
       </div>
 
-      <!-- Balances Table Card -->
+      <!-- 1. PRIMARY: ELIGIBLE EMPLOYEES PAID LEAVE HISTORY & BALANCES -->
+      <div class="card" style="margin-bottom: 24px;">
+        <div class="card-header flex items-center justify-between" style="border-bottom: 1px solid var(--border-color, #e5e7eb);">
+          <div>
+            <h3 class="card-title font-bold" style="display: flex; items-center: center; gap: 8px;">
+              <span>Official Paid Leave (PL) Eligible Employees & History</span>
+              <span class="badge badge-primary font-bold">${eligiblePlStaff.length} Eligible</span>
+            </h3>
+            <div class="card-subtitle">
+              Showing only employees eligible for paid leave with their leave history (March 2026 – Present) and live balances
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button class="btn btn-primary btn-sm" onclick="LeaveView.openRecordOldLeaveModal()">
+              + Record Paid Leave
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width: 220px;">EMPLOYEE</th>
+                <th style="width: 140px;">DOJ & ENTITLEMENT</th>
+                <th>PAID LEAVES TAKEN (MARCH–OCTOBER 2026)</th>
+                <th style="text-align: right; width: 110px;">USED</th>
+                <th style="text-align: right; width: 120px;">REMAINING BAL</th>
+                <th style="text-align: right; width: 140px;">ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${eligiblePlStaff.length === 0 ? `
+                <tr>
+                  <td colspan="6" style="text-align: center; padding: 36px 20px;">
+                    <p class="text-secondary text-sm">No eligible employees found or leave tracker uninitialized.</p>
+                    <button class="btn btn-primary btn-sm" style="margin-top: 10px;" onclick="LeaveView.seedOfficialPLTracker()">Seed Official 12-Employee PL Tracker</button>
+                  </td>
+                </tr>
+              ` : eligiblePlStaff.map(emp => {
+                const leaves = emp.leaves || [];
+                const avail = parseFloat(emp.available || 0);
+                const used = parseFloat(emp.used || 0);
+                const cred = parseFloat(emp.total_credited || 0);
+                const dojFormatted = emp.date_of_joining ? new Date(emp.date_of_joining).toLocaleDateString('en-GB') : '—';
+
+                return `
+                  <tr>
+                    <td>
+                      <div class="flex items-center gap-2">
+                        <div class="avatar avatar-sm font-bold" style="background: var(--primary-light, #e0f2fe); color: var(--primary, #0284c7);">
+                          ${(emp.employee_name || 'E').slice(0, 2).toUpperCase()}
+                        </div>
+                        <div>
+                          <div class="font-bold text-sm">${emp.employee_name}</div>
+                          <div class="text-secondary text-xs">${emp.employee_code} • ${emp.department || 'Operations'}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="font-semibold text-sm">${cred.toFixed(1)} Days</div>
+                      <div class="text-secondary text-xs">DOJ: ${dojFormatted}</div>
+                    </td>
+                    <td>
+                      <div style="display: flex; flex-wrap: wrap; gap: 4px; max-width: 500px;">
+                        ${leaves.length === 0 ? `
+                          <span class="text-secondary text-xs" style="font-style: italic;">No paid leaves recorded yet</span>
+                        ` : leaves.map(l => `
+                          <span class="badge badge-neutral" style="font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-color, #e2e8f0); white-space: nowrap;" title="${l.start_date === l.end_date ? l.start_date : l.start_date + ' to ' + l.end_date} (${l.days_count} day) - ${l.reason || 'Approved PL'}">
+                            ${l.start_date.slice(5)} (${Number(l.days_count).toFixed(0)}d)
+                          </span>
+                        `).join('')}
+                      </div>
+                    </td>
+                    <td style="text-align: right; font-weight: 700; color: #d97706;">
+                      ${used.toFixed(1)} Days
+                    </td>
+                    <td style="text-align: right;">
+                      <span class="badge ${avail > 0 ? 'badge-success' : 'badge-neutral'}" style="font-size: 0.85rem; font-weight: 700;">
+                        ${avail.toFixed(1)} Days
+                      </span>
+                    </td>
+                    <td style="text-align: right;">
+                      <div class="flex items-center justify-end gap-1">
+                        <button class="btn btn-xs btn-primary" onclick="LeaveView.openRecordOldLeaveModal('${emp.employee_id}')" title="Record Paid Leave">
+                          + Record PL
+                        </button>
+                        <button class="btn btn-xs btn-secondary" onclick="LeaveView.openAdjustBalanceModal('${emp.employee_id}', '${emp.employee_code || ''}', '${(emp.employee_name || '').replace(/'/g, "\\'")}', '${emp.leave_type}', ${emp.year || currentYear}, ${cred}, ${used}, ${avail})" title="Edit Balance">
+                          Edit
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 2. SECONDARY: ALL WORKFORCE LEAVE BALANCES LEDGER -->
       <div class="card">
         <div class="card-header flex items-center justify-between">
           <div>
-            <h3 class="card-title font-bold">Employee Balance Ledger (${balances.length} Records)</h3>
-            <div class="card-subtitle">Direct MySQL records in <code>leave_balances</code> table</div>
+            <h3 class="card-title font-bold">All Workforce Leave Balances (${balances.length} Records)</h3>
+            <div class="card-subtitle">Master ledger across all leave schemes in MySQL <code>leave_balances</code></div>
           </div>
           <div class="flex items-center gap-2">
             <input type="text" id="balance-search-input" class="form-control form-control-sm" placeholder="Search employee, code, dept..." oninput="LeaveView.filterBalancesTable(this.value)" style="width: 240px;" />

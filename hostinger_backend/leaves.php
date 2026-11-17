@@ -132,6 +132,96 @@ if ($method === 'GET') {
         json_out(["success" => true, "count" => count($balances), "balances" => $balances]);
     }
 
+    // -------------------------------------------------------------------------
+    // Get Eligible Employees Paid Leave History & Remaining Balances
+    // Requirements:
+    // 1. Only employees eligible for Paid Leave (total_credited > 0)
+    // 2. Returns leave history (leaves taken from March to present) alongside current balance
+    // -------------------------------------------------------------------------
+    if ($action === 'eligible_pl_history' || $action === 'get_eligible_employees_pl_history') {
+        $year = intval($_GET['year'] ?? 2026);
+        $dept = trim($_GET['department'] ?? '');
+
+        $sql = "
+            SELECT 
+                b.id AS balance_id,
+                b.employee_id,
+                b.leave_type,
+                b.year,
+                b.total_credited,
+                b.used,
+                b.available,
+                b.updated_at AS balance_updated_at,
+                COALESCE(e.full_name, e.first_name, b.employee_id) AS employee_name,
+                COALESCE(e.employee_code, b.employee_id) AS employee_code,
+                COALESCE(e.department, 'Operations') AS department,
+                e.designation,
+                e.date_of_joining,
+                COALESCE(e.status, e.employment_status, 'ACTIVE') AS employment_status
+            FROM leave_balances b
+            LEFT JOIN employees e ON (b.employee_id = e.id OR b.employee_id = e.employee_code)
+            WHERE b.year = :y 
+              AND (b.leave_type LIKE '%Paid Leave%' OR b.leave_type = 'PL')
+              AND b.total_credited > 0
+        ";
+        $params = [':y' => $year];
+
+        if (!empty($dept) && $dept !== 'All' && $dept !== 'All Departments') {
+            $sql .= " AND e.department = :dept";
+            $params[':dept'] = $dept;
+        }
+
+        $sql .= " ORDER BY e.employee_code ASC, b.employee_id ASC";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $eligibleEmployees = $stmt->fetchAll();
+
+        // For each eligible employee, fetch approved paid leaves taken from March to present
+        $leaveStmt = $pdo->prepare("
+            SELECT 
+                id,
+                employee_id,
+                employee_code,
+                leave_type,
+                start_date,
+                end_date,
+                days_count,
+                is_half_day,
+                reason,
+                status,
+                approved_by_name,
+                reviewed_at,
+                created_at
+            FROM leave_applications
+            WHERE (employee_id = :eid OR employee_code = :ecode)
+              AND (leave_type LIKE '%Paid Leave%' OR leave_type = 'PL')
+              AND status = 'APPROVED'
+              AND start_date >= :from_date
+            ORDER BY start_date ASC
+        ");
+
+        $fromDate = $year . '-03-01'; // From March to present
+
+        foreach ($eligibleEmployees as &$emp) {
+            $leaveStmt->execute([
+                ':eid' => $emp['employee_id'],
+                ':ecode' => $emp['employee_code'],
+                ':from_date' => $fromDate
+            ]);
+            $empLeaves = $leaveStmt->fetchAll();
+            $emp['leaves'] = $empLeaves;
+            $emp['leave_count'] = count($empLeaves);
+        }
+        unset($emp);
+
+        json_out([
+            "success" => true,
+            "year" => $year,
+            "count" => count($eligibleEmployees),
+            "eligible_employees" => $eligibleEmployees
+        ]);
+    }
+
     // List Leave Applications
     $status = trim($_GET['status'] ?? '');
     $sql = "SELECT l.* FROM leave_applications l LEFT JOIN employees e ON (l.employee_id = e.id OR l.employee_code = e.employee_code) WHERE 1=1";
@@ -392,85 +482,147 @@ if ($method === 'POST') {
         json_out(["success" => true, "message" => "Leave balance for {$empId} ({$leaveType}) updated successfully."]);
     }
 
-    // 5. Record Historical / Old Leaves directly as APPROVED
-    if ($action === 'record_old_leave') {
-        if (!in_array($userRole, ['ADMIN', 'HR', 'OPS', 'SUPER_ADMIN', 'COMPANY_ADMIN'])) {
-            json_out(["success" => false, "error" => "Unauthorized. Only HR/Admin can record historical leave."], 403);
+    // 5. Record Paid Leave with Strict Single-Transaction Locking & Non-Negative Balance Guard
+    if ($action === 'record_paid_leave' || $action === 'record_old_leave') {
+        if (!in_array($userRole, ['ADMIN', 'HR', 'OPS', 'SUPER_ADMIN', 'COMPANY_ADMIN', 'MANAGER', 'TL'])) {
+            json_out(["success" => false, "error" => "Unauthorized. Elevated privileges required to record paid leave."], 403);
         }
 
         $empId = trim($input['employee_id'] ?? '');
-        $leaveType = trim($input['leave_type'] ?? 'Paid Leave');
+        $empCode = trim($input['employee_code'] ?? '');
+        $leaveType = trim($input['leave_type'] ?? 'Paid Leave (PL)');
         $startDate = trim($input['start_date'] ?? '');
         $endDate = trim($input['end_date'] ?? $startDate);
         $days = floatval($input['days_count'] ?? 1.0);
-        $reason = trim($input['reason'] ?? 'Historical / Pre-system leave record');
-        $approvedBy = trim($input['approved_by'] ?? ($currentUser['display_name'] ?? 'HR Admin'));
+        $reason = trim($input['reason'] ?? 'Paid leave record');
+        $approvedBy = trim($input['approved_by'] ?? ($currentUser['display_name'] ?? 'HR Management'));
         $isHalfDay = !empty($input['is_half_day']) ? 1 : 0;
         $leaveYear = intval(date('Y', strtotime($startDate)));
 
-        if (empty($empId) || empty($startDate)) {
-            json_out(["success" => false, "error" => "Employee and Start Date are required."], 400);
+        if ((empty($empId) && empty($empCode)) || empty($startDate)) {
+            json_out(["success" => false, "error" => "Employee identifier and Start Date are required."], 400);
+        }
+        if ($days <= 0) {
+            json_out(["success" => false, "error" => "Days count must be greater than zero."], 400);
         }
 
         // Fetch employee metadata
         $empStmt = $pdo->prepare("SELECT id, full_name, employee_code, department FROM employees WHERE id = :id OR employee_code = :code LIMIT 1");
-        $empStmt->execute([':id' => $empId, ':code' => $empId]);
+        $empStmt->execute([':id' => $empId ?: $empCode, ':code' => $empCode ?: $empId]);
         $emp = $empStmt->fetch();
 
-        $eid = $emp ? $emp['id'] : $empId;
+        $eid = $emp ? $emp['id'] : ($empId ?: $empCode);
         $name = $emp ? $emp['full_name'] : ($input['employee_name'] ?? 'Employee');
-        $code = $emp ? $emp['employee_code'] : '';
+        $code = $emp ? $emp['employee_code'] : ($empCode ?: $empId);
         $dept = $emp ? $emp['department'] : 'Operations';
 
-        // 1. Insert directly as APPROVED
-        $ins = $pdo->prepare("
-            INSERT INTO leave_applications (
-                employee_id, employee_code, employee_name, department, leave_type,
-                start_date, end_date, days_count, is_half_day, reason,
-                status, approved_by_name, reviewed_at
-            ) VALUES (
-                :eid, :code, :name, :dept, :lt,
-                :sd, :ed, :days, :ihd, :reason,
-                'APPROVED', :appby, NOW()
-            )
-        ");
-        $ins->execute([
-            ':eid' => $eid,
-            ':code' => $code,
-            ':name' => $name,
-            ':dept' => $dept,
-            ':lt' => $leaveType,
-            ':sd' => $startDate,
-            ':ed' => $endDate,
-            ':days' => $days,
-            ':ihd' => $isHalfDay,
-            ':reason' => $reason,
-            ':appby' => $approvedBy
-        ]);
-        $appId = $pdo->lastInsertId();
+        // BEGIN DATABASE TRANSACTION: Prevents data drift between balance and application records
+        $pdo->beginTransaction();
+        try {
+            $isPaidScheme = ($leaveType !== 'Unpaid Leave' && $leaveType !== 'LWP' && strpos($leaveType, 'Unpaid') === false);
 
-        // 2. Automatically sync / deduct from leave_balances
-        if ($leaveType !== 'Unpaid Leave' && $leaveType !== 'LWP') {
-            $updBal = $pdo->prepare("
-                INSERT INTO leave_balances (employee_id, leave_type, year, total_credited, used, available)
-                VALUES (:eid, :lt, :y, 12.0, :days, GREATEST(0, 12.0 - :days2))
-                ON DUPLICATE KEY UPDATE 
-                    used = used + :days3,
-                    available = GREATEST(0, available - :days4),
-                    updated_at = CURRENT_TIMESTAMP
+            if ($isPaidScheme) {
+                // 1. Lock the balance row using SELECT ... FOR UPDATE to avoid race conditions
+                $balStmt = $pdo->prepare("
+                    SELECT id, total_credited, used, available 
+                    FROM leave_balances 
+                    WHERE (employee_id = :eid OR employee_id = :ecode) 
+                      AND (leave_type = :lt OR leave_type = 'Paid Leave (PL)' OR leave_type = 'Paid Leave')
+                      AND year = :y 
+                    LIMIT 1 
+                    FOR UPDATE
+                ");
+                $balStmt->execute([
+                    ':eid' => $eid,
+                    ':ecode' => $code,
+                    ':lt' => $leaveType,
+                    ':y' => $leaveYear
+                ]);
+                $balRow = $balStmt->fetch();
+
+                if (!$balRow) {
+                    $pdo->rollBack();
+                    json_out([
+                        "success" => false,
+                        "error" => "Employee ({$code}) is not eligible for Paid Leave or has no initialized leave balance for {$leaveYear}."
+                    ], 400);
+                }
+
+                $availableBalance = floatval($balRow['available']);
+                $totalCredited = floatval($balRow['total_credited']);
+
+                // 2. Strict non-negative balance guard: balance can never go below 0
+                if ($availableBalance < $days) {
+                    $pdo->rollBack();
+                    json_out([
+                        "success" => false,
+                        "error" => "Insufficient Paid Leave balance. Employee has {$availableBalance} day(s) available, but requested {$days} day(s). Balance cannot go negative."
+                    ], 400);
+                }
+
+                // 3. Update the leave balance in the same transaction
+                $newUsed = floatval($balRow['used']) + $days;
+                $newAvailable = $availableBalance - $days;
+
+                $updBal = $pdo->prepare("
+                    UPDATE leave_balances 
+                    SET used = :u, available = :a, updated_at = CURRENT_TIMESTAMP 
+                    WHERE id = :bid
+                ");
+                $updBal->execute([
+                    ':u' => $newUsed,
+                    ':a' => $newAvailable,
+                    ':bid' => $balRow['id']
+                ]);
+            }
+
+            // 4. Insert the leave application record as APPROVED
+            $ins = $pdo->prepare("
+                INSERT INTO leave_applications (
+                    employee_id, employee_code, employee_name, department, leave_type,
+                    start_date, end_date, days_count, is_half_day, reason,
+                    status, approved_by_name, reviewed_at, created_at, updated_at
+                ) VALUES (
+                    :eid, :code, :name, :dept, :lt,
+                    :sd, :ed, :days, :ihd, :reason,
+                    'APPROVED', :appby, NOW(), NOW(), NOW()
+                )
             ");
-            $updBal->execute([
+            $ins->execute([
                 ':eid' => $eid,
+                ':code' => $code,
+                ':name' => $name,
+                ':dept' => $dept,
                 ':lt' => $leaveType,
-                ':y' => $leaveYear,
+                ':sd' => $startDate,
+                ':ed' => $endDate,
                 ':days' => $days,
-                ':days2' => $days,
-                ':days3' => $days,
-                ':days4' => $days
+                ':ihd' => $isHalfDay,
+                ':reason' => $reason,
+                ':appby' => $approvedBy
             ]);
-        }
+            $appId = $pdo->lastInsertId();
 
-        json_out(["success" => true, "id" => $appId, "message" => "Historical leave recorded and deducted from leave balance successfully."]);
+            // COMMIT TRANSACTION
+            $pdo->commit();
+
+            json_out([
+                "success" => true,
+                "id" => $appId,
+                "employee_code" => $code,
+                "days_count" => $days,
+                "start_date" => $startDate,
+                "end_date" => $endDate,
+                "new_available" => $isPaidScheme ? $newAvailable : null,
+                "new_used" => $isPaidScheme ? $newUsed : null,
+                "message" => "Paid leave recorded and balance updated atomically in single transaction."
+            ]);
+        } catch (\Throwable $t) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            json_out(["success" => false, "error" => "Transaction error: " . $t->getMessage()], 500);
+        }
     }
 
     // 6. Bulk Import Leave Balances

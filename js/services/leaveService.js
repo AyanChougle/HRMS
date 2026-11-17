@@ -647,6 +647,28 @@ const leaveService = {
       return await apiClient.post('leaves.php?action=bulk_import_balances', { records });
     }
     throw new Error('API client unavailable.');
+  },
+
+  // 15. GET ELIGIBLE EMPLOYEES PAID LEAVE HISTORY & REMAINING BALANCES
+  async getEligibleEmployeesPLHistory(year = 2026, department = '') {
+    if (typeof apiClient !== 'undefined') {
+      try {
+        const resp = await apiClient.get('leaves.php', { action: 'eligible_pl_history', year, department });
+        return resp.eligible_employees || [];
+      } catch (e) {
+        console.warn('Error fetching eligible employees PL history:', e);
+        return [];
+      }
+    }
+    return [];
+  },
+
+  // 16. RECORD PAID LEAVE (ATOMIC TRANSACTION WITH NON-NEGATIVE BALANCE GUARD)
+  async recordPaidLeave(payload) {
+    if (typeof apiClient !== 'undefined') {
+      return await apiClient.post('leaves.php?action=record_paid_leave', payload);
+    }
+    throw new Error('API client unavailable.');
   }
 };
 

@@ -44,8 +44,8 @@ VALUES
   -- 11. Rithik Shukla (D06812) - Entitlement: 7.5, Used: 6, Balance: 1.5
   (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D06812' LIMIT 1), 'D06812'), 'Paid Leave (PL)', 2026, 7.5, 6.0, 1.5),
 
-  -- 12. Chaitanya Dharmnath Patil (D06979) - Entitlement: 4.5, Used: 0, Balance: 4.5
-  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D06979' LIMIT 1), 'D06979'), 'Paid Leave (PL)', 2026, 4.5, 0.0, 4.5)
+  -- 12. Chaitanya Dharmnath Patil (D06979) - Entitlement: 4.5, Used: 1.0, Balance: 3.5
+  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D06979' LIMIT 1), 'D06979'), 'Paid Leave (PL)', 2026, 4.5, 1.0, 3.5)
 ON DUPLICATE KEY UPDATE
   `total_credited` = VALUES(`total_credited`),
   `used` = VALUES(`used`),
@@ -176,4 +176,7 @@ VALUES
   (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D06812' LIMIT 1), 'D06812'), 'D06812', 'Rithik Shukla', 'Operations', 'Paid Leave (PL)', '2026-08-06', '2026-08-06', 1.0, 0, 'Official 2026 PL Record (PL 3)', 'APPROVED', 'HR Management', NOW()),
   (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D06812' LIMIT 1), 'D06812'), 'D06812', 'Rithik Shukla', 'Operations', 'Paid Leave (PL)', '2026-09-10', '2026-09-10', 1.0, 0, 'Official 2026 PL Record (PL 4)', 'APPROVED', 'HR Management', NOW()),
   (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D06812' LIMIT 1), 'D06812'), 'D06812', 'Rithik Shukla', 'Operations', 'Paid Leave (PL)', '2026-09-11', '2026-09-11', 1.0, 0, 'Official 2026 PL Record (PL 5)', 'APPROVED', 'HR Management', NOW()),
-  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D06812' LIMIT 1), 'D06812'), 'D06812', 'Rithik Shukla', 'Operations', 'Paid Leave (PL)', '2026-10-12', '2026-10-12', 1.0, 0, 'Official 2026 PL Record (PL 6)', 'APPROVED', 'HR Management', NOW());
+  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D06812' LIMIT 1), 'D06812'), 'D06812', 'Rithik Shukla', 'Operations', 'Paid Leave (PL)', '2026-10-12', '2026-10-12', 1.0, 0, 'Official 2026 PL Record (PL 6)', 'APPROVED', 'HR Management', NOW()),
+
+  -- 12. Chaitanya Dharmnath Patil (D06979) - 1 PL
+  (COALESCE((SELECT `id` FROM `employees` WHERE `employee_code` = 'D06979' LIMIT 1), 'D06979'), 'D06979', 'Chaitanya Dharmnath Patil', 'Operations', 'Paid Leave (PL)', '2026-10-03', '2026-10-03', 1.0, 0, 'Official 2026 PL Record (PL 1)', 'APPROVED', 'HR Management', NOW());
