@@ -460,6 +460,56 @@ try {
                 ");
                 $hStmt = $pdo->query("SELECT * FROM holidays ORDER BY date ASC");
                 $holidays = $hStmt->fetchAll();
+
+                // Auto-seed official statutory & festival holidays for 2026 and 2027 if table is empty
+                if (empty($holidays)) {
+                    $defaultHolidays = [
+                        ['Republic Day', '2026-01-26', 'NATIONAL'],
+                        ['Maha Shivratri', '2026-02-15', 'GAZETTED'],
+                        ['Holi', '2026-03-04', 'FESTIVAL'],
+                        ['Id-ul-Fitr (Ramzan)', '2026-03-21', 'GAZETTED'],
+                        ['Mahavir Jayanti', '2026-03-31', 'GAZETTED'],
+                        ['Good Friday', '2026-04-03', 'GAZETTED'],
+                        ['Dr. B.R. Ambedkar Jayanti', '2026-04-14', 'NATIONAL'],
+                        ['Maharashtra Day / May Day', '2026-05-01', 'REGIONAL'],
+                        ['Buddha Purnima', '2026-05-31', 'GAZETTED'],
+                        ['Bakrid / Eid-ul-Adha', '2026-05-27', 'GAZETTED'],
+                        ['Muharram', '2026-06-26', 'GAZETTED'],
+                        ['Independence Day', '2026-08-15', 'NATIONAL'],
+                        ['Milad-un-Nabi', '2026-08-26', 'GAZETTED'],
+                        ['Mahatma Gandhi Jayanti', '2026-10-02', 'NATIONAL'],
+                        ['Dussehra / Vijayadashami', '2026-10-20', 'FESTIVAL'],
+                        ['Diwali / Deepavali (Laxmi Puja)', '2026-11-08', 'FESTIVAL'],
+                        ['Guru Nanak Jayanti', '2026-11-24', 'GAZETTED'],
+                        ['Christmas Day', '2026-12-25', 'GAZETTED'],
+                        ['New Year\'s Day', '2027-01-01', 'COMPANY'],
+                        ['Republic Day', '2027-01-26', 'NATIONAL'],
+                        ['Maha Shivratri', '2027-03-06', 'GAZETTED'],
+                        ['Holi', '2027-03-22', 'FESTIVAL'],
+                        ['Good Friday', '2027-03-26', 'GAZETTED'],
+                        ['Id-ul-Fitr', '2027-04-09', 'GAZETTED'],
+                        ['Dr. B.R. Ambedkar Jayanti', '2027-04-14', 'NATIONAL'],
+                        ['Maharashtra Day', '2027-05-01', 'REGIONAL'],
+                        ['Buddha Purnima', '2027-05-20', 'GAZETTED'],
+                        ['Eid-ul-Adha (Bakrid)', '2027-06-16', 'GAZETTED'],
+                        ['Muharram', '2027-07-16', 'GAZETTED'],
+                        ['Independence Day', '2027-08-15', 'NATIONAL'],
+                        ['Janmashtami', '2027-08-25', 'GAZETTED'],
+                        ['Milad-un-Nabi', '2027-09-15', 'GAZETTED'],
+                        ['Mahatma Gandhi Jayanti', '2027-10-02', 'NATIONAL'],
+                        ['Dussehra', '2027-10-10', 'GAZETTED'],
+                        ['Diwali', '2027-10-29', 'FESTIVAL'],
+                        ['Guru Nanak Jayanti', '2027-11-14', 'GAZETTED'],
+                        ['Christmas Day', '2027-12-25', 'GAZETTED']
+                    ];
+                    $insStmt = $pdo->prepare("INSERT IGNORE INTO holidays (name, date, type, status) VALUES (?, ?, ?, 'ACTIVE')");
+                    foreach ($defaultHolidays as $dh) {
+                        $insStmt->execute([$dh[0], $dh[1], $dh[2]]);
+                    }
+                    $hStmt = $pdo->query("SELECT * FROM holidays ORDER BY date ASC");
+                    $holidays = $hStmt->fetchAll();
+                }
+
                 json_out(["success" => true, "holidays" => $holidays]);
             } catch (\Throwable $e) {
                 json_out(["success" => true, "holidays" => []]);

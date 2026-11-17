@@ -62,32 +62,32 @@ const leaveService = {
 
   // Calculate Tenure-Based Paid Leave (PL) Quota according to Diallo HR Policy:
   // - Below 6 months tenure: 0 Paid Leaves total (0 PL/month)
-  // - Above 6 months tenure (6–12 months): 12 Total Paid Leaves (1 PL/month max)
-  // - Above 1 year tenure (>12 months): 18 Total Paid Leaves (3 PL/month max)
+  // - 6 months and above: 12 Total Paid Leaves max (1 PL/month max)
+  // - Maximum Paid Leave (PL) entitlement is 12 days per calendar year.
   // - Leaves CANNOT be carried forward to next year.
   calculatePaidLeaveQuota(joiningDate, asOfDate = new Date()) {
     if (!joiningDate) {
       return {
-        allocated: 18,
-        monthlyQuota: 3,
+        allocated: 12,
+        monthlyQuota: 1,
         tenureMonths: 24,
         carryForwardAllowed: false,
         maxCarryForward: 0,
-        ruleBadge: '18 Paid Leaves (3/mo)',
-        ruleExplanation: 'Tenure > 1 year completed • 18 Total PL (3 PL/mo max, no carry-forward)'
+        ruleBadge: '12 Paid Leaves',
+        ruleExplanation: 'Standard annual quota • 12 Total PL (1 PL/mo max, no carry-forward)'
       };
     }
 
     const join = new Date(joiningDate);
     if (isNaN(join.getTime())) {
       return {
-        allocated: 18,
-        monthlyQuota: 3,
+        allocated: 12,
+        monthlyQuota: 1,
         tenureMonths: 24,
         carryForwardAllowed: false,
         maxCarryForward: 0,
-        ruleBadge: '18 Paid Leaves (3/mo)',
-        ruleExplanation: 'Tenure > 1 year completed • 18 Total PL (3 PL/mo max, no carry-forward)'
+        ruleBadge: '12 Paid Leaves',
+        ruleExplanation: 'Standard annual quota • 12 Total PL (1 PL/mo max, no carry-forward)'
       };
     }
 
@@ -113,28 +113,15 @@ const leaveService = {
       };
     }
 
-    // 2. Above 6 months and up to 1 year: 12 Total Paid Leaves, 1 PL per month
-    if (tenureMonths < 12) {
-      return {
-        allocated: 12,
-        monthlyQuota: 1,
-        tenureMonths,
-        carryForwardAllowed: false,
-        maxCarryForward: 0,
-        ruleBadge: '12 Paid Leaves (1/mo)',
-        ruleExplanation: `Tenure 6m–1yr (${tenureMonths}m completed) • 12 Total PL (1 PL/month max, no carry-forward)`
-      };
-    }
-
-    // 3. Above 1 year tenure: 18 Total Paid Leaves, 3 PL per month
+    // 2. 6 months and above: 12 Total Paid Leaves, 1 PL per month max
     return {
-      allocated: 18,
-      monthlyQuota: 3,
+      allocated: 12,
+      monthlyQuota: 1,
       tenureMonths,
       carryForwardAllowed: false,
       maxCarryForward: 0,
-      ruleBadge: '18 Paid Leaves (3/mo)',
-      ruleExplanation: `Tenure > 1 year completed (${Math.floor(tenureMonths / 12)}y ${tenureMonths % 12}m) • 18 Total PL (3 PL/month max, no carry-forward)`
+      ruleBadge: '12 Paid Leaves (1/mo)',
+      ruleExplanation: `Tenure completed (${Math.floor(tenureMonths / 12)}y ${tenureMonths % 12}m) • 12 Total PL (1 PL/month max, no carry-forward)`
     };
   },
 
@@ -188,7 +175,7 @@ const leaveService = {
       const hasMysqlPL = !!mysqlPL;
 
       if (hasMysqlPL) {
-        plAllocated = Number(mysqlPL.total_credited ?? 18.0);
+        plAllocated = Number(mysqlPL.total_credited ?? 12.0);
         plUsed = Number(mysqlPL.used ?? 0.0);
       }
 
@@ -277,8 +264,8 @@ const leaveService = {
     } catch (e) {
       console.warn('Could not fetch leave balances:', e);
       return {
-        PL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 18, monthlyQuota: 3, used: 0, pending: 0, available: 18, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '18 Paid Leaves', ruleExplanation: 'Standard annual quota (3 PL/mo max)' } },
-        AL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 18, monthlyQuota: 3, used: 0, pending: 0, available: 18, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '18 Paid Leaves', ruleExplanation: 'Standard annual quota (3 PL/mo max)' } },
+        PL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 12, monthlyQuota: 1, used: 0, pending: 0, available: 12, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '12 Paid Leaves', ruleExplanation: 'Standard annual quota (12 PL/yr max)' } },
+        AL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 12, monthlyQuota: 1, used: 0, pending: 0, available: 12, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '12 Paid Leaves', ruleExplanation: 'Standard annual quota (12 PL/yr max)' } },
         LWP: { code: 'LWP', name: 'Unpaid Leave (Loss of Pay)', allocated: 0, used: 0, pending: 0, available: 0, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: 'Unpaid Leave', ruleExplanation: 'Salary deduction applies for unpaid absences' } }
       };
     }
@@ -601,13 +588,21 @@ const leaveService = {
   },
 
   // 11. INITIALIZE ALL BALANCES FOR ACTIVE WORKFORCE
-  async initAllBalances(year = 2026, standardQuota = 18.0, leaveType = 'Paid Leave') {
+  async initAllBalances(year = 2026, standardQuota = 12.0, leaveType = 'Paid Leave (PL)') {
     if (typeof apiClient !== 'undefined') {
       return await apiClient.post('leaves.php?action=init_all_balances', {
         year,
         standard_quota: standardQuota,
         leave_type: leaveType
       });
+    }
+    throw new Error('API client unavailable.');
+  },
+
+  // 11B. SEED OFFICIAL 12-EMPLOYEE PL TRACKER INTO DATABASE
+  async seedOfficialPLTracker() {
+    if (typeof apiClient !== 'undefined') {
+      return await apiClient.post('leaves.php?action=seed_official_pl_tracker', {});
     }
     throw new Error('API client unavailable.');
   },

@@ -2,6 +2,12 @@
 const LeaveView = {
   activeTab: "my",
   currentFilters: {},
+  calendarFilter: "upcoming",
+  calendarType: "ALL",
+  calendarSearch: "",
+  calendarSubTab: "holidays",
+  _cachedHolidays: [],
+  _cachedRequests: [],
 
   async renderHub() {
     const role = (AuthGuard._previewRoleId || AuthGuard.userProfile?.roleId || "EMPLOYEE").toString().toUpperCase().trim();
@@ -670,75 +676,449 @@ const LeaveView = {
 
   // 4. LEAVE CALENDAR TAB
   async renderCalendarTab() {
-    const holidays = await attendanceSettingsService.getHolidays();
-    const requests = await leaveService.getLeaveRequests({
-      status: "APPROVED",
-    });
+    let holidays = [];
+    let requests = [];
+    try {
+      [holidays, requests] = await Promise.all([
+        attendanceSettingsService.getHolidays(),
+        leaveService.getLeaveRequests({ status: "APPROVED" })
+      ]);
+    } catch (e) {
+      console.warn("Calendar load error:", e);
+    }
+
+    this._cachedHolidays = holidays || [];
+    this._cachedRequests = requests || [];
+
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = String(now.getMonth() + 1).padStart(2, "0");
+    const curDay = String(now.getDate()).padStart(2, "0");
+    const todayIso = `${curYear}-${curMonth}-${curDay}`;
+
+    const sortedHolidays = [...(this._cachedHolidays || [])].sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+    const upcomingHolidays = sortedHolidays.filter(h => (h.date || "") >= todayIso && h.status !== 'INACTIVE');
+    const nextHoliday = upcomingHolidays[0];
+    const holidays2026 = sortedHolidays.filter(h => (h.date || "").startsWith("2026"));
+    const holidays2027 = sortedHolidays.filter(h => (h.date || "").startsWith("2027"));
+    const remaining2026 = holidays2026.filter(h => (h.date || "") >= todayIso).length;
+
+    let nextHolidayRel = "None";
+    if (nextHoliday) {
+      const diff = Math.round((new Date(nextHoliday.date + "T00:00:00") - new Date(todayIso + "T00:00:00")) / (1000 * 60 * 60 * 24));
+      nextHolidayRel = diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : `In ${diff} Days`;
+    }
 
     return `
-      <div class="card" style="padding: 24px;">
-        <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 16px;">Organization Time-Off & Holiday Calendar</h3>
-        
-        <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 20px;">
-          <!-- Approved Leaves -->
-          <div class="card" style="padding: 16px;">
-            <h4 style="font-size: 0.85rem; text-transform: uppercase; color: var(--primary); margin-bottom: 12px;">Active & Scheduled Leaves</h4>
-            ${
-              requests.length === 0
-                ? `
-              <div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 0.85rem;">No approved leaves scheduled.</div>
-            `
-                : `
-              <div class="flex flex-col gap-2">
-                ${requests
-                  .slice(0, 8)
-                  .map(
-                    (r) => `
-                  <div class="flex items-center justify-between" style="padding: 8px 12px; background: var(--bg-hover); border-radius: 6px;">
-                    <div>
-                      <div class="font-semibold text-main" style="font-size: 0.85rem;">${r.employeeName}</div>
-                      <div class="text-muted" style="font-size: 0.75rem;">${r.startDate} to ${r.endDate} (${r.leaveTypeName})</div>
-                    </div>
-                    <span class="badge badge-success">${r.numberOfDays} Days</span>
-                  </div>
-                `,
-                  )
-                  .join("")}
-              </div>
-            `
-            }
+      <div class="card animate-fade-in" style="padding: 24px;">
+        <!-- Calendar Header & Real-time Indicator -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; flex-wrap: wrap;">
+          <div>
+            <div class="flex items-center gap-2" style="margin-bottom: 4px;">
+              <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0; color: var(--text-main);">
+                Organization Time-Off & Statutory Holiday Calendar
+              </h2>
+              <span class="badge badge-primary font-bold" style="font-size: 0.7rem;">Live Calendar (India)</span>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">
+              Official statutory gazetted paid days-off, company holidays, and approved workforce leave schedules
+            </p>
           </div>
 
-          <!-- Official Holidays -->
-          <div class="card" style="padding: 16px;">
-            <h4 style="font-size: 0.85rem; text-transform: uppercase; color: var(--accent-leave); margin-bottom: 12px;">Official Paid Holidays</h4>
-            ${
-              holidays.length === 0
-                ? `
-              <div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 0.85rem;">No official holidays registered.</div>
-            `
-                : `
-              <div class="flex flex-col gap-2">
-                ${holidays
-                  .map(
-                    (h) => `
-                  <div class="flex items-center justify-between" style="padding: 8px 12px; background: var(--bg-hover); border-radius: 6px;">
-                    <div>
-                      <div class="font-semibold text-main" style="font-size: 0.85rem;">${h.name}</div>
-                      <div class="text-muted" style="font-size: 0.75rem;">${h.date} • ${h.type}</div>
-                    </div>
-                    <span class="badge badge-primary">Holiday</span>
-                  </div>
-                `,
-                  )
-                  .join("")}
-              </div>
-            `
-            }
+          <!-- View Mode Toggle: Holidays vs Team Leaves -->
+          <div class="flex items-center gap-2" style="background: var(--bg-hover); padding: 4px; border-radius: 8px; border: 1px solid var(--border-main);">
+            <button 
+              class="btn btn-sm ${this.calendarSubTab === 'holidays' ? 'btn-primary' : 'btn-ghost'}" 
+              style="padding: 6px 14px; font-weight: 600;"
+              onclick="LeaveView.setCalendarSubTab('holidays')">
+              Company Holidays (${sortedHolidays.length})
+            </button>
+            <button 
+              class="btn btn-sm ${this.calendarSubTab === 'leaves' ? 'btn-primary' : 'btn-ghost'}" 
+              style="padding: 6px 14px; font-weight: 600;"
+              onclick="LeaveView.setCalendarSubTab('leaves')">
+              Approved Leaves (${(this._cachedRequests || []).length})
+            </button>
           </div>
         </div>
+
+        <!-- 4 Quick Stats KPI Cards -->
+        <div class="kpi-grid" style="margin-bottom: 24px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+          <div class="kpi-card" style="padding: 14px 16px;">
+            <div class="kpi-top">
+              <span class="badge badge-primary font-bold" style="font-size: 0.68rem;">Today</span>
+              <span style="color: var(--primary); display: flex;"><svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></span>
+            </div>
+            <div class="kpi-value" style="font-size: 1.15rem; margin-top: 4px;">${now.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</div>
+            <div class="kpi-label">Regular Work Day (IST)</div>
+          </div>
+
+          <div class="kpi-card" style="padding: 14px 16px; border: 1px solid rgba(37,99,235,0.25); background: linear-gradient(135deg, rgba(37,99,235,0.04), var(--bg-surface));">
+            <div class="kpi-top">
+              <span class="badge badge-primary font-bold" style="font-size: 0.68rem;">${nextHolidayRel}</span>
+              <span style="color: var(--primary); display: flex;"><svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg></span>
+            </div>
+            <div class="kpi-value" style="font-size: 1.1rem; color: var(--primary); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${nextHoliday?.name || 'None'}">
+              ${nextHoliday?.name || 'No Upcoming Holiday'}
+            </div>
+            <div class="kpi-label">${nextHoliday ? `${nextHoliday.date} • Next Paid Holiday` : 'All finished'}</div>
+          </div>
+
+          <div class="kpi-card" style="padding: 14px 16px;">
+            <div class="kpi-top">
+              <span class="badge badge-neutral" style="font-size: 0.68rem;">Remaining Holidays</span>
+              <span style="color: var(--accent-attendance); display: flex;"><svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+            </div>
+            <div class="kpi-value" style="font-size: 1.15rem; margin-top: 4px;">${remaining2026} Days Left</div>
+            <div class="kpi-label">Remaining in 2026 (Nov 24 & Dec 25)</div>
+          </div>
+
+          <div class="kpi-card" style="padding: 14px 16px;">
+            <div class="kpi-top">
+              <span class="badge badge-neutral" style="font-size: 0.68rem;">2027 Calendar</span>
+              <span style="color: var(--accent-leave); display: flex;"><svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+            </div>
+            <div class="kpi-value" style="font-size: 1.15rem; margin-top: 4px;">${holidays2027.length} Holidays</div>
+            <div class="kpi-label">Statutory Paid Days-Off in 2027</div>
+          </div>
+        </div>
+
+        ${
+          this.calendarSubTab === 'leaves'
+            ? this.renderApprovedLeavesHtml(this._cachedRequests || [])
+            : `
+          <!-- Modern Holiday Controls & Filtering Toolbar -->
+          <div style="background: var(--bg-surface); border: 1px solid var(--border-main); border-radius: 10px; padding: 14px 16px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <!-- Timing Filter Pills -->
+            <div class="flex items-center gap-2 flex-wrap">
+              <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin-right: 4px;">VIEW:</span>
+              <button 
+                class="btn btn-sm holiday-filter-btn ${this.calendarFilter === 'upcoming' ? 'active btn-primary' : 'btn-secondary'}" 
+                data-filter="upcoming" 
+                onclick="LeaveView.setHolidayFilter('upcoming')">
+                Upcoming (${upcomingHolidays.length})
+              </button>
+              <button 
+                class="btn btn-sm holiday-filter-btn ${this.calendarFilter === '2026' ? 'active btn-primary' : 'btn-secondary'}" 
+                data-filter="2026" 
+                onclick="LeaveView.setHolidayFilter('2026')">
+                Year 2026 (${holidays2026.length})
+              </button>
+              <button 
+                class="btn btn-sm holiday-filter-btn ${this.calendarFilter === '2027' ? 'active btn-primary' : 'btn-secondary'}" 
+                data-filter="2027" 
+                onclick="LeaveView.setHolidayFilter('2027')">
+                Year 2027 (${holidays2027.length})
+              </button>
+              <button 
+                class="btn btn-sm holiday-filter-btn ${this.calendarFilter === 'all' ? 'active btn-primary' : 'btn-secondary'}" 
+                data-filter="all" 
+                onclick="LeaveView.setHolidayFilter('all')">
+                All Holidays (${sortedHolidays.length})
+              </button>
+            </div>
+
+            <!-- Category & Search Filters -->
+            <div class="flex items-center gap-2 flex-wrap" style="flex-grow: 1; justify-content: flex-end;">
+              <select 
+                class="form-control" 
+                style="max-width: 170px; font-size: 0.82rem; height: 34px;"
+                onchange="LeaveView.setHolidayType(this.value)">
+                <option value="ALL" ${this.calendarType === 'ALL' ? 'selected' : ''}>All Categories</option>
+                <option value="NATIONAL" ${this.calendarType === 'NATIONAL' ? 'selected' : ''}>National Gazetted</option>
+                <option value="FESTIVAL" ${this.calendarType === 'FESTIVAL' ? 'selected' : ''}>Festivals</option>
+                <option value="GAZETTED" ${this.calendarType === 'GAZETTED' ? 'selected' : ''}>Gazetted</option>
+                <option value="REGIONAL" ${this.calendarType === 'REGIONAL' ? 'selected' : ''}>Regional</option>
+              </select>
+
+              <div style="position: relative; min-width: 200px;">
+                <input 
+                  type="text" 
+                  id="holiday-search-box"
+                  class="form-control" 
+                  placeholder="Search holiday..." 
+                  value="${this.calendarSearch || ''}"
+                  style="font-size: 0.82rem; height: 34px; padding-left: 10px;"
+                  oninput="LeaveView.onSearchHolidays(this.value)" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Holiday Cards Grid Viewport -->
+          <div id="holiday-calendar-grid-container">
+            ${this.renderHolidaysGridHtml(sortedHolidays, todayIso)}
+          </div>
+        `
+        }
       </div>
     `;
+  },
+
+  renderHolidaysGridHtml(holidays, todayIso) {
+    let filtered = [...(holidays || [])];
+
+    // 1. Time Filter
+    if (this.calendarFilter === 'upcoming') {
+      filtered = filtered.filter(h => (h.date || '') >= todayIso && h.status !== 'INACTIVE');
+    } else if (this.calendarFilter === '2026') {
+      filtered = filtered.filter(h => (h.date || '').startsWith('2026'));
+    } else if (this.calendarFilter === '2027') {
+      filtered = filtered.filter(h => (h.date || '').startsWith('2027'));
+    }
+
+    // 2. Type Filter
+    if (this.calendarType && this.calendarType !== 'ALL') {
+      filtered = filtered.filter(h => (h.type || '').toUpperCase() === this.calendarType.toUpperCase());
+    }
+
+    // 3. Search Filter
+    if (this.calendarSearch) {
+      const q = this.calendarSearch.toLowerCase().trim();
+      filtered = filtered.filter(h => 
+        (h.name || '').toLowerCase().includes(q) ||
+        (h.date || '').toLowerCase().includes(q) ||
+        (h.type || '').toLowerCase().includes(q)
+      );
+    }
+
+    if (filtered.length === 0) {
+      return `
+        <div style="text-align: center; padding: 48px 20px; background: var(--bg-hover); border-radius: 12px; border: 1px dashed var(--border-main);">
+          <div style="display: flex; justify-content: center; margin-bottom: 12px; color: var(--text-muted);">
+            <svg width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          </div>
+          <h4 style="font-size: 1rem; font-weight: 700; margin-bottom: 6px; color: var(--text-main);">No Holidays Found</h4>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px;">No holidays match the selected filter criteria or search query.</p>
+          <button class="btn btn-secondary btn-sm" onclick="LeaveView.setHolidayFilter('all'); LeaveView.setHolidayType('ALL'); LeaveView.onSearchHolidays('');">Reset Filters</button>
+        </div>
+      `;
+    }
+
+    // Group by Year-Month
+    const groups = {};
+    filtered.forEach(h => {
+      const ym = (h.date || '').slice(0, 7);
+      if (!groups[ym]) groups[ym] = [];
+      groups[ym].push(h);
+    });
+
+    const sortedGroups = Object.keys(groups).sort();
+    const upcomingList = holidays.filter(h => (h.date || '') >= todayIso && h.status !== 'INACTIVE').sort((a,b) => a.date.localeCompare(b.date));
+    const nextUpDate = upcomingList.length > 0 ? upcomingList[0].date : null;
+
+    return sortedGroups.map(ym => {
+      const mDate = new Date(ym + "-01T00:00:00");
+      const monthTitle = mDate.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+      const items = groups[ym];
+
+      return `
+        <div style="margin-bottom: 24px;">
+          <!-- Month Banner Header -->
+          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--border-main); padding-bottom: 8px; margin-bottom: 14px;">
+            <div class="flex items-center gap-2">
+              <span style="color: var(--primary); display: flex;">
+                <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              </span>
+              <h3 style="font-size: 1rem; font-weight: 700; margin: 0; color: var(--text-main);">${monthTitle}</h3>
+            </div>
+            <span class="badge badge-soft" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">
+              ${items.length} ${items.length === 1 ? 'Day-off' : 'Days-off'}
+            </span>
+          </div>
+
+          <!-- Cards Grid for Month -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px;">
+            ${items.map(h => {
+              const hDate = new Date(h.date + "T00:00:00");
+              const mShort = hDate.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+              const dNum = hDate.toLocaleDateString("en-US", { day: "2-digit" });
+              const wDay = hDate.toLocaleDateString("en-US", { weekday: "short" });
+              const isPast = h.date < todayIso;
+              const isToday = h.date === todayIso;
+              const isNextUp = (h.date === nextUpDate);
+
+              const diff = Math.round((new Date(h.date + "T00:00:00") - new Date(todayIso + "T00:00:00")) / (1000 * 60 * 60 * 24));
+              let relText = "";
+              if (isToday) relText = "Today";
+              else if (isPast) relText = "Past";
+              else if (diff === 1) relText = "Tomorrow";
+              else if (diff <= 30) relText = `In ${diff} days`;
+              else if (diff <= 60) relText = `In ~${Math.round(diff/30)} months`;
+              else relText = `In ${Math.round(diff/30)} months`;
+
+              const isNat = (h.type || "").toUpperCase() === "NATIONAL";
+              const isFest = (h.type || "").toUpperCase() === "FESTIVAL";
+              const isGaz = (h.type || "").toUpperCase() === "GAZETTED";
+              const isReg = (h.type || "").toUpperCase() === "REGIONAL";
+              const typeClass = isNat ? "badge-primary" : isFest ? "badge-warning" : isGaz ? "badge-info" : isReg ? "badge-neutral" : "badge-soft";
+              const typeLabel = isNat ? "National Holiday" : isFest ? "Festival" : isGaz ? "Gazetted" : isReg ? "Regional" : (h.type || "Paid Holiday");
+
+              return `
+                <div class="card holiday-grid-card" style="
+                  padding: 14px;
+                  border-radius: 10px;
+                  position: relative;
+                  transition: all 0.2s ease;
+                  ${isNextUp 
+                    ? 'border: 2px solid var(--primary); box-shadow: 0 4px 16px rgba(37,99,235,0.15); background: linear-gradient(135deg, rgba(37,99,235,0.04), var(--bg-surface));' 
+                    : isPast 
+                    ? 'opacity: 0.65; background: var(--bg-hover); border: 1px dashed var(--border-main);' 
+                    : 'border: 1px solid var(--border-main); background: var(--bg-surface);'}
+                ">
+                  ${isNextUp ? `
+                    <div style="position: absolute; top: -10px; right: 12px; background: var(--primary); color: #fff; font-size: 0.62rem; font-weight: 800; padding: 2px 8px; border-radius: 12px; letter-spacing: 0.5px; box-shadow: 0 2px 4px rgba(37,99,235,0.3);">
+                      NEXT UPCOMING
+                    </div>
+                  ` : ''}
+
+                  <div class="flex items-center justify-between" style="gap: 12px;">
+                    <div class="flex items-center gap-3" style="min-width: 0;">
+                      <!-- Date Tile -->
+                      <div style="
+                        width: 44px;
+                        height: 48px;
+                        border-radius: 8px;
+                        background: ${isNextUp ? 'var(--primary)' : 'var(--bg-hover)'};
+                        color: ${isNextUp ? '#fff' : 'var(--text-main)'};
+                        border: ${isNextUp ? 'none' : '1px solid var(--border-main)'};
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        justify-content: center;
+                        line-height: 1.1;
+                        flex-shrink: 0;
+                        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+                      ">
+                        <span style="font-size: 0.58rem; font-weight: 700; text-transform: uppercase; color: ${isNextUp ? 'rgba(255,255,255,0.85)' : 'var(--primary)'};">${mShort}</span>
+                        <span style="font-size: 1.15rem; font-weight: 800;">${dNum}</span>
+                        <span style="font-size: 0.55rem; font-weight: 600; color: ${isNextUp ? 'rgba(255,255,255,0.85)' : 'var(--text-muted)'};">${wDay}</span>
+                      </div>
+
+                      <div style="min-width: 0;">
+                        <div class="font-bold text-main" style="font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${h.name}">
+                          ${h.name}
+                        </div>
+                        <div class="flex items-center gap-2" style="margin-top: 3px; flex-wrap: wrap;">
+                          <span class="badge ${typeClass}" style="font-size: 0.65rem; padding: 1px 6px;">${typeLabel}</span>
+                          <span class="text-muted" style="font-size: 0.72rem;">${h.date}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style="flex-shrink: 0; text-align: right;">
+                      <span class="badge ${isToday ? 'badge-success' : isNextUp ? 'badge-primary font-bold' : isPast ? 'badge-neutral' : 'badge-soft'}" style="font-size: 0.72rem; white-space: nowrap;">
+                        ${relText}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }).join("");
+  },
+
+  renderApprovedLeavesHtml(requests) {
+    if (!requests || requests.length === 0) {
+      return `
+        <div style="text-align: center; padding: 48px 20px; background: var(--bg-hover); border-radius: 12px; border: 1px dashed var(--border-main);">
+          <div style="display: flex; justify-content: center; margin-bottom: 12px; color: var(--text-muted);">
+            <svg width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <h4 style="font-size: 1rem; font-weight: 700; margin-bottom: 6px; color: var(--text-main);">No Approved Leaves Scheduled</h4>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px; max-width: 440px; margin-left: auto; margin-right: auto;">
+            There are currently no active or upcoming approved leave records scheduled across the workforce.
+          </p>
+          <button class="btn btn-primary btn-sm" onclick="LeaveView.openApplyLeaveModal()">+ Apply For Leave</button>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="table-responsive" style="margin-top: 12px; border: 1px solid var(--border-main); border-radius: 8px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Employee Name</th>
+              <th>Department</th>
+              <th>Leave Type</th>
+              <th>Schedule Period</th>
+              <th>Duration</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${requests.map(r => `
+              <tr>
+                <td class="font-bold text-main">
+                  <div>${r.employeeName || 'Employee'}</div>
+                  <div class="text-muted text-xs">${r.employeeCode || ''}</div>
+                </td>
+                <td><span class="badge badge-neutral">${r.department || 'Operations'}</span></td>
+                <td><span class="font-semibold text-sm">${r.leaveTypeName || r.leaveType || 'Paid Leave'}</span></td>
+                <td>
+                  <div class="font-semibold text-sm">${r.startDate} to ${r.endDate}</div>
+                </td>
+                <td style="font-weight: 700;">
+                  <span class="badge badge-success">${r.numberOfDays || r.daysCount || 1} Days</span>
+                </td>
+                <td><span class="badge badge-soft font-semibold" style="color: var(--success);">Approved</span></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  },
+
+  setCalendarSubTab(subTab) {
+    this.calendarSubTab = subTab;
+    Router.mountView("leave");
+  },
+
+  setHolidayFilter(filter) {
+    this.calendarFilter = filter;
+    this.refreshHolidayGrid();
+  },
+
+  setHolidayType(type) {
+    this.calendarType = type;
+    this.refreshHolidayGrid();
+  },
+
+  onSearchHolidays(val) {
+    this.calendarSearch = val;
+    this.refreshHolidayGrid();
+  },
+
+  refreshHolidayGrid() {
+    const container = document.getElementById('holiday-calendar-grid-container');
+    if (!container) {
+      Router.mountView("leave");
+      return;
+    }
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = String(now.getMonth() + 1).padStart(2, "0");
+    const curDay = String(now.getDate()).padStart(2, "0");
+    const todayIso = `${curYear}-${curMonth}-${curDay}`;
+
+    container.innerHTML = this.renderHolidaysGridHtml(this._cachedHolidays || [], todayIso);
+
+    // Update filter buttons styling
+    const buttons = document.querySelectorAll('.holiday-filter-btn');
+    buttons.forEach(btn => {
+      const f = btn.getAttribute('data-filter');
+      if (f === this.calendarFilter) {
+        btn.classList.add('active', 'btn-primary');
+        btn.classList.remove('btn-secondary');
+      } else {
+        btn.classList.remove('active', 'btn-primary');
+        btn.classList.add('btn-secondary');
+      }
+    });
   },
 
   // 5. LEAVE TYPES MASTER TAB
@@ -934,7 +1314,7 @@ const LeaveView = {
                 .join("")}
             </select>
             <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 6px; line-height: 1.4; padding: 6px 10px; background: var(--bg-hover); border-radius: var(--radius-sm); border-left: 3px solid var(--primary);">
-              <div><strong>Paid Leave (PL) Tenure Policy:</strong> &lt;6 Months = <strong>0 PL</strong> • 6 Months to 1 Year = <strong>12 Total PL (1 PL/month max)</strong> • &gt;1 Year = <strong>18 Total PL (3 PL/month max)</strong>. <em>Leaves cannot be carried forward to next year.</em></div>
+              <div><strong>Paid Leave (PL) Tenure Policy:</strong> &lt;6 Months = <strong>0 PL</strong> • 6+ Months = <strong>12 Total PL max (1 PL/month max)</strong> • <strong>Max 12 PL per year</strong>. <em>Leaves cannot be carried forward to next year.</em></div>
               ${balances?.PL?.quotaInfo?.ruleExplanation ? `<div style="color: var(--primary); font-weight: 600; margin-top: 3px;">Your Status: ${balances.PL.quotaInfo.ruleExplanation}</div>` : ''}
             </div>
           </div>
@@ -1222,14 +1602,19 @@ const LeaveView = {
                 <tr>
                   <td colspan="9" style="text-align: center; padding: 48px 24px;">
                     <div style="max-width: 480px; margin: 0 auto;">
-                      <div style="font-size: 2.5rem; margin-bottom: 12px;">📊</div>
+                      <div style="display: flex; justify-content: center; margin-bottom: 12px; color: var(--text-muted);">
+                        <svg width="42" height="42" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                      </div>
                       <h4 class="font-bold text-base" style="margin-bottom: 6px;">MySQL <code>leave_balances</code> Table is Currently Empty</h4>
                       <p class="text-secondary text-sm" style="margin-bottom: 16px;">
-                        No leave balance records exist in the database yet. Click below to automatically seed standard 18-day Paid Leave quotas for all active employees, or log historical/old leaves.
+                        No leave balance records exist in the database yet. Click below to automatically seed the official 12-employee PL Tracker (Max 12 PL), initialize standard quotas, or log historical leaves.
                       </p>
-                      <div class="flex items-center justify-center gap-2">
-                        <button class="btn btn-primary btn-sm" onclick="LeaveView.openInitBalancesModal()">
-                          <span>Initialize 2026 Quotas Now</span>
+                      <div class="flex items-center justify-center gap-2 flex-wrap">
+                        <button class="btn btn-primary btn-sm" onclick="LeaveView.seedOfficialPLTracker()">
+                          <span>Seed Official 12-Employee PL Tracker</span>
+                        </button>
+                        <button class="btn btn-secondary btn-sm" onclick="LeaveView.openInitBalancesModal()">
+                          <span>Initialize 12-Day Quotas</span>
                         </button>
                         <button class="btn btn-secondary btn-sm" onclick="LeaveView.openRecordOldLeaveModal()">
                           <span>+ Record Old Leave</span>
@@ -1274,7 +1659,7 @@ const LeaveView = {
                   </td>
                   <td style="text-align: right;">
                     <div class="flex items-center justify-end gap-1">
-                      <button class="btn btn-sm btn-secondary" onclick="LeaveView.openAdjustBalanceModal('${b.employee_id}', '${b.employee_code || ''}', '${(b.employee_name || '').replace(/'/g, "\\'")}', '${b.leave_type}', ${b.year || currentYear}, ${b.total_credited || 18}, ${b.used || 0}, ${b.available || 18})" title="Adjust Balance">
+                      <button class="btn btn-sm btn-secondary" onclick="LeaveView.openAdjustBalanceModal('${b.employee_id}', '${b.employee_code || ''}', '${(b.employee_name || '').replace(/'/g, "\\'")}', '${b.leave_type}', ${b.year || currentYear}, ${b.total_credited || 12}, ${b.used || 0}, ${b.available || 12})" title="Adjust Balance">
                         Edit Balance
                       </button>
                       <button class="btn btn-sm btn-secondary" onclick="LeaveView.openRecordOldLeaveModal('${b.employee_id}')" title="Log Past / Old Leave">
@@ -1314,7 +1699,7 @@ const LeaveView = {
           <div class="col-6 form-group">
             <label class="form-label required">Leave Scheme</label>
             <select id="init-bal-type" class="form-control">
-              <option value="Paid Leave" selected>Paid Leave (PL) — Official 18-Day Scheme</option>
+              <option value="Paid Leave (PL)" selected>Paid Leave (PL) — Official 12-Day Scheme</option>
               <option value="Casual Leave">Casual Leave (CL)</option>
               <option value="Sick Leave">Sick Leave (SL)</option>
               <option value="Earned Leave">Earned Leave (EL)</option>
@@ -1324,8 +1709,8 @@ const LeaveView = {
 
         <div class="form-group">
           <label class="form-label required">Standard Annual Quota (Days)</label>
-          <input type="number" id="init-bal-days" class="form-control" value="18" min="1" max="365" step="0.5" required />
-          <div class="form-hint">Diallo standard policy allocates 18 Paid Leaves annually (1.5 days accrued per month).</div>
+          <input type="number" id="init-bal-days" class="form-control" value="12" min="1" max="365" step="0.5" required />
+          <div class="form-hint">Diallo standard policy allocates 12 Paid Leaves annually (1 day accrued per month, max 12).</div>
         </div>
       `,
       footerHtml: `
@@ -1337,8 +1722,8 @@ const LeaveView = {
 
   async submitInitBalances() {
     const year = parseInt(document.getElementById('init-bal-year')?.value || '2026', 10);
-    const leaveType = document.getElementById('init-bal-type')?.value || 'Paid Leave';
-    const days = parseFloat(document.getElementById('init-bal-days')?.value || '18');
+    const leaveType = document.getElementById('init-bal-type')?.value || 'Paid Leave (PL)';
+    const days = parseFloat(document.getElementById('init-bal-days')?.value || '12');
 
     try {
       if (typeof Toast !== 'undefined') Toast.info('Seeding workforce leave balances into MySQL...');
@@ -1545,13 +1930,13 @@ const LeaveView = {
           </div>
           <div class="col-6 form-group">
             <label class="form-label required">Leave Scheme</label>
-            <input type="text" id="bulk-type" class="form-control" value="Paid Leave" />
+            <input type="text" id="bulk-type" class="form-control" value="Paid Leave (PL)" />
           </div>
         </div>
 
         <div class="form-group">
           <label class="form-label required">Paste Rows (CSV or Comma / Tab Separated)</label>
-          <textarea id="bulk-rows" class="form-control font-mono" rows="8" placeholder="D-001, 18, 3, 15&#10;D-002, 18, 5, 13&#10;D-003, 18, 0, 18"></textarea>
+          <textarea id="bulk-rows" class="form-control font-mono" rows="8" placeholder="D02122, 12, 12, 0&#10;D02119, 12, 7, 5&#10;D03592, 12, 10, 2&#10;D04677, 12, 7, 5"></textarea>
           <div class="form-hint">Format per line: <code>EmployeeCode, TotalCredited, UsedDays, AvailableDays</code></div>
         </div>
       `,
@@ -1565,7 +1950,7 @@ const LeaveView = {
   async submitBulkImport() {
     const raw = document.getElementById('bulk-rows')?.value || '';
     const year = parseInt(document.getElementById('bulk-year')?.value || '2026', 10);
-    const leaveType = document.getElementById('bulk-type')?.value || 'Paid Leave';
+    const leaveType = document.getElementById('bulk-type')?.value || 'Paid Leave (PL)';
 
     const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0 && !l.toLowerCase().startsWith('employee'));
     if (lines.length === 0) {
@@ -1578,7 +1963,7 @@ const LeaveView = {
       const parts = line.split(/[,\t]+/).map(p => p.trim());
       if (parts.length >= 1) {
         const code = parts[0];
-        const credited = parts.length >= 2 ? parseFloat(parts[1]) : 18.0;
+        const credited = parts.length >= 2 ? parseFloat(parts[1]) : 12.0;
         const used = parts.length >= 3 ? parseFloat(parts[2]) : 0.0;
         const avail = parts.length >= 4 ? parseFloat(parts[3]) : Math.max(0, credited - used);
         records.push({
@@ -1600,6 +1985,17 @@ const LeaveView = {
       this.switchTab('balances');
     } catch (err) {
       if (typeof Toast !== 'undefined') Toast.error(`Bulk import failed: ${err.message}`);
+    }
+  },
+
+  async seedOfficialPLTracker() {
+    try {
+      if (typeof Toast !== 'undefined') Toast.info('Seeding 12-employee official PL tracker into MySQL...');
+      const res = await leaveService.seedOfficialPLTracker();
+      if (typeof Toast !== 'undefined') Toast.success(res.message || 'Official PL Tracker seeded successfully!');
+      this.switchTab('balances');
+    } catch (err) {
+      if (typeof Toast !== 'undefined') Toast.error(`Seeding failed: ${err.message}`);
     }
   },
 

@@ -44,12 +44,53 @@ const attendanceSettingsService = {
     return true;
   },
 
+  // Default statutory paid holidays for India (2026 & 2027)
+  DEFAULT_STATUTORY_HOLIDAYS: [
+    { name: 'Republic Day', date: '2026-01-26', type: 'NATIONAL', status: 'ACTIVE' },
+    { name: 'Maha Shivratri', date: '2026-02-15', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Holi', date: '2026-03-04', type: 'FESTIVAL', status: 'ACTIVE' },
+    { name: 'Id-ul-Fitr (Ramzan)', date: '2026-03-21', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Mahavir Jayanti', date: '2026-03-31', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Good Friday', date: '2026-04-03', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Dr. B.R. Ambedkar Jayanti', date: '2026-04-14', type: 'NATIONAL', status: 'ACTIVE' },
+    { name: 'Maharashtra Day / May Day', date: '2026-05-01', type: 'REGIONAL', status: 'ACTIVE' },
+    { name: 'Buddha Purnima', date: '2026-05-31', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Bakrid / Eid-ul-Adha', date: '2026-05-27', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Muharram', date: '2026-06-26', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Independence Day', date: '2026-08-15', type: 'NATIONAL', status: 'ACTIVE' },
+    { name: 'Milad-un-Nabi', date: '2026-08-26', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Mahatma Gandhi Jayanti', date: '2026-10-02', type: 'NATIONAL', status: 'ACTIVE' },
+    { name: 'Dussehra / Vijayadashami', date: '2026-10-20', type: 'FESTIVAL', status: 'ACTIVE' },
+    { name: 'Diwali / Deepavali (Laxmi Puja)', date: '2026-11-08', type: 'FESTIVAL', status: 'ACTIVE' },
+    { name: 'Guru Nanak Jayanti', date: '2026-11-24', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Christmas Day', date: '2026-12-25', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'New Year\'s Day', date: '2027-01-01', type: 'COMPANY', status: 'ACTIVE' },
+    { name: 'Republic Day', date: '2027-01-26', type: 'NATIONAL', status: 'ACTIVE' },
+    { name: 'Maha Shivratri', date: '2027-03-06', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Holi', date: '2027-03-22', type: 'FESTIVAL', status: 'ACTIVE' },
+    { name: 'Good Friday', date: '2027-03-26', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Id-ul-Fitr', date: '2027-04-09', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Dr. B.R. Ambedkar Jayanti', date: '2027-04-14', type: 'NATIONAL', status: 'ACTIVE' },
+    { name: 'Maharashtra Day', date: '2027-05-01', type: 'REGIONAL', status: 'ACTIVE' },
+    { name: 'Buddha Purnima', date: '2027-05-20', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Eid-ul-Adha (Bakrid)', date: '2027-06-16', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Muharram', date: '2027-07-16', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Independence Day', date: '2027-08-15', type: 'NATIONAL', status: 'ACTIVE' },
+    { name: 'Janmashtami', date: '2027-08-25', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Milad-un-Nabi', date: '2027-09-15', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Mahatma Gandhi Jayanti', date: '2027-10-02', type: 'NATIONAL', status: 'ACTIVE' },
+    { name: 'Dussehra', date: '2027-10-10', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Diwali', date: '2027-10-29', type: 'FESTIVAL', status: 'ACTIVE' },
+    { name: 'Guru Nanak Jayanti', date: '2027-11-14', type: 'GAZETTED', status: 'ACTIVE' },
+    { name: 'Christmas Day', date: '2027-12-25', type: 'GAZETTED', status: 'ACTIVE' }
+  ],
+
   // 1. HOLIDAYS CRUD (100% Hostinger MySQL)
   async getHolidays(companyId = 'comp_diallo_india') {
     try {
       if (typeof apiClient !== 'undefined') {
         const res = await apiClient.get('attendance.php', { action: 'holidays' });
-        if (res && res.success && Array.isArray(res.holidays)) {
+        if (res && res.success && Array.isArray(res.holidays) && res.holidays.length > 0) {
           return res.holidays.map(h => ({
             id: h.id,
             name: h.name,
@@ -59,10 +100,10 @@ const attendanceSettingsService = {
           }));
         }
       }
-      return [];
+      return [...this.DEFAULT_STATUTORY_HOLIDAYS];
     } catch (e) {
-      console.warn('[attendanceSettingsService] Could not fetch holidays from MySQL:', e);
-      return [];
+      console.warn('[attendanceSettingsService] Could not fetch holidays from MySQL, using defaults:', e);
+      return [...this.DEFAULT_STATUTORY_HOLIDAYS];
     }
   },
 

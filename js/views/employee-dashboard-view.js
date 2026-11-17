@@ -39,7 +39,10 @@ const EmployeeDashboardView = {
 
     // Dynamic Current Week Attendance Rhythm (Mon – Fri)
     const now = new Date();
-    const todayIso = now.toISOString().slice(0, 10);
+    const curYear = now.getFullYear();
+    const curMonth = String(now.getMonth() + 1).padStart(2, "0");
+    const curDay = String(now.getDate()).padStart(2, "0");
+    const todayIso = `${curYear}-${curMonth}-${curDay}`;
     const dayOfWeek = now.getDay();
     const distToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
     const monday = new Date(now);
@@ -91,6 +94,21 @@ const EmployeeDashboardView = {
         ? Math.round((onTimeCount / pastLoggedCount) * 100)
         : 100;
 
+    // Real-Time Dynamic Company Holidays (India)
+    let allHolidays = [];
+    if (typeof attendanceSettingsService !== "undefined") {
+      try {
+        allHolidays = await attendanceSettingsService.getHolidays();
+      } catch (e) {
+        console.warn("Dashboard holidays fetch warning:", e);
+      }
+    }
+
+    const upcomingHolidays = (allHolidays || [])
+      .filter((h) => h.date >= todayIso && h.status !== "INACTIVE")
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(0, 3);
+
     return `
       <!-- Welcome Hero Banner -->
       <div class="welcome-banner animate-fade-in" style="margin-bottom: 24px;">
@@ -141,7 +159,7 @@ const EmployeeDashboardView = {
                   </div>
                   <span style="font-size: 0.72rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em;">Work Duration</span>
                 </div>
-                <span id="emp-work-target-badge" class="badge badge-neutral" style="font-size: 0.7rem; font-weight: 600;">${new Date().getDay() === 6 ? '5h' : '8h'} Target</span>
+                <span id="emp-work-target-badge" class="badge badge-neutral" style="font-size: 0.7rem; font-weight: 600;">${new Date().getDay() === 6 ? "5h" : "8h"} Target</span>
               </div>
               
               <div class="flex items-baseline justify-between" style="gap: 12px; margin-top: 2px;">
@@ -239,9 +257,10 @@ const EmployeeDashboardView = {
                 <!-- 3. Break Button -->
                 <button class="btn timecard-action-btn ${ESSView.isShiftCompletedToday ? "btn-secondary disabled" : !ESSView.isPunchedIn ? "btn-secondary disabled" : ESSView.isOnBreak ? "btn-warning" : "btn-secondary"}" id="emp-break-btn" onclick="ESSView.toggleBreak()" style="${ESSView.isShiftCompletedToday || !ESSView.isPunchedIn ? "opacity: 0.55; cursor: not-allowed;" : ESSView.isOnBreak ? "background: #d97706; border-color: #d97706; color: #ffffff;" : "color: #d97706; border-color: #fcd34d;"}${isTrainee ? " grid-column: span 2;" : ""}" ${ESSView.isShiftCompletedToday || !ESSView.isPunchedIn ? "disabled" : ""}>
                   <svg width="17" height="17" fill="${ESSView.isOnBreak ? "currentColor" : "none"}" viewBox="0 0 24 24" stroke="${ESSView.isOnBreak ? "none" : "currentColor"}">
-                    ${ESSView.isOnBreak
-                      ? '<polygon points="5 3 19 12 5 21 5 3"></polygon>'
-                      : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z M6 1v3M10 1v3M14 1v3"/>'
+                    ${
+                      ESSView.isOnBreak
+                        ? '<polygon points="5 3 19 12 5 21 5 3"></polygon>'
+                        : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z M6 1v3M10 1v3M14 1v3"/>'
                     }
                   </svg>
                   <span id="break-btn-text">${ESSView.isShiftCompletedToday ? "Break" : ESSView.isOnBreak ? "Resume" : "Break"}</span>
@@ -430,7 +449,7 @@ const EmployeeDashboardView = {
                 </div>
                 <div class="text-secondary" style="font-size: 0.85rem; font-weight: 600;">Tenure Entitlement Rule</div>
                 <div style="font-size: 0.82rem; font-weight: 600; color: var(--text-main); margin-top: 4px; line-height: 1.4;" id="emp-dash-tenure-rule">
-                  &lt;6m: 0 PL • 6m–1y: 12 PL (1/mo) • &gt;1y: 18 PL (3/mo)
+                  &lt;6m: 0 PL • 6m+: 12 Total PL (1/mo max) • Max 12 PL/year
                 </div>
                 <div class="text-muted" style="font-size: 0.75rem; margin-top: 4px;" id="emp-dash-tenure-status">No carry-forward to next year</div>
               </div>
@@ -519,53 +538,177 @@ const EmployeeDashboardView = {
           !isTrainee
             ? `
         <div class="col-span-6 card">
-          <div class="card-header">
+          <div class="card-header" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 18px 12px;">
             <div>
-              <div class="card-title">Upcoming Company Holidays (India)</div>
-              <div class="card-subtitle">Official statutory paid days-off</div>
+              <div class="card-title" style="display: flex; align-items: center; gap: 8px;">
+                <span>Upcoming Company Holidays</span>
+                <span class="badge badge-soft" style="font-size: 0.68rem; font-weight: 700; color: var(--primary);">India • Statutory</span>
+              </div>
+              <div class="card-subtitle">Official statutory paid days-off • Real-time calendar</div>
             </div>
-            <button class="btn btn-ghost btn-sm" onclick="Router.navigate('leave')">All Holidays</button>
+            <div class="flex items-center gap-2">
+              ${
+                upcomingHolidays.length > 0
+                  ? (() => {
+                      const firstDiff = Math.round(
+                        (new Date(upcomingHolidays[0].date + "T00:00:00") -
+                          new Date(todayIso + "T00:00:00")) /
+                          (1000 * 60 * 60 * 24),
+                      );
+                      const countdown =
+                        firstDiff === 0
+                          ? "Today"
+                          : firstDiff === 1
+                            ? "Tomorrow"
+                            : `In ${firstDiff} Days`;
+                      return `<span class="badge badge-primary font-bold" style="font-size: 0.72rem; box-shadow: 0 0 0 2px rgba(37,99,235,0.15);">${countdown}</span>`;
+                    })()
+                  : ""
+              }
+              <button class="btn btn-ghost btn-sm" onclick="Router.navigate('leave'); setTimeout(() => { if (window.LeaveView) LeaveView.switchTab('calendar'); }, 50);">All Holidays →</button>
+            </div>
           </div>
           <div class="card-body" style="padding: 0;">
             <div class="flex flex-col">
-              <div class="flex items-center justify-between" style="padding: 12px 18px; border-bottom: 1px solid var(--border-main);">
-                <div class="flex items-center gap-3">
-                  <span style="color: var(--primary); display: flex; align-items: center;">
-                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
-                  </span>
-                  <div>
-                    <div class="font-semibold text-main" style="font-size: 0.85rem;">Mahatma Gandhi Jayanti</div>
-                    <div class="text-muted" style="font-size: 0.75rem;">National Gazetted Holiday</div>
-                  </div>
+              ${
+                upcomingHolidays.length === 0
+                  ? `
+                <div style="padding: 28px 18px; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+                  No upcoming company holidays in the immediate schedule.
                 </div>
-                <span class="badge badge-primary">Oct 02, 2026</span>
-              </div>
+              `
+                  : (() => {
+                      const first = upcomingHolidays[0];
+                      const firstDate = new Date(first.date + "T00:00:00");
+                      const firstMonth = firstDate
+                        .toLocaleDateString("en-US", { month: "short" })
+                        .toUpperCase();
+                      const firstDay = firstDate.toLocaleDateString("en-US", {
+                        day: "2-digit",
+                      });
+                      const firstWeekday = firstDate.toLocaleDateString(
+                        "en-US",
+                        { weekday: "long" },
+                      );
+                      const firstDiff = Math.round(
+                        (new Date(first.date + "T00:00:00") -
+                          new Date(todayIso + "T00:00:00")) /
+                          (1000 * 60 * 60 * 24),
+                      );
+                      const firstRel =
+                        firstDiff === 0
+                          ? "Today"
+                          : firstDiff === 1
+                            ? "Tomorrow"
+                            : `In ${firstDiff} Days`;
+                      const firstIsNational =
+                        (first.type || "").toUpperCase() === "NATIONAL";
+                      const firstIsFestival =
+                        (first.type || "").toUpperCase() === "FESTIVAL";
+                      const firstTypeLabel = firstIsNational
+                        ? "National Gazetted"
+                        : firstIsFestival
+                          ? "Festival Holiday"
+                          : first.type
+                            ? `${first.type} Holiday`
+                            : "Corporate Holiday";
 
-              <div class="flex items-center justify-between" style="padding: 12px 18px; border-bottom: 1px solid var(--border-main);">
-                <div class="flex items-center gap-3">
-                  <span style="color: var(--warning); display: flex; align-items: center;">
-                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
-                  </span>
-                  <div>
-                    <div class="font-semibold text-main" style="font-size: 0.85rem;">Dussehra / Vijayadashami</div>
-                    <div class="text-muted" style="font-size: 0.75rem;">Festival Holiday</div>
-                  </div>
-                </div>
-                <span class="badge badge-primary">Oct 20, 2026</span>
-              </div>
+                      return `
+                        <!-- Featured Next Upcoming Holiday Banner -->
+                        <div style="margin: 12px 16px; padding: 12px 14px; background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(59, 130, 246, 0.04)); border: 1px solid rgba(37, 99, 235, 0.22); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                          <div class="flex items-center gap-3">
+                            <div style="width: 44px; height: 46px; border-radius: 8px; background: var(--primary); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; flex-shrink: 0; box-shadow: 0 2px 6px rgba(37,99,235,0.3);">
+                              <span style="font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">${firstMonth}</span>
+                              <span style="font-size: 1.15rem; font-weight: 800;">${firstDay}</span>
+                            </div>
+                            <div>
+                              <div class="flex items-center gap-2">
+                                <span class="font-bold text-main" style="font-size: 0.88rem;">${first.name}</span>
+                                <span class="badge badge-primary font-bold" style="font-size: 0.65rem; padding: 2px 6px;">Next Up</span>
+                              </div>
+                              <div class="text-muted" style="font-size: 0.74rem; margin-top: 2px;">
+                                ${firstWeekday} • ${firstTypeLabel}
+                              </div>
+                            </div>
+                          </div>
+                          <div style="text-align: right; flex-shrink: 0;">
+                            <span class="badge badge-primary font-bold" style="padding: 4px 10px; font-size: 0.76rem;">${firstRel}</span>
+                          </div>
+                        </div>
 
-              <div class="flex items-center justify-between" style="padding: 12px 18px;">
-                <div class="flex items-center gap-3">
-                  <span style="color: var(--warning); display: flex; align-items: center;">
-                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-                  </span>
-                  <div>
-                    <div class="font-semibold text-main" style="font-size: 0.85rem;">Diwali / Deepavali (Laxmi Puja)</div>
-                    <div class="text-muted" style="font-size: 0.75rem;">Festival Holiday</div>
-                  </div>
-                </div>
-                <span class="badge badge-primary">Nov 08, 2026</span>
-              </div>
+                        <!-- Subsequent Upcoming Holidays -->
+                        ${upcomingHolidays
+                          .slice(1)
+                          .map((h, sIdx) => {
+                            const hDate = new Date(h.date + "T00:00:00");
+                            const mShort = hDate
+                              .toLocaleDateString("en-US", { month: "short" })
+                              .toUpperCase();
+                            const dNum = hDate.toLocaleDateString("en-US", {
+                              day: "2-digit",
+                            });
+                            const wDay = hDate.toLocaleDateString("en-US", {
+                              weekday: "short",
+                            });
+                            const dBadge = hDate.toLocaleDateString("en-US", {
+                              month: "short",
+                              day: "2-digit",
+                              year: "numeric",
+                            });
+                            const diff = Math.round(
+                              (new Date(h.date + "T00:00:00") -
+                                new Date(todayIso + "T00:00:00")) /
+                                (1000 * 60 * 60 * 24),
+                            );
+                            const rel =
+                              diff <= 30
+                                ? `In ${diff} days`
+                                : diff <= 60
+                                  ? `In ~${Math.round(diff / 30)} months`
+                                  : `Next year`;
+                            const isNat =
+                              (h.type || "").toUpperCase() === "NATIONAL";
+                            const isFest =
+                              (h.type || "").toUpperCase() === "FESTIVAL";
+                            const tLabel = isNat
+                              ? "National Holiday"
+                              : isFest
+                                ? "Festival Holiday"
+                                : h.type
+                                  ? `${h.type} Holiday`
+                                  : "Paid Holiday";
+
+                            return `
+                            <div class="flex items-center justify-between" style="padding: 10px 16px; border-top: 1px solid var(--border-main); transition: background 0.15s ease;">
+                              <div class="flex items-center gap-3">
+                                <div style="width: 36px; height: 38px; border-radius: 6px; background: var(--bg-hover); border: 1px solid var(--border-main); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; flex-shrink: 0;">
+                                  <span style="font-size: 0.55rem; font-weight: 700; color: var(--primary); text-transform: uppercase;">${mShort}</span>
+                                  <span style="font-size: 0.95rem; font-weight: 700; color: var(--text-main); margin-top: 1px;">${dNum}</span>
+                                </div>
+                                <div>
+                                  <div class="font-semibold text-main" style="font-size: 0.84rem;">${h.name}</div>
+                                  <div class="text-muted" style="font-size: 0.72rem;">${wDay} • ${tLabel}</div>
+                                </div>
+                              </div>
+                              <div class="flex items-center gap-2">
+                                <span class="text-muted" style="font-size: 0.74rem;">${rel}</span>
+                                <span class="badge badge-neutral" style="font-size: 0.72rem; white-space: nowrap;">${dBadge}</span>
+                              </div>
+                            </div>
+                          `;
+                          })
+                          .join("")}
+
+                        <!-- Card Footer Link -->
+                        <div style="padding: 10px 16px; background: var(--bg-hover); border-top: 1px solid var(--border-main); display: flex; align-items: center; justify-content: space-between; font-size: 0.75rem;">
+                          <span class="text-muted">37 statutory holidays configured for 2026-2027</span>
+                          <a href="#leave" onclick="setTimeout(() => { if (window.LeaveView) LeaveView.switchTab('calendar'); }, 50);" style="color: var(--primary); font-weight: 600; text-decoration: none; display: flex; align-items: center; gap: 4px;">
+                            View Full Holiday Calendar →
+                          </a>
+                        </div>
+                      `;
+                    })()
+              }
             </div>
           </div>
         </div>

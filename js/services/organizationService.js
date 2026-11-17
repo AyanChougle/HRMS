@@ -484,6 +484,10 @@ const organizationService = {
   // 6. HOLIDAY CALENDAR & MANAGEMENT
   async getHolidays(companyId = this.DEFAULT_COMPANY_ID, year = new Date().getFullYear()) {
     try {
+      if (typeof attendanceSettingsService !== 'undefined') {
+        const hList = await attendanceSettingsService.getHolidays(companyId);
+        if (hList && hList.length > 0) return hList;
+      }
       const snap = await db.collection('holidays')
         .where('companyId', '==', companyId)
         .get();

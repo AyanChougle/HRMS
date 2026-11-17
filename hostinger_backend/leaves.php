@@ -297,8 +297,8 @@ if ($method === 'POST') {
         }
 
         $year = intval($input['year'] ?? date('Y'));
-        $standardQuota = floatval($input['standard_quota'] ?? 18.0);
-        $leaveType = trim($input['leave_type'] ?? 'Paid Leave');
+        $standardQuota = floatval($input['standard_quota'] ?? 12.0);
+        $leaveType = trim($input['leave_type'] ?? 'Paid Leave (PL)');
 
         // Fetch all active employees
         $empStmt = $pdo->query("SELECT id, employee_code, full_name, date_of_joining FROM employees WHERE status = 'ACTIVE' OR status IS NULL");
@@ -332,9 +332,9 @@ if ($method === 'POST') {
         }
 
         $empId = trim($input['employee_id'] ?? '');
-        $leaveType = trim($input['leave_type'] ?? 'Paid Leave');
+        $leaveType = trim($input['leave_type'] ?? 'Paid Leave (PL)');
         $year = intval($input['year'] ?? date('Y'));
-        $credited = floatval($input['total_credited'] ?? 18.0);
+        $credited = floatval($input['total_credited'] ?? 12.0);
         $used = floatval($input['used'] ?? 0.0);
         $available = isset($input['available']) ? floatval($input['available']) : max(0.0, $credited - $used);
 
@@ -427,7 +427,7 @@ if ($method === 'POST') {
         if ($leaveType !== 'Unpaid Leave' && $leaveType !== 'LWP') {
             $updBal = $pdo->prepare("
                 INSERT INTO leave_balances (employee_id, leave_type, year, total_credited, used, available)
-                VALUES (:eid, :lt, :y, 18.0, :days, GREATEST(0, 18.0 - :days2))
+                VALUES (:eid, :lt, :y, 12.0, :days, GREATEST(0, 12.0 - :days2))
                 ON DUPLICATE KEY UPDATE 
                     used = used + :days3,
                     available = GREATEST(0, available - :days4),
@@ -480,9 +480,9 @@ if ($method === 'POST') {
                 $emp = $empStmt->fetch();
                 $targetId = $emp ? $emp['id'] : $codeOrId;
 
-                $lt = trim($r['leave_type'] ?? 'Paid Leave');
+                $lt = trim($r['leave_type'] ?? 'Paid Leave (PL)');
                 $year = intval($r['year'] ?? date('Y'));
-                $credited = floatval($r['total_credited'] ?? $r['credited'] ?? 18.0);
+                $credited = floatval($r['total_credited'] ?? $r['credited'] ?? 12.0);
                 $used = floatval($r['used'] ?? 0.0);
                 $avail = isset($r['available']) ? floatval($r['available']) : max(0.0, $credited - $used);
 
@@ -504,6 +504,206 @@ if ($method === 'POST') {
         } catch (\Throwable $t) {
             $pdo->rollBack();
             json_out(["success" => false, "error" => "Bulk import error: " . $t->getMessage()], 500);
+        }
+    }
+
+    // 6B. Seed Official 12-Employee PL Tracker into Database
+    if ($action === 'seed_official_pl_tracker') {
+        if (!in_array($userRole, ['ADMIN', 'HR', 'OPS', 'SUPER_ADMIN', 'COMPANY_ADMIN'])) {
+            json_out(["success" => false, "error" => "Unauthorized."], 403);
+        }
+
+        $trackerEmployees = [
+            [
+                'code' => 'D02122',
+                'name' => 'Rushikesh Ravindra Budar',
+                'doj' => '2022-08-10',
+                'entitlement' => 12.0,
+                'used' => 12.0,
+                'balance' => 0.0,
+                'dates' => ['2026-05-13', '2026-06-08', '2026-06-17', '2026-06-18', '2026-07-15', '2026-07-29', '2026-08-06', '2026-08-08', '2026-08-10', '2026-09-15', '2026-09-16', '2026-09-17']
+            ],
+            [
+                'code' => 'D02119',
+                'name' => 'Arshad Abdul Majothi',
+                'doj' => '2023-08-10',
+                'entitlement' => 12.0,
+                'used' => 7.0,
+                'balance' => 5.0,
+                'dates' => ['2026-05-04', '2026-06-01', '2026-06-02', '2026-06-03', '2026-07-25', '2026-08-19', '2026-09-02']
+            ],
+            [
+                'code' => 'D03592',
+                'name' => 'Omkar Tapshale',
+                'doj' => '2024-03-02',
+                'entitlement' => 12.0,
+                'used' => 10.0,
+                'balance' => 2.0,
+                'dates' => ['2026-05-02', '2026-05-04', '2026-05-05', '2026-06-19', '2026-07-02', '2026-07-03', '2026-07-04', '2026-08-08', '2026-08-13', '2026-08-29']
+            ],
+            [
+                'code' => 'D04677',
+                'name' => 'Ankita Gothi',
+                'doj' => '2024-08-20',
+                'entitlement' => 12.0,
+                'used' => 7.0,
+                'balance' => 5.0,
+                'dates' => ['2026-05-09', '2026-05-11', '2026-05-12', '2026-08-08', '2026-09-19', '2026-09-25', '2026-09-26']
+            ],
+            [
+                'code' => 'D02026',
+                'name' => 'Shailu Munda',
+                'doj' => '2024-06-20',
+                'entitlement' => 12.0,
+                'used' => 8.0,
+                'balance' => 4.0,
+                'dates' => ['2026-05-06', '2026-06-19', '2026-07-21', '2026-08-10', '2026-08-25', '2026-09-10', '2026-09-25', '2026-09-26']
+            ],
+            [
+                'code' => 'D04785',
+                'name' => 'Ashwini Khedekar',
+                'doj' => '2024-09-10',
+                'entitlement' => 12.0,
+                'used' => 8.0,
+                'balance' => 4.0,
+                'dates' => ['2026-05-04', '2026-06-15', '2026-07-08', '2026-08-12', '2026-09-15', '2026-09-21', '2026-09-28', '2026-10-14']
+            ],
+            [
+                'code' => 'D00914',
+                'name' => 'Adil Khan',
+                'doj' => '2024-05-01',
+                'entitlement' => 12.0,
+                'used' => 12.0,
+                'balance' => 0.0,
+                'dates' => ['2026-05-14', '2026-06-01', '2026-06-02', '2026-06-03', '2026-07-02', '2026-07-23', '2026-08-05', '2026-08-21', '2026-09-05', '2026-09-11', '2026-09-22', '2026-09-29']
+            ],
+            [
+                'code' => 'D04421',
+                'name' => 'Viren Gupta',
+                'doj' => '2024-07-10',
+                'entitlement' => 12.0,
+                'used' => 12.0,
+                'balance' => 0.0,
+                'dates' => ['2026-05-19', '2026-06-01', '2026-06-02', '2026-06-03', '2026-07-20', '2026-07-21', '2026-07-22', '2026-08-01', '2026-08-03', '2026-08-31', '2026-09-09', '2026-09-16']
+            ],
+            [
+                'code' => 'D02765',
+                'name' => 'Mayur Kaskar',
+                'doj' => '2023-10-10',
+                'entitlement' => 12.0,
+                'used' => 9.0,
+                'balance' => 3.0,
+                'dates' => ['2026-05-09', '2026-07-20', '2026-08-05', '2026-08-06', '2026-08-07', '2026-09-21', '2026-09-22', '2026-09-23', '2026-10-17']
+            ],
+            [
+                'code' => 'D00028',
+                'name' => 'Saif Shaikh',
+                'doj' => '2025-07-01',
+                'entitlement' => 9.0,
+                'used' => 4.0,
+                'balance' => 5.0,
+                'dates' => ['2026-08-19', '2026-09-10', '2026-09-24', '2026-09-30']
+            ],
+            [
+                'code' => 'D06812',
+                'name' => 'Rithik Shukla',
+                'doj' => '2025-08-01',
+                'entitlement' => 7.5,
+                'used' => 6.0,
+                'balance' => 1.5,
+                'dates' => ['2026-08-04', '2026-08-05', '2026-08-06', '2026-09-10', '2026-09-11', '2026-10-12']
+            ],
+            [
+                'code' => 'D06979',
+                'name' => 'Chaitanya Dharmnath Patil',
+                'doj' => '2025-09-11',
+                'entitlement' => 4.5,
+                'used' => 0.0,
+                'balance' => 4.5,
+                'dates' => []
+            ]
+        ];
+
+        $balStmt = $pdo->prepare("
+            INSERT INTO leave_balances (employee_id, leave_type, year, total_credited, used, available)
+            VALUES (:eid, 'Paid Leave (PL)', 2026, :tc, :used, :avail)
+            ON DUPLICATE KEY UPDATE 
+                total_credited = :tc2,
+                used = :used2,
+                available = :avail2,
+                updated_at = CURRENT_TIMESTAMP
+        ");
+
+        $checkApp = $pdo->prepare("
+            SELECT id FROM leave_applications 
+            WHERE (employee_id = :eid OR employee_code = :c) AND start_date = :sd AND leave_type = 'Paid Leave (PL)' 
+            LIMIT 1
+        ");
+
+        $appStmt = $pdo->prepare("
+            INSERT INTO leave_applications (
+                employee_id, employee_code, employee_name, department, leave_type,
+                start_date, end_date, days_count, is_half_day, reason,
+                status, approved_by_name, reviewed_at
+            ) VALUES (
+                :eid, :code, :name, :dept, 'Paid Leave (PL)',
+                :sd, :sd, 1.0, 0, 'Official 2026 PL Tracker Record',
+                'APPROVED', 'Omkar Tapshale (MANAGER)', NOW()
+            )
+        ");
+
+        $balCount = 0;
+        $appCount = 0;
+
+        $pdo->beginTransaction();
+        try {
+            foreach ($trackerEmployees as $empData) {
+                $code = $empData['code'];
+                $empRowStmt = $pdo->prepare("SELECT id, department, full_name FROM employees WHERE employee_code = :c OR id = :id LIMIT 1");
+                $empRowStmt->execute([':c' => $code, ':id' => $code]);
+                $emp = $empRowStmt->fetch();
+
+                $targetId = $emp ? $emp['id'] : $code;
+                $empName = $emp && !empty($emp['full_name']) ? $emp['full_name'] : $empData['name'];
+                $empDept = $emp && !empty($emp['department']) ? $emp['department'] : 'Operations';
+
+                // 1. Update/Insert leave_balances
+                $balStmt->execute([
+                    ':eid' => $targetId,
+                    ':tc' => $empData['entitlement'],
+                    ':used' => $empData['used'],
+                    ':avail' => $empData['balance'],
+                    ':tc2' => $empData['entitlement'],
+                    ':used2' => $empData['used'],
+                    ':avail2' => $empData['balance']
+                ]);
+                $balCount++;
+
+                // 2. Insert individual approved PL applications
+                foreach ($empData['dates'] as $leaveDate) {
+                    $checkApp->execute([':eid' => $targetId, ':c' => $code, ':sd' => $leaveDate]);
+                    if (!$checkApp->fetch()) {
+                        $appStmt->execute([
+                            ':eid' => $targetId,
+                            ':code' => $code,
+                            ':name' => $empName,
+                            ':dept' => $empDept,
+                            ':sd' => $leaveDate
+                        ]);
+                        $appCount++;
+                    }
+                }
+            }
+            $pdo->commit();
+            json_out([
+                "success" => true,
+                "balances_seeded" => $balCount,
+                "applications_seeded" => $appCount,
+                "message" => "Successfully seeded {$balCount} employee PL balances (Max PL = 12) and {$appCount} approved PL date records."
+            ]);
+        } catch (\Throwable $t) {
+            $pdo->rollBack();
+            json_out(["success" => false, "error" => "Seeding error: " . $t->getMessage()], 500);
         }
     }
 
