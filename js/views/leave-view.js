@@ -821,30 +821,10 @@ const LeaveView = {
             <!-- Timing Filter Pills -->
             <div class="calendar-toolbar-pills">
               <span class="calendar-toolbar-label">VIEW:</span>
-              <button 
-                class="btn btn-sm holiday-filter-btn ${this.calendarFilter === 'upcoming' ? 'active btn-primary' : 'btn-secondary'}" 
-                data-filter="upcoming" 
-                onclick="LeaveView.setHolidayFilter('upcoming')">
-                Upcoming (${upcomingHolidays.length})
-              </button>
-              <button 
-                class="btn btn-sm holiday-filter-btn ${this.calendarFilter === '2026' ? 'active btn-primary' : 'btn-secondary'}" 
-                data-filter="2026" 
-                onclick="LeaveView.setHolidayFilter('2026')">
-                Year 2026 (${holidays2026.length})
-              </button>
-              <button 
-                class="btn btn-sm holiday-filter-btn ${this.calendarFilter === '2027' ? 'active btn-primary' : 'btn-secondary'}" 
-                data-filter="2027" 
-                onclick="LeaveView.setHolidayFilter('2027')">
-                Year 2027 (${holidays2027.length})
-              </button>
-              <button 
-                class="btn btn-sm holiday-filter-btn ${this.calendarFilter === 'all' ? 'active btn-primary' : 'btn-secondary'}" 
-                data-filter="all" 
-                onclick="LeaveView.setHolidayFilter('all')">
-                All Holidays (${sortedHolidays.length})
-              </button>
+              <button class="btn btn-sm holiday-filter-btn ${this.calendarFilter === 'upcoming' ? 'active btn-primary' : 'btn-secondary'}" data-filter="upcoming" onclick="LeaveView.setHolidayFilter('upcoming')">Upcoming (${upcomingHolidays.length})</button>
+              <button class="btn btn-sm holiday-filter-btn ${this.calendarFilter === '2026' ? 'active btn-primary' : 'btn-secondary'}" data-filter="2026" onclick="LeaveView.setHolidayFilter('2026')">Year 2026 (${holidays2026.length})</button>
+              <button class="btn btn-sm holiday-filter-btn ${this.calendarFilter === '2027' ? 'active btn-primary' : 'btn-secondary'}" data-filter="2027" onclick="LeaveView.setHolidayFilter('2027')">Year 2027 (${holidays2027.length})</button>
+              <button class="btn btn-sm holiday-filter-btn ${this.calendarFilter === 'all' ? 'active btn-primary' : 'btn-secondary'}" data-filter="all" onclick="LeaveView.setHolidayFilter('all')">All Holidays (${sortedHolidays.length})</button>
             </div>
 
             <!-- Category & Search Filters -->

@@ -1222,7 +1222,7 @@ try {
                 // Resume daily shift: reset check_out, keep original check_in and check_in_iso
                 $pdo->prepare("
                     UPDATE attendance_records 
-                    SET check_out = NULL, check_out_iso = NULL, status = 'PRESENT', is_on_break = 0, updated_at = CURRENT_TIMESTAMP
+                    SET check_out = NULL, check_out_iso = NULL, status = CASE WHEN late_minutes > 0 THEN 'LATE' ELSE 'PRESENT' END, is_on_break = 0, updated_at = CURRENT_TIMESTAMP
                     WHERE id = :id
                 ")->execute([':id' => $existing['id']]);
 

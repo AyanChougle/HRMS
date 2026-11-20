@@ -195,14 +195,22 @@ const attendanceService = {
       // Saturday shift = 5 hours work target (6h total with 1h break). Overtime is only beyond 5h on Sat (8h on Weekdays).
       r.overtimeMinutes = workedMinutes > targetWorkMins ? (workedMinutes - targetWorkMins) : 0;
 
-      // Ensure status is valid after checkOut
-      if (!r.status || r.status === 'ON_BREAK') {
-        r.status = workedMinutes < halfDayCutoff ? 'HALF_DAY' : (r.lateMinutes > 0 ? 'LATE' : 'PRESENT');
+      // Ensure status accurately reflects Half Day, Late mark, or On Time
+      if (r.status !== 'REGULARIZED') {
+        if (workedMinutes < halfDayCutoff) {
+          r.status = 'HALF_DAY';
+        } else if (!r.status || r.status === 'ON_BREAK' || r.status === 'PRESENT') {
+          r.status = (r.lateMinutes > 0 ? 'LATE' : 'PRESENT');
+        }
       }
     } else if (r.checkIn && (!r.checkOut || r.checkOut === '-')) {
       r.isOpenShift = true;
-      if (!r.status || r.status === 'PRESENT') {
-        r.status = (r.lateMinutes > 0 ? 'LATE' : 'PRESENT');
+      if (r.status !== 'REGULARIZED' && (!r.status || r.status === 'PRESENT' || r.status === 'ON_BREAK')) {
+        if (r.isOnBreak || r.status === 'ON_BREAK') {
+          r.status = 'ON_BREAK';
+        } else {
+          r.status = (r.lateMinutes > 0 ? 'LATE' : 'PRESENT');
+        }
       }
       const inMins = this.time12ToMinutes(r.checkIn);
       const isToday = !r.date || r.date === this.getCompanyLocalDate();
@@ -887,8 +895,9 @@ const attendanceService = {
         const st = (d.status || '').toString().toUpperCase().trim();
         const checkInVal = d.checkIn || d.check_in;
         const hasPunchIn = Boolean(checkInVal && checkInVal !== '—' && checkInVal !== '-');
+        const lateMins = Number(d.lateMinutes || d.late_minutes || 0);
         const isHalfDay = st === 'HALF_DAY';
-        const isLate = st === 'LATE';
+        const isLate = (st === 'LATE' || (lateMins > 0 && st !== 'REGULARIZED'));
 
         if (isHalfDay) {
           present++;
@@ -951,16 +960,392 @@ const attendanceService = {
     }
   },
 
+  // Dynamic Current Week Attendance Rhythm (Mon – Sat)
+  async getWeeklyRhythm(employeeId = null, employeeCode = null) {
+    const empId = employeeCode || employeeId || AuthGuard.userProfile?.employeeCode || AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid || '';
+    const myEmpCode = employeeCode || AuthGuard.userProfile?.employeeCode || '';
+
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = String(now.getMonth() + 1).padStart(2, "0");
+    const curDay = String(now.getDate()).padStart(2, "0");
+    const todayIso = `${curYear}-${curMonth}-${curDay}`;
+
+    // Monday of current week
+    const dayOfWeek = now.getDay();
+    const distToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const monday = new Date(now);
+    monday.setDate(now.getDate() + distToMon);
+
+    const weekDays = [];
+    const dayNames = ["MON", "TUE", "WED", "THU", "FRI", "SAT"];
+    const weekIsoDates = [];
+    for (let i = 0; i < 6; i++) {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      weekIsoDates.push(iso);
+      weekDays.push({
+        name: dayNames[i],
+        iso,
+        isSaturday: (i === 5),
+        isToday: (iso === todayIso),
+        isPast: (iso < todayIso),
+        isFuture: (iso > todayIso),
+      });
+    }
+
+    // Parallel fetch: attendance records, today record, holidays, and leaves
+    const [records, todayRec, holidays, approvedLeaves] = await Promise.all([
+      this.getAttendanceRecords({ employeeId: empId, employeeCode: myEmpCode }).catch(() => []),
+      this.getTodayRecord(empId).catch(() => null),
+      (typeof attendanceSettingsService !== 'undefined' ? attendanceSettingsService.getHolidays() : []).catch(() => []),
+      (typeof apiClient !== 'undefined' ? apiClient.get('leaves.php', { employee_id: empId, status: 'APPROVED' }).catch(() => null) : null)
+    ]);
+
+    const attMap = new Map();
+    if (Array.isArray(records)) {
+      records.forEach(r => {
+        if (r && r.date) attMap.set(r.date, r);
+      });
+    }
+    if (todayRec && todayRec.date) {
+      const existing = attMap.get(todayRec.date) || {};
+      attMap.set(todayRec.date, { ...existing, ...todayRec });
+    }
+
+    // Holiday map: date -> name
+    const holidayMap = new Map();
+    if (Array.isArray(holidays)) {
+      holidays.forEach(h => {
+        if (h && h.date) holidayMap.set(h.date, h.name || 'Holiday');
+      });
+    }
+
+    // Approved leaves set of dates
+    const leaveDateSet = new Set();
+    const leavesList = (approvedLeaves && Array.isArray(approvedLeaves.leaves)) ? approvedLeaves.leaves :
+                       ((approvedLeaves && Array.isArray(approvedLeaves.applications)) ? approvedLeaves.applications : []);
+    leavesList.forEach(l => {
+      const sDate = l.start_date || l.startDate;
+      const eDate = l.end_date || l.endDate || sDate;
+      if (sDate) {
+        weekIsoDates.forEach(wIso => {
+          if (wIso >= sDate && wIso <= eDate) {
+            leaveDateSet.add(wIso);
+          }
+        });
+      }
+    });
+
+    let onTimeCount = 0;
+    let lateCount = 0;
+    let halfDayCount = 0;
+    let absentCount = 0;
+    let evaluatedDays = 0;
+
+    const renderedDays = weekDays.map(wd => {
+      const rec = attMap.get(wd.iso);
+      const isHoliday = holidayMap.has(wd.iso);
+      const isLeave = leaveDateSet.has(wd.iso);
+
+      let badgeClass = "badge-neutral";
+      let badgeStyle = "";
+      let statusLabel = "Scheduled";
+      let iconColor = "var(--text-muted)";
+      let iconPath = "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z";
+      let cardBg = "var(--bg-hover)";
+      let borderStyle = "1px solid var(--border-main)";
+
+      if (wd.isToday) {
+        cardBg = "var(--primary-light)";
+        borderStyle = "1px solid var(--primary)";
+        iconColor = "var(--primary)";
+
+        const liveRec = rec || todayRec;
+        const hasCheckIn = Boolean(liveRec && liveRec.checkIn && liveRec.checkIn !== '—' && liveRec.checkIn !== '-');
+        const hasCheckOut = Boolean(liveRec && liveRec.checkOut && liveRec.checkOut !== '—' && liveRec.checkOut !== '-');
+        const isSat = wd.isSaturday;
+        const halfDayCutoff = isSat ? 180 : 240;
+        const workedMins = liveRec?.workedMinutes || 0;
+        const lateMins = Number(liveRec?.lateMinutes || liveRec?.late_minutes || 0);
+        const isLate = Boolean(liveRec && (liveRec.status === 'LATE' || lateMins > 0));
+        const isHalfDay = Boolean(liveRec && (liveRec.status === 'HALF_DAY' || (hasCheckOut && workedMins > 0 && workedMins < halfDayCutoff)));
+
+        if (hasCheckOut) {
+          evaluatedDays++;
+          if (isHalfDay) {
+            halfDayCount++;
+            badgeClass = "badge-warning";
+            badgeStyle = "background: rgba(234, 88, 12, 0.12); color: #ea580c; border: 1px solid rgba(234, 88, 12, 0.3);";
+            statusLabel = "Half Day";
+            iconColor = "#ea580c";
+          } else if (liveRec.status === 'REGULARIZED') {
+            onTimeCount++;
+            badgeClass = "badge-primary";
+            statusLabel = "Regularized";
+            iconColor = "var(--primary)";
+            iconPath = "M5 13l4 4L19 7";
+          } else if (isLate) {
+            lateCount++;
+            badgeClass = "badge-warning";
+            statusLabel = lateMins > 0 ? `Late (+${lateMins}m)` : "Late";
+            iconColor = "var(--warning)";
+            iconPath = "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z";
+          } else {
+            onTimeCount++;
+            badgeClass = "badge-success";
+            statusLabel = "Completed";
+            iconColor = "var(--success)";
+            iconPath = "M5 13l4 4L19 7";
+          }
+        } else if (hasCheckIn) {
+          evaluatedDays++;
+          if (liveRec.isOnBreak || (typeof ESSView !== 'undefined' && ESSView.isOnBreak)) {
+            badgeClass = "badge-warning";
+            statusLabel = "On Break";
+            iconColor = "var(--warning)";
+            iconPath = "M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z M6 1v3M10 1v3M14 1v3";
+          } else if (isLate) {
+            lateCount++;
+            badgeClass = "badge-warning";
+            statusLabel = lateMins > 0 ? `Late (+${lateMins}m)` : "Late";
+            iconColor = "var(--warning)";
+            iconPath = "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z";
+          } else {
+            onTimeCount++;
+            badgeClass = "badge-primary";
+            statusLabel = "Active";
+            iconColor = "var(--primary)";
+          }
+        } else {
+          // Not checked in yet today
+          if (isHoliday) {
+            badgeClass = "badge-info";
+            statusLabel = "Holiday";
+            iconColor = "var(--info)";
+          } else if (isLeave) {
+            badgeClass = "badge-info";
+            statusLabel = "Leave";
+            iconColor = "var(--info)";
+          } else {
+            badgeClass = "badge-neutral";
+            statusLabel = "Pending";
+            iconColor = "var(--text-muted)";
+          }
+        }
+      } else if (wd.isPast) {
+        if (rec) {
+          const isSat = wd.isSaturday;
+          const halfDayCutoff = isSat ? 180 : 240;
+          const workedMins = rec.workedMinutes !== undefined ? rec.workedMinutes : 0;
+          const lateMins = Number(rec.lateMinutes || rec.late_minutes || 0);
+          const isHalfDay = (rec.status === 'HALF_DAY') || (rec.checkIn && rec.checkOut && rec.checkOut !== '-' && workedMins > 0 && workedMins < halfDayCutoff);
+          const isLate = (rec.status === 'LATE') || (lateMins > 0 && rec.status !== 'REGULARIZED');
+
+          evaluatedDays++;
+          if (isHalfDay) {
+            halfDayCount++;
+            badgeClass = "badge-warning";
+            badgeStyle = "background: rgba(234, 88, 12, 0.12); color: #ea580c; border: 1px solid rgba(234, 88, 12, 0.3);";
+            statusLabel = "Half Day";
+            iconColor = "#ea580c";
+          } else if (rec.status === 'REGULARIZED') {
+            onTimeCount++;
+            badgeClass = "badge-primary";
+            statusLabel = "Regularized";
+            iconColor = "var(--primary)";
+            iconPath = "M5 13l4 4L19 7";
+          } else if (isLate) {
+            lateCount++;
+            badgeClass = "badge-warning";
+            statusLabel = lateMins > 0 ? `Late (+${lateMins}m)` : "Late";
+            iconColor = "var(--warning)";
+            iconPath = "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z";
+          } else if (rec.status === 'LEAVE' || rec.status === 'ON_LEAVE') {
+            evaluatedDays--; // leave does not penalize punctuality
+            badgeClass = "badge-info";
+            statusLabel = "Leave";
+            iconColor = "var(--info)";
+            iconPath = "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z";
+          } else if (rec.status === 'ABSENT') {
+            absentCount++;
+            badgeClass = "badge-danger";
+            statusLabel = "Absent";
+            iconColor = "var(--danger)";
+            iconPath = "M6 18L18 6M6 6l12 12";
+          } else if (rec.status === 'PRESENT' || (rec.checkIn && (!rec.lateMinutes || rec.lateMinutes === 0))) {
+            onTimeCount++;
+            badgeClass = "badge-success";
+            statusLabel = "On Time";
+            iconColor = "var(--success)";
+            iconPath = "M5 13l4 4L19 7";
+          } else {
+            badgeClass = "badge-neutral";
+            statusLabel = rec.status || "Logged";
+            iconColor = "var(--text-muted)";
+          }
+        } else {
+          // Past day without record
+          if (isHoliday) {
+            badgeClass = "badge-info";
+            statusLabel = "Holiday";
+            iconColor = "var(--info)";
+            iconPath = "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z";
+          } else if (isLeave) {
+            badgeClass = "badge-info";
+            statusLabel = "Leave";
+            iconColor = "var(--info)";
+            iconPath = "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z";
+          } else {
+            evaluatedDays++;
+            absentCount++;
+            badgeClass = "badge-danger";
+            statusLabel = "Absent";
+            iconColor = "var(--danger)";
+            iconPath = "M6 18L18 6M6 6l12 12";
+          }
+        }
+      } else {
+        // Future day
+        if (isHoliday) {
+          badgeClass = "badge-info";
+          statusLabel = "Holiday";
+          iconColor = "var(--info)";
+        } else if (isLeave) {
+          badgeClass = "badge-info";
+          statusLabel = "Leave";
+          iconColor = "var(--info)";
+        } else {
+          badgeClass = "badge-neutral";
+          statusLabel = "Scheduled";
+          iconColor = "var(--text-muted)";
+        }
+      }
+
+      return {
+        ...wd,
+        badgeClass,
+        badgeStyle,
+        statusLabel,
+        iconColor,
+        iconPath,
+        cardBg,
+        borderStyle
+      };
+    });
+
+    const punctualityRate = evaluatedDays > 0 ? Math.round((onTimeCount / evaluatedDays) * 100) : 100;
+    const punctualityColor = punctualityRate >= 90 ? 'var(--success)' : (punctualityRate >= 70 ? 'var(--warning)' : 'var(--danger)');
+
+    return {
+      weekDays: renderedDays,
+      punctualityRate,
+      punctualityColor,
+      onTimeCount,
+      lateCount,
+      halfDayCount,
+      absentCount,
+      evaluatedDays
+    };
+  },
+
+  // Renders the HTML markup for "This Week's Attendance Rhythm"
+  renderWeeklyRhythmHtml(rhythmData, options = {}) {
+    if (!rhythmData || !Array.isArray(rhythmData.weekDays)) return '';
+    const title = options.title || "This Week's Attendance Rhythm";
+    const subtitle = options.subtitle || "Monday – Saturday punctuality summary (Saturday Half Day: 10:00 AM – 04:00 PM)";
+    const cardClass = options.cardClass || "card";
+    const showAction = options.showAction !== false;
+    const isInteractive = Boolean(options.clickableDays);
+
+    return `
+      <div class="${cardClass}">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+          <div>
+            <div class="card-title">${title}</div>
+            <div class="card-subtitle">${subtitle}</div>
+          </div>
+          ${showAction ? `
+            <button class="btn btn-ghost btn-sm" onclick="Router.navigate('attendance')" style="white-space: nowrap; flex-shrink: 0;">My Attendance</button>
+          ` : `
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span class="badge badge-neutral" style="font-size: 0.72rem; font-weight: 700;">Mon – Sat Cycle</span>
+            </div>
+          `}
+        </div>
+        <div class="card-body">
+          <div class="week-rhythm-grid">
+            ${rhythmData.weekDays.map(wd => `
+              <div 
+                style="padding: 10px 4px; background: ${wd.cardBg}; border-radius: 8px; border: ${wd.borderStyle}; min-width: 0; text-align: center; ${isInteractive ? 'cursor: pointer; transition: transform 0.15s ease;' : ''}" 
+                ${isInteractive ? `onclick="if(window.AttendanceView && typeof AttendanceView.setMyAttendanceDate === 'function') AttendanceView.setMyAttendanceDate('${wd.iso}')" title="Filter attendance for ${wd.iso}"` : ''}>
+                <div style="font-size: 0.72rem; color: ${wd.isToday ? 'var(--primary)' : 'var(--text-muted)'}; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                  ${wd.name}${wd.isToday ? ' (Today)' : (wd.isSaturday ? ' (Half)' : '')}
+                </div>
+                <div style="display: flex; justify-content: center; margin: 4px 0;">
+                  <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="${wd.iconColor}"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="${wd.iconPath}"/></svg>
+                </div>
+                <span class="badge ${wd.badgeClass}" style="${wd.badgeStyle ? wd.badgeStyle : 'font-size: 0.65rem; padding: 2px 4px;'}">${wd.statusLabel}</span>
+              </div>
+            `).join('')}
+          </div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; font-size: 0.78rem; color: var(--text-secondary);">
+            <span>Target: <strong>46h / wk (Sat: 10AM–4PM)</strong></span>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              ${rhythmData.lateCount > 0 ? `<span class="badge badge-warning" style="font-size: 0.68rem; padding: 2px 6px;">${rhythmData.lateCount} Late</span>` : ''}
+              ${rhythmData.halfDayCount > 0 ? `<span class="badge badge-warning" style="font-size: 0.68rem; padding: 2px 6px; background: rgba(234, 88, 12, 0.12); color: #ea580c; border: 1px solid rgba(234, 88, 12, 0.3);">${rhythmData.halfDayCount} Half Day</span>` : ''}
+              ${rhythmData.absentCount > 0 ? `<span class="badge badge-danger" style="font-size: 0.68rem; padding: 2px 6px;">${rhythmData.absentCount} Absent</span>` : ''}
+              <span>Avg Punctuality: <strong style="color: ${rhythmData.punctualityColor};">${rhythmData.punctualityRate}%</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
   // Weekly attendance trend metrics for dashboards
   async getWeeklyTrend(companyId = null) {
     try {
-      const targetCompany = companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
-      const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Today'];
-      const todaySum = await this.getTodaySummary(targetCompany);
-      const totalEmp = todaySum.totalEmployees || 0;
-      const todayPct = totalEmp > 0 ? Math.round((todaySum.present / totalEmp) * 100) : 0;
+      const allEmps = await employeeService.getEmployees().catch(() => []);
+      const activeEmps = allEmps.filter(e => (e.status || 'ACTIVE').toUpperCase() === 'ACTIVE');
+      const totalEmp = activeEmps.length || allEmps.length || 1;
 
-      const data = totalEmp > 0 ? [todayPct, todayPct, todayPct, todayPct, todayPct, todayPct, todayPct] : [0, 0, 0, 0, 0, 0, 0];
+      const now = new Date();
+      const curYear = now.getFullYear();
+      const curMonth = String(now.getMonth() + 1).padStart(2, "0");
+      const curDay = String(now.getDate()).padStart(2, "0");
+      const todayIso = `${curYear}-${curMonth}-${curDay}`;
+
+      const dayOfWeek = now.getDay();
+      const distToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const monday = new Date(now);
+      monday.setDate(now.getDate() + distToMon);
+
+      const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Today'];
+      const weekDates = [];
+      for (let i = 0; i < 6; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        weekDates.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+      }
+      weekDates.push(todayIso);
+
+      // Fetch attendance records for this month
+      const currentMonthStr = todayIso.slice(0, 7);
+      const records = await this.getAttendanceRecords({ month: currentMonthStr }).catch(() => []);
+
+      const data = weekDates.map(dateStr => {
+        if (dateStr > todayIso) return 0;
+        const dayRecords = records.filter(r => r.date === dateStr && (
+          r.status === 'PRESENT' || r.status === 'LATE' || r.status === 'HALF_DAY' || r.status === 'REGULARIZED' ||
+          Boolean(r.checkIn && r.checkIn !== '—' && r.checkIn !== '-')
+        ));
+        const presentEmpSet = new Set(dayRecords.map(r => r.employeeCode || r.employeeId || r.employeeName));
+        const count = presentEmpSet.size;
+        return Math.min(100, Math.round((count / totalEmp) * 100));
+      });
+
       return { labels, data };
     } catch (e) {
       return {

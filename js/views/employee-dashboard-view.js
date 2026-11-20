@@ -37,62 +37,19 @@ const EmployeeDashboardView = {
       year: "numeric",
     });
 
-    // Dynamic Current Week Attendance Rhythm (Mon – Fri)
-    const now = new Date();
-    const curYear = now.getFullYear();
-    const curMonth = String(now.getMonth() + 1).padStart(2, "0");
-    const curDay = String(now.getDate()).padStart(2, "0");
-    const todayIso = `${curYear}-${curMonth}-${curDay}`;
-    const dayOfWeek = now.getDay();
-    const distToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-    const monday = new Date(now);
-    monday.setDate(now.getDate() + distToMon);
+    // Dynamic Current Week Attendance Rhythm (Mon – Sat)
+    const todayIso = (typeof attendanceService !== 'undefined' && typeof attendanceService.getCompanyLocalDate === 'function')
+      ? attendanceService.getCompanyLocalDate()
+      : new Date().toLocaleDateString('en-CA');
 
-    const weekDays = [];
-    const dayNames = ["MON", "TUE", "WED", "THU", "FRI", "SAT"];
-    for (let i = 0; i < 6; i++) {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + i);
-      const iso = d.toISOString().slice(0, 10);
-      weekDays.push({
-        name: dayNames[i],
-        iso,
-        isSaturday: i === 5,
-        isToday: iso === todayIso,
-        isPast: iso < todayIso,
-        isFuture: iso > todayIso,
-      });
-    }
-
-    let weekAttendanceRecords = [];
-    if (window.attendanceService && employeeId) {
+    let weeklyRhythmData = null;
+    if (typeof attendanceService !== "undefined" && typeof attendanceService.getWeeklyRhythm === "function") {
       try {
-        weekAttendanceRecords = await attendanceService.getAttendanceRecords({
-          employeeId,
-        });
+        weeklyRhythmData = await attendanceService.getWeeklyRhythm(employeeId, myEmpCode);
       } catch (e) {
         console.warn("Attendance rhythm fetch warning:", e);
       }
     }
-    const attMap = new Map();
-    weekAttendanceRecords.forEach((r) => {
-      if (r.date) attMap.set(r.date, r);
-    });
-
-    let onTimeCount = 0;
-    let pastLoggedCount = 0;
-    weekDays.forEach((wd) => {
-      const rec = attMap.get(wd.iso);
-      if (wd.isPast && rec) {
-        pastLoggedCount++;
-        if (rec.status === "PRESENT" || rec.status === "REGULARIZED")
-          onTimeCount++;
-      }
-    });
-    const punctualityRate =
-      pastLoggedCount > 0
-        ? Math.round((onTimeCount / pastLoggedCount) * 100)
-        : 100;
 
     // Real-Time Dynamic Company Holidays (India)
     let allHolidays = [];
@@ -716,101 +673,15 @@ const EmployeeDashboardView = {
             : ""
         }
 
-        <!-- Weekly Shift & Punctuality Overview -->
-        <div class="${isTrainee ? "col-span-12" : "col-span-6"} card">
-          <div class="card-header" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
-            <div>
-              <div class="card-title">This Week's Attendance Rhythm</div>
-              <div class="card-subtitle">Monday – Saturday punctuality summary (Saturday Half Day: 10:00 AM – 04:00 PM)</div>
-            </div>
-            <button class="btn btn-ghost btn-sm" onclick="Router.navigate('attendance')" style="white-space: nowrap; flex-shrink: 0;">My Attendance</button>
-          </div>
-          <div class="card-body">
-            <div class="week-rhythm-grid">
-              ${weekDays
-                .map((wd) => {
-                  const rec = attMap.get(wd.iso);
-                  let badgeClass = "badge-neutral";
-                  let statusLabel = "Scheduled";
-                  let iconColor = "var(--text-muted)";
-                  let iconPath = "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z";
-                  let cardBg = "var(--bg-hover)";
-                  let borderStyle = "1px solid var(--border-main)";
-
-                  if (wd.isToday) {
-                    cardBg = "var(--primary-light)";
-                    borderStyle = "1px solid var(--primary)";
-                    iconColor = "var(--primary)";
-                    if (ESSView.isShiftCompletedToday) {
-                      badgeClass = "badge-success";
-                      statusLabel = "Completed";
-                      iconPath = "M5 13l4 4L19 7";
-                    } else if (ESSView.isPunchedIn) {
-                      badgeClass = ESSView.isOnBreak
-                        ? "badge-warning"
-                        : "badge-primary";
-                      statusLabel = ESSView.isOnBreak ? "Break" : "Active";
-                    } else {
-                      badgeClass = "badge-neutral";
-                      statusLabel = "Pending";
-                    }
-                  } else if (wd.isPast) {
-                    if (rec) {
-                      if (
-                        rec.status === "PRESENT" ||
-                        rec.status === "REGULARIZED"
-                      ) {
-                        badgeClass = "badge-success";
-                        statusLabel = "On Time";
-                        iconColor = "var(--success)";
-                        iconPath = "M5 13l4 4L19 7";
-                      } else if (rec.status === "LATE") {
-                        badgeClass = "badge-warning";
-                        statusLabel = "Late";
-                        iconColor = "var(--warning)";
-                        iconPath =
-                          "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z";
-                      } else if (rec.status === "HALF_DAY") {
-                        badgeClass = "badge-warning";
-                        statusLabel = "Half Day";
-                        iconColor = "var(--warning)";
-                      } else if (
-                        rec.status === "LEAVE" ||
-                        rec.status === "ON_LEAVE"
-                      ) {
-                        badgeClass = "badge-info";
-                        statusLabel = "Leave";
-                        iconColor = "var(--info)";
-                        iconPath =
-                          "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z";
-                      } else {
-                        badgeClass = "badge-neutral";
-                        statusLabel = rec.status || "Logged";
-                      }
-                    } else {
-                      badgeClass = "badge-neutral";
-                      statusLabel = "Unlogged";
-                    }
-                  }
-
-                  return `
-                  <div style="padding: 10px 4px; background: ${cardBg}; border-radius: 8px; border: ${borderStyle}; min-width: 0; text-align: center;">
-                    <div style="font-size: 0.72rem; color: ${wd.isToday ? "var(--primary)" : "var(--text-muted)"}; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${wd.name}${wd.isToday ? " (Today)" : wd.isSaturday ? " (Half)" : ""}</div>
-                    <div style="display: flex; justify-content: center; margin: 4px 0;">
-                      <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="${iconColor}"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="${iconPath}"/></svg>
-                    </div>
-                    <span class="badge ${badgeClass}" style="font-size: 0.65rem; padding: 2px 4px;">${statusLabel}</span>
-                  </div>
-                `;
-                })
-                .join("")}
-            </div>
-            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; font-size: 0.78rem; color: var(--text-secondary);">
-              <span>Target: <strong>46h / wk (Sat: 10AM–4PM)</strong></span>
-              <span>Avg Punctuality: <strong style="color: var(--success);">${punctualityRate}%</strong></span>
-            </div>
-          </div>
-        </div>
+        <!-- Weekly Shift & Punctuality Overview (Dynamic Current Week Rhythm) -->
+        ${
+          (typeof attendanceService !== 'undefined' && typeof attendanceService.renderWeeklyRhythmHtml === 'function' && weeklyRhythmData)
+            ? attendanceService.renderWeeklyRhythmHtml(weeklyRhythmData, {
+                cardClass: `${isTrainee ? "col-span-12" : "col-span-6"} card`,
+                showAction: true
+              })
+            : ""
+        }
 
         <!-- Organization Notices & Townhall Updates (Non-Trainees only) -->
         ${

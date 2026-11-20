@@ -590,9 +590,13 @@
 }
 .calendar-toolbar-pills .holiday-filter-btn,
 .calendar-toolbar-pills .btn {
+  flex: 0 0 auto !important;
   flex-shrink: 0 !important;
   white-space: nowrap !important;
   min-width: max-content !important;
+  width: auto !important;
+  max-width: none !important;
+  overflow: visible !important;
   font-weight: 600;
   padding: 6px 14px;
 }

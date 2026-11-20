@@ -195,7 +195,7 @@ const AttendanceView = {
               </div>
               <span class="kpi-trend ${todayRecord?.checkIn && !todayRecord?.checkOut ? 'positive' : 'neutral'}">Today</span>
             </div>
-            <div class="kpi-value" style="font-size: 1.35rem;">${!todayRecord?.checkIn ? 'Not Marked' : (todayRecord.checkOut ? 'Shift Done' : (todayRecord.status === 'ON_BREAK' ? 'On Break' : 'On Shift'))}</div>
+            <div class="kpi-value" style="font-size: 1.35rem;">${!todayRecord?.checkIn ? 'Not Marked' : (todayRecord.status === 'HALF_DAY' ? 'Half Day' : (todayRecord.checkOut ? 'Shift Done' : (todayRecord.status === 'ON_BREAK' ? 'On Break' : (todayRecord.status === 'LATE' ? 'On Shift (Late)' : 'On Shift'))))}</div>
             <div class="kpi-label">Today's Shift Status</div>
             <div class="kpi-subtitle">Schedule: Mon–Fri 10:00 AM – 07:00 PM • Sat 10:00 AM – 04:00 PM (Half Day)</div>
           </div>
@@ -1050,7 +1050,25 @@ const AttendanceView = {
     const totalWorkedRemMins = totalWorkedMinutes % 60;
     const totalWorkedStr = `${totalWorkedHours}h ${String(totalWorkedRemMins).padStart(2, '0')}m`;
 
+    let weeklyRhythmData = null;
+    let rhythmHtml = '';
+    if (typeof attendanceService !== 'undefined' && typeof attendanceService.getWeeklyRhythm === 'function') {
+      try {
+        weeklyRhythmData = await attendanceService.getWeeklyRhythm(employeeId, employeeCode);
+        rhythmHtml = attendanceService.renderWeeklyRhythmHtml(weeklyRhythmData, {
+          cardClass: 'card',
+          showAction: false,
+          clickableDays: true
+        });
+      } catch (rhythmErr) {
+        console.warn('AttendanceView weekly rhythm error:', rhythmErr);
+      }
+    }
+
     return `
+      <!-- This Week's Attendance Rhythm (Dynamic Mon – Sat Punctuality Summary) -->
+      ${rhythmHtml ? `<div style="margin-bottom: 24px;">${rhythmHtml}</div>` : ''}
+
       <!-- Live Web Check-In Card -->
       <div class="card" style="margin-bottom: 24px; border: 2px solid var(--primary-light);">
         <div class="card-header">
@@ -1058,8 +1076,8 @@ const AttendanceView = {
             <div class="card-title">Today's Attendance Status (${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })})</div>
             <div class="card-subtitle">General Shift: Mon–Fri 10:00 AM – 07:00 PM • Sat 10:00 AM – 04:00 PM (Half Day) IST (Grace Period: 15 mins)</div>
           </div>
-          <span class="badge ${todayRecord?.checkIn && !todayRecord?.checkOut ? (todayRecord?.status === 'ON_BREAK' ? 'badge-warning' : 'badge-success') : (todayRecord?.checkOut ? 'badge-neutral' : 'badge-warning')}">
-            <span class="badge-dot"></span> ${todayRecord?.checkIn && !todayRecord?.checkOut ? (todayRecord?.status === 'ON_BREAK' ? 'On Break (Paused)' : 'Currently Checked IN') : (todayRecord?.checkOut ? 'Shift Completed' : 'Not Checked In')}
+          <span class="badge ${todayRecord?.checkIn && !todayRecord?.checkOut ? (todayRecord?.status === 'ON_BREAK' ? 'badge-warning' : (todayRecord?.status === 'LATE' ? 'badge-warning' : 'badge-success')) : (todayRecord?.checkOut ? (todayRecord?.status === 'HALF_DAY' ? 'badge-warning' : 'badge-neutral') : 'badge-warning')}">
+            <span class="badge-dot"></span> ${todayRecord?.checkIn && !todayRecord?.checkOut ? (todayRecord?.status === 'ON_BREAK' ? 'On Break (Paused)' : (todayRecord?.status === 'LATE' ? 'Checked IN (Late)' : 'Currently Checked IN')) : (todayRecord?.checkOut ? (todayRecord?.status === 'HALF_DAY' ? 'Half Day (Completed)' : 'Shift Completed') : 'Not Checked In')}
           </span>
         </div>
         <div class="card-body">
@@ -1083,7 +1101,7 @@ const AttendanceView = {
               </div>
               <div>
                 <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Status</div>
-                <div style="font-size: 1.1rem; font-weight: 800; color: ${todayRecord?.status === 'LATE' ? 'var(--warning)' : (todayRecord?.status === 'ON_BREAK' ? 'var(--warning)' : 'var(--success)')};">${todayRecord?.status || 'NOT MARKED'}</div>
+                <div style="font-size: 1.1rem; font-weight: 800; color: ${todayRecord?.status === 'LATE' ? 'var(--warning)' : (todayRecord?.status === 'HALF_DAY' ? '#ea580c' : (todayRecord?.status === 'ON_BREAK' ? 'var(--warning)' : 'var(--success)'))};">${todayRecord?.status || 'NOT MARKED'}</div>
               </div>
             </div>
 
@@ -1851,18 +1869,10 @@ const AttendanceView = {
           <div style="padding: 10px 16px; background: var(--bg-hover); border-bottom: 1px solid var(--border-main); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
             <div class="flex items-center gap-2 flex-wrap">
               <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted);">FILTER:</span>
-              <button class="btn btn-xs ${this.holidayFilter === 'upcoming' ? 'btn-primary' : 'btn-secondary'}" onclick="AttendanceView.setHolidayFilter('upcoming')">
-                Upcoming (${upcomingHolidays.length})
-              </button>
-              <button class="btn btn-xs ${this.holidayFilter === '2026' ? 'btn-primary' : 'btn-secondary'}" onclick="AttendanceView.setHolidayFilter('2026')">
-                Year 2026 (${holidays2026.length})
-              </button>
-              <button class="btn btn-xs ${this.holidayFilter === '2027' ? 'btn-primary' : 'btn-secondary'}" onclick="AttendanceView.setHolidayFilter('2027')">
-                Year 2027 (${holidays2027.length})
-              </button>
-              <button class="btn btn-xs ${this.holidayFilter === 'all' ? 'btn-primary' : 'btn-secondary'}" onclick="AttendanceView.setHolidayFilter('all')">
-                All Holidays (${holidays.length})
-              </button>
+              <button class="btn btn-xs ${this.holidayFilter === 'upcoming' ? 'btn-primary' : 'btn-secondary'}" onclick="AttendanceView.setHolidayFilter('upcoming')" style="white-space: nowrap; flex-shrink: 0; min-width: max-content;">Upcoming (${upcomingHolidays.length})</button>
+              <button class="btn btn-xs ${this.holidayFilter === '2026' ? 'btn-primary' : 'btn-secondary'}" onclick="AttendanceView.setHolidayFilter('2026')" style="white-space: nowrap; flex-shrink: 0; min-width: max-content;">Year 2026 (${holidays2026.length})</button>
+              <button class="btn btn-xs ${this.holidayFilter === '2027' ? 'btn-primary' : 'btn-secondary'}" onclick="AttendanceView.setHolidayFilter('2027')" style="white-space: nowrap; flex-shrink: 0; min-width: max-content;">Year 2027 (${holidays2027.length})</button>
+              <button class="btn btn-xs ${this.holidayFilter === 'all' ? 'btn-primary' : 'btn-secondary'}" onclick="AttendanceView.setHolidayFilter('all')" style="white-space: nowrap; flex-shrink: 0; min-width: max-content;">All Holidays (${holidays.length})</button>
             </div>
             <span class="text-muted text-xs">Today: <strong>${todayIso}</strong></span>
           </div>
