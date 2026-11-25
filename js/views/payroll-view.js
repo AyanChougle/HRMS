@@ -708,7 +708,7 @@ const PayrollView = {
         </div>
 
         <p style="font-size: 0.85rem; color: var(--text-secondary);">
-          Executing this batch will calculate itemized basic pay, HRA, overtime allowances, unpaid leave (LOP) deductions, EPF, ESIC, State PT, and projected TDS withholdings into immutable records in Cloud Firestore.
+          Executing this batch will calculate itemized basic pay, HRA, overtime allowances, unpaid leave (LOP) deductions, EPF, ESIC, State PT, and projected TDS withholdings into immutable records in Hostinger MySQL.
         </p>
       `,
       footerHtml: `

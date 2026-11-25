@@ -8,7 +8,7 @@ if (fs.existsSync(tempDir)) fs.rmSync(tempDir, { recursive: true, force: true })
 fs.mkdirSync(path.join(tempDir, 'css'), { recursive: true });
 fs.mkdirSync(path.join(tempDir, 'hostinger_backend'), { recursive: true });
 fs.mkdirSync(path.join(tempDir, 'js', 'auth'), { recursive: true });
-fs.mkdirSync(path.join(tempDir, 'js', 'firebase'), { recursive: true });
+fs.mkdirSync(path.join(tempDir, 'js', 'core'), { recursive: true });
 fs.mkdirSync(path.join(tempDir, 'js', 'services'), { recursive: true });
 fs.mkdirSync(path.join(tempDir, 'js', 'views'), { recursive: true });
 
@@ -30,7 +30,8 @@ const filesToCopy = [
   ['js/navigationConfig.js', 'js/navigationConfig.js'],
   ['js/csvImport.js', 'js/csvImport.js'],
   ['js/auth/permissionService.js', 'js/auth/permissionService.js'],
-  ['js/firebase/auth-guard.js', 'js/firebase/auth-guard.js'],
+  ['js/auth/auth-guard.js', 'js/auth/auth-guard.js'],
+  ['js/core/db.js', 'js/core/db.js'],
   ['js/services/authService.js', 'js/services/authService.js'],
   ['js/services/apiClient.js', 'js/services/apiClient.js'],
   ['js/services/attendancePresenceIntegration.js', 'js/services/attendancePresenceIntegration.js'],

@@ -79,8 +79,8 @@ const hostingerStorageService = {
 
   /**
    * 4. UPLOAD FILE TO HOSTINGER STORAGE
-   * Sends multipart form data with Firebase Auth token to Hostinger API
-   * and saves metadata to Firestore.
+   * Sends multipart form data with Hostinger session token to Hostinger API
+   * and saves document metadata.
    */
   async uploadFile(file, options = {}) {
     const category = options.category || 'GENERAL';
@@ -95,14 +95,12 @@ const hostingerStorageService = {
     const storagePath = this.buildStoragePath(companyId, employeeId, category, safeFileName);
     const targetFileUrl = `${this.CONFIG.STORAGE_DOMAIN}/${storagePath}`;
 
-    // Get Firebase ID token for Authorization header
-    let authToken = '';
-    try {
-      if (user && typeof user.getIdToken === 'function') {
+    // Get session token for Authorization header
+    let authToken = sessionStorage.getItem('dh_bearer_token') || localStorage.getItem('dh_bearer_token') || '';
+    if (!authToken && user && typeof user.getIdToken === 'function') {
+      try {
         authToken = await user.getIdToken();
-      }
-    } catch (tokenErr) {
-      console.warn('Could not retrieve Firebase token:', tokenErr);
+      } catch (_) {}
     }
 
     const formData = new FormData();
@@ -137,7 +135,7 @@ const hostingerStorageService = {
       uploadSuccess = true; // Graceful offline/mock mode for staging sandbox
     }
 
-    // Register Document Metadata in Cloud Firestore
+    // Register Document Metadata in Database
     const documentRecord = {
       companyId,
       employeeId: employeeId || '',
@@ -152,8 +150,8 @@ const hostingerStorageService = {
       uploadedBy: profile?.displayName || profile?.fullName || 'Authenticated User',
       uploadedByUserId: user?.uid || 'SYSTEM',
       status: 'ACTIVE',
-      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
     };
 
     const docRef = await db.collection('documents').add(documentRecord);
@@ -242,10 +240,10 @@ const hostingerStorageService = {
 
       const data = doc.data();
 
-      // Update Firestore metadata to ARCHIVED / DELETED
+      // Update Document metadata to ARCHIVED / DELETED
       await db.collection('documents').doc(documentId).update({
         status: 'ARCHIVED',
-        deletedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        deletedAt: new Date().toISOString(),
         deletedBy: AuthGuard.userProfile?.displayName || 'Admin'
       });
 

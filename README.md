@@ -1,30 +1,30 @@
-# Diallo HRMS — Enterprise Cloud Suite (Phase 2)
+# Diallo HRMS — Enterprise Cloud Suite
 
-Diallo HRMS is an enterprise-grade Human Resource Management System built with **Vanilla HTML5, CSS3, JavaScript (ES6+)**, and powered by **Firebase Backend Services** (Firebase Authentication, Cloud Firestore, Firebase Storage, and Security Rules).
+Diallo HRMS is an enterprise-grade Human Resource Management System built with **Vanilla HTML5, CSS3, JavaScript (ES6+)**, powered 100% by a **Hostinger MySQL & PHP REST Backend** (Zero External Firebase Dependencies).
 
 ---
 
-## 🚀 Phase 2 Architecture
+## 🚀 Architecture
 
 ```
                     DIALLO HRMS (Pure Vanilla JS Frontend)
                                      │
                  ┌───────────────────┼───────────────────┐
                  ▼                   ▼                   ▼
-       Firebase Authentication  Cloud Firestore   Firebase Storage
-        • Email / Password       • Multi-tenant     • Employee Docs
-        • Auth Guards / State    • CRUD Services    • Profile Photos
-        • Role & Permissions     • Audit Logging    • Upload Meta
+       Hostinger Auth & Session  Hostinger MySQL DB   Hostinger File Storage
+        • Session Tokens          • Multi-tenant       • Employee Dossiers
+        • Canonical 7 Roles       • REST CRUD APIs     • Uploads & Documents
+        • Route Access Control    • Audit Trail        • Token Protected
 ```
 
 ---
 
 ## 🔒 Security & Authentication
-- **Firebase Authentication**: Session persistence, Email & Password sign-in, Sign-up, Password Recovery (`forgot-password.html`), and Sign-out.
-- **Route Protection**: `AuthGuard.init()` ensures unauthenticated visitors cannot access application pages and redirects them to `login.html`.
-- **Role-Based Access**: Role definitions (`SUPER_ADMIN`, `HR`, `PAYROLL`, `MANAGER`, `EMPLOYEE`) and `hasPermission(permissionName)` helper.
-- **Security Rules**: Production-grade `firestore.rules` and `storage.rules` enforcing tenant boundary checks and role-based permissions at the database level.
-- **Audit Logging**: Immutable action history in `auditLogs` collection for every create, update, and deactivation action.
+- **Hostinger MySQL Authentication**: Session tokens, Email & Password sign-in, cryptographic password recovery (`forgot-password.html`), and secure logout.
+- **Route Protection**: `AuthGuard.init()` ensures unauthenticated visitors cannot access application pages and enforces canonical role boundaries.
+- **Canonical 7-Role Architecture**: `ADMIN`, `HR`, `OPS`, `COMPLIANCE`, `MANAGER`, `TL`, and `EMPLOYEE`.
+- **Database Security**: Prepared statements, parameterized queries, tenant company isolation, and granular access control.
+- **Audit Logging**: Immutable action history in `audit_logs` table for all critical HR, attendance, payroll, and user operations.
 
 ---
 
@@ -35,40 +35,34 @@ D:\AYAN\HRMS/
 ├── index.html                  # Protected main application shell
 ├── login.html                  # SaaS authentication portal
 ├── forgot-password.html        # Password reset page
-├── firestore.rules             # Cloud Firestore security rules
-├── storage.rules               # Firebase Storage security rules
-├── README.md                   # Documentation
-├── css/                        # CSS variables, layout, components, responsive
+├── reset-password.html         # Secure token password update
+├── README.md                   # System documentation
+├── hostinger_backend/          # Authoritative PHP REST API & MySQL endpoints
+│   ├── auth.php                # Authentication, sessions, password reset
+│   ├── attendance.php          # Timecard, punch in/out, breaks, rhythm
+│   ├── leaves.php              # Paid leaves, tracking, tenure calculations
+│   ├── employees.php           # Employee directory & profile management
+│   ├── users.php               # User credentials & canonical role access
+│   ├── upload.php              # Secure document uploads
+│   └── db.php                  # PDO database connection & helpers
+├── css/                        # CSS variables, bundle.css, responsive styles
 └── js/
-    ├── firebase/
-    │   ├── firebase-config.js  # Centralized Firebase initialization (Project: hrms-3b9d9)
-    │   └── auth-guard.js       # Auth listener, session state & permission checks
+    ├── auth/
+    │   └── auth-guard.js       # Canonical 7-role access & session validator
+    ├── core/
+    │   └── db.js               # Client store & query interface
     ├── services/
-    │   ├── auditService.js     # System audit trail logger
-    │   ├── authService.js      # Sign-in, sign-up, password reset
-    │   ├── userService.js      # User profiles & role assignments
-    │   ├── companyService.js   # Multi-company legal entities & branches
-    │   ├── departmentService.js# Departments, designations, grades & cost centers
-    │   ├── employeeService.js  # Real Firestore Employee CRUD & soft deactivation
-    │   ├── attendanceService.js# Live punch logs & daily attendance records
-    │   ├── leaveService.js     # Leave applications, balances & status updates
-    │   ├── approvalService.js  # Multi-module approval queue
-    │   ├── payrollService.js   # Salary structures & monthly payroll batches
-    │   ├── announcementService.js # Organization broadcast notices
-    │   ├── notificationService.js # In-app notification queue
-    │   ├── storageService.js   # Document & avatar uploads to Firebase Storage
-    │   └── seedService.js      # One-time bootstrap utility for new setups
-    ├── views/                  # View renderers connected to Firestore services
-    └── app.js                  # Application coordinator & header switchers
+    │   ├── apiClient.js        # Hostinger REST client & token management
+    │   ├── authService.js      # Hostinger MySQL auth integration
+    │   ├── employeeService.js  # Employee CRUD operations
+    │   ├── attendanceService.js# Attendance, rhythm & punch logs
+    │   ├── leaveService.js     # Leave applications & PL tracker
+    │   └── ...
+    └── views/                  # UI view controllers
 ```
 
 ---
 
-## ⚡ How to Run
-Open `login.html` directly in your browser or run via local HTTP server:
-
-```bash
-cd D:\AYAN\HRMS
-python -m http.server 8080
-```
-Navigate to `http://localhost:8080/login.html` to sign in.
+## ⚡ Deployment & Hosting
+Deploy the frontend files to Hostinger web root (`public_html/`) and the backend endpoints to `public_html/hostinger_backend/`.
+Ensure the MySQL database credentials are configured in `hostinger_backend/db.php`.

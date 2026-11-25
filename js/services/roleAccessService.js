@@ -76,14 +76,18 @@ const roleAccessService = {
       if (local) {
         this.cachedConfig = JSON.parse(local);
       }
-      // Async fetch latest from Firestore
-      this.fetchFromFirestore().catch(() => {});
+      // Async fetch latest roles
+      this.fetchRemoteRoles().catch(() => {});
     } catch (_) {}
   },
 
-  async fetchFromFirestore() {
+  async fetchRemoteRoles() {
     // Role access configuration is maintained statically and in MySQL
     return;
+  },
+
+  async fetchFromFirestore() {
+    return this.fetchRemoteRoles();
   },
 
   getVisiblePagesForRole(roleId) {

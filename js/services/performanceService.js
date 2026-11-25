@@ -55,8 +55,8 @@ const performanceService = {
         progress: 0,
         status: 'NOT_STARTED', // NOT_STARTED, IN_PROGRESS, AT_RISK, COMPLETED
         createdBy: AuthGuard.userProfile?.displayName || 'User',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('performanceGoals').add(payload);
@@ -90,14 +90,14 @@ const performanceService = {
         newProgress: progressNum,
         comment: comment || 'Progress updated',
         updatedBy: AuthGuard.userProfile?.displayName || 'Employee',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       });
 
       // 2. Update goal record
       await db.collection('performanceGoals').doc(goalId).update({
         progress: progressNum,
         status,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       });
 
       await auditService.log('GOAL_PROGRESS_UPDATED', 'PERFORMANCE', 'performanceGoals', goalId, { progress: progressNum, status });
@@ -137,7 +137,7 @@ const performanceService = {
           ...c,
           companyId,
           active: true,
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          createdAt: new Date().toISOString()
         });
       }
 
@@ -202,7 +202,7 @@ const performanceService = {
           submittedAt: new Date().toISOString()
         },
         status: 'SELF_REVIEW_SUBMITTED', // DRAFT, SELF_REVIEW_SUBMITTED, MANAGER_REVIEW_SUBMITTED, FINALIZED
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
 
       await db.collection('performanceReviews').doc(reviewId).set(payload, { merge: true });
@@ -243,7 +243,7 @@ const performanceService = {
         overallRating: overallScore,
         ratingLabel,
         status: 'MANAGER_REVIEW_SUBMITTED',
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
 
       await db.collection('performanceReviews').doc(reviewId).update(updates);
@@ -261,8 +261,8 @@ const performanceService = {
         status: 'FINALIZED',
         hrNotes,
         finalizedBy: AuthGuard.userProfile?.displayName || 'HR Admin',
-        finalizedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        finalizedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       });
       await auditService.log('PERFORMANCE_REVIEW_FINALIZED', 'PERFORMANCE', 'performanceReviews', reviewId, { hrNotes });
       return true;
@@ -296,7 +296,7 @@ const performanceService = {
         agenda: data.agenda || 'Bi-weekly performance & coaching sync',
         notes: data.notes || '',
         status: 'SCHEDULED', // SCHEDULED, COMPLETED, CANCELLED
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
       const docRef = await db.collection('oneOnOneMeetings').add(payload);
       return { id: docRef.id, ...payload };
@@ -326,7 +326,7 @@ const performanceService = {
         type: data.type || 'RECOGNITION', // RECOGNITION, CONSTRUCTIVE, GENERAL
         message: data.message,
         visibility: 'EMPLOYEE',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
       const docRef = await db.collection('performanceFeedback').add(payload);
       return { id: docRef.id, ...payload };
@@ -357,7 +357,7 @@ const performanceService = {
         actionItem: data.actionItem || 'Certification / Mentoring',
         targetDate: data.targetDate || '2026-12-31',
         status: 'IN_PROGRESS', // IN_PROGRESS, COMPLETED
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
       const docRef = await db.collection('developmentPlans').add(payload);
       return { id: docRef.id, ...payload };
@@ -388,7 +388,7 @@ const performanceService = {
         reason: data.reason,
         objectives: data.objectives,
         status: 'ACTIVE', // ACTIVE, COMPLETED, CLOSED
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
       const docRef = await db.collection('performanceImprovementPlans').add(payload);
       await auditService.log('PIP_CREATED', 'PERFORMANCE', 'performanceImprovementPlans', docRef.id, payload);
@@ -423,7 +423,7 @@ const performanceService = {
         reason: data.reason || 'Outstanding annual performance score',
         status: 'PENDING', // PENDING, APPROVED, REJECTED, IMPLEMENTED
         recommendedBy: AuthGuard.userProfile?.displayName || 'Manager',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
       const docRef = await db.collection('appraisalRecommendations').add(payload);
       await auditService.log('APPRAISAL_RECOMMENDED', 'PERFORMANCE', 'appraisalRecommendations', docRef.id, payload);
@@ -438,7 +438,7 @@ const performanceService = {
       await db.collection('appraisalRecommendations').doc(id).update({
         status: 'APPROVED',
         approvedBy: AuthGuard.userProfile?.displayName || 'HR Director',
-        approvedAt: firebase.firestore.FieldValue.serverTimestamp()
+        approvedAt: new Date().toISOString()
       });
       await auditService.log('APPRAISAL_APPROVED', 'PERFORMANCE', 'appraisalRecommendations', id, {});
       return true;

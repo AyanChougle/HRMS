@@ -828,7 +828,7 @@ const AssetsView = {
       await db.collection('assets').doc(assetId).update({
         status: 'AVAILABLE',
         condition: 'GOOD',
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       });
       Toast.success('Asset service completed and restored to inventory!');
       ModalManager.closeModal();

@@ -49,7 +49,7 @@ const compensationService = {
           effectiveFrom: currentComp.effectiveFrom || '2026-01-01',
           effectiveTo: newCompData.effectiveFrom || new Date().toISOString().slice(0, 10),
           revisedBy: AuthGuard.userProfile?.displayName || 'HR Admin',
-          revisedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          revisedAt: new Date().toISOString(),
           reason: newCompData.reason || 'Annual Appraisal / Increment'
         });
       }
@@ -70,7 +70,7 @@ const compensationService = {
         effectiveFrom: newCompData.effectiveFrom || new Date().toISOString().slice(0, 10),
         status: 'ACTIVE',
         updatedBy: AuthGuard.userProfile?.displayName || 'HR Admin',
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
 
       await db.collection('employeeCompensations').doc(employeeId).set(payload, { merge: true });

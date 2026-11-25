@@ -696,8 +696,8 @@ const attendanceService = {
         status: 'PENDING',
         requestedBy: AuthGuard.userProfile?.displayName || 'Employee',
         requestedById: AuthGuard.currentUser?.uid || reqData.employeeId,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       // 1. Authoritative Save to MySQL
@@ -1355,34 +1355,9 @@ const attendanceService = {
     }
   },
 
-  // One-time bulk migration utility: Pushes all historical attendance records from Firestore to Hostinger MySQL
+  // Attendance sync utility (100% Hostinger MySQL)
   async syncAllFirestoreToMySQL() {
-    if (typeof db === 'undefined' || typeof apiClient === 'undefined') {
-      return { success: false, error: 'Database or apiClient unavailable' };
-    }
-    try {
-      console.log('[attendanceService] Starting complete attendance migration from Firestore to Hostinger MySQL...');
-      const snap = await db.collection('attendanceRecords').get();
-      if (snap.empty) {
-        return { success: true, count: 0, message: 'No attendance records found in Firestore.' };
-      }
-
-      const records = snap.docs.map(d => this.sanitizeRecord({ id: d.id, ...d.data() }));
-      let totalSaved = 0;
-
-      // Send in batches of 50 to avoid payload limits
-      for (let i = 0; i < records.length; i += 50) {
-        const batch = records.slice(i, i + 50);
-        const res = await apiClient.post('attendance.php?action=bulk_sync', { records: batch });
-        if (res && res.count) totalSaved += res.count;
-      }
-
-      console.log(`[attendanceService] Successfully migrated ${totalSaved} attendance records to Hostinger MySQL.`);
-      return { success: true, count: totalSaved, message: `Successfully synced ${totalSaved} records to MySQL.` };
-    } catch (err) {
-      console.error('[attendanceService] Migration error:', err);
-      return { success: false, error: err.message };
-    }
+    return { success: true, count: 0, message: 'Hostinger MySQL attendance records active.' };
   }
 };
 

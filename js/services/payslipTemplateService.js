@@ -73,7 +73,7 @@ const payslipTemplateService = {
     }
   ],
 
-  // Load all templates (presets + custom saved in Firestore / localStorage)
+  // Load all templates (presets + custom saved in database / localStorage)
   async getTemplates() {
     let customTemplates = [];
     try {
@@ -111,10 +111,10 @@ const payslipTemplateService = {
     try {
       await db.collection('companySettings').doc('payslipConfig').set({
         activeTemplateId: templateId,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       }, { merge: true });
     } catch (e) {
-      console.warn('Error saving active payslip template to firestore:', e);
+      console.warn('Error saving active payslip template:', e);
     }
     return true;
   },

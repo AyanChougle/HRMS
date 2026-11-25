@@ -122,8 +122,8 @@ const departmentService = {
       const payload = {
         ...data,
         status: data.status || 'ACTIVE',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
       await newRef.set(payload);
       await auditService.log('DESIGNATION_CREATED', 'ORGANIZATION', 'designations', newRef.id, payload);
@@ -155,8 +155,8 @@ const departmentService = {
       const payload = {
         ...data,
         status: data.status || 'ACTIVE',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
       await newRef.set(payload);
       await auditService.log('GRADE_CREATED', 'ORGANIZATION', 'grades', newRef.id, payload);

@@ -30,7 +30,7 @@ const DeploymentView = {
         <div class="page-title-row">
           <div>
             <h1 class="page-title">Production Architecture & Hostinger Storage Control</h1>
-            <p class="page-subtitle">Multi-tier infrastructure management: Firebase Auth, Firestore, Cloud Functions, and Hostinger File Storage</p>
+            <p class="page-subtitle">Multi-tier infrastructure management: Hostinger MySQL, PHP REST APIs, and Secure File Storage</p>
           </div>
           <div class="page-actions">
             <button class="btn btn-secondary btn-sm" onclick="DeploymentView.triggerStorageReconciliation()">
@@ -97,8 +97,8 @@ const DeploymentView = {
             <span class="kpi-trend positive">Disabled</span>
           </div>
           <div class="kpi-value">0 B</div>
-          <div class="kpi-label">Firebase Storage Usage</div>
-          <div class="kpi-subtitle">Cleanly Replaced with Hostinger</div>
+          <div class="kpi-label">Firebase Cloud Dependency</div>
+          <div class="kpi-subtitle">Completely Removed • 100% Hostinger</div>
         </div>
       </div>
 
@@ -158,24 +158,24 @@ const DeploymentView = {
             <div class="flex flex-col gap-3">
               <div class="flex justify-between items-center" style="padding: 12px; background: var(--bg-hover); border-radius: 6px;">
                 <div>
-                  <strong>Firebase Authentication</strong>
-                  <div class="text-muted" style="font-size: 0.78rem;">Email/Password, Google OAuth, Session Tokens</div>
+                  <strong>Hostinger Authentication Engine</strong>
+                  <div class="text-muted" style="font-size: 0.78rem;">Session Tokens, Canonical 7-Role Guard, Password Resets</div>
                 </div>
                 <span class="badge badge-success">OPERATIONAL</span>
               </div>
 
               <div class="flex justify-between items-center" style="padding: 12px; background: var(--bg-hover); border-radius: 6px;">
                 <div>
-                  <strong>Cloud Firestore Database</strong>
-                  <div class="text-muted" style="font-size: 0.78rem;">79 Multi-Tenant Collections, Real-Time Subscriptions</div>
+                  <strong>Hostinger MySQL Database</strong>
+                  <div class="text-muted" style="font-size: 0.78rem;">Authoritative Relational Schema, Multi-Tenant Isolation</div>
                 </div>
                 <span class="badge badge-success">OPERATIONAL</span>
               </div>
 
               <div class="flex justify-between items-center" style="padding: 12px; background: var(--bg-hover); border-radius: 6px;">
                 <div>
-                  <strong>Firebase Cloud Functions</strong>
-                  <div class="text-muted" style="font-size: 0.78rem;">Auth Claims Hook, Scheduled Compliance Engine</div>
+                  <strong>Hostinger PHP REST APIs</strong>
+                  <div class="text-muted" style="font-size: 0.78rem;">Optimized Backend Endpoints, Auth & Attendance Engines</div>
                 </div>
                 <span class="badge badge-success">OPERATIONAL</span>
               </div>
@@ -190,10 +190,10 @@ const DeploymentView = {
 
               <div class="flex justify-between items-center" style="padding: 12px; background: var(--bg-hover); border-radius: 6px;">
                 <div>
-                  <strong>Firebase Storage Status</strong>
-                  <div class="text-muted" style="font-size: 0.78rem;">Disabled across all services per Phase 20 mandate</div>
+                  <strong>Legacy Firebase Status</strong>
+                  <div class="text-muted" style="font-size: 0.78rem;">Completely Removed • Zero External Cloud Dependencies</div>
                 </div>
-                <span class="badge badge-neutral">DISABLED (HOSTINGER ACTIVE)</span>
+                <span class="badge badge-neutral">FULLY REMOVED</span>
               </div>
             </div>
           </div>
@@ -203,7 +203,7 @@ const DeploymentView = {
           <div class="card-header">
             <div>
               <div class="card-title">Storage Health & Reconciliation</div>
-              <div class="card-subtitle">Consistency check between Firestore metadata and Hostinger file binaries</div>
+              <div class="card-subtitle">Consistency check between MySQL metadata and Hostinger file binaries</div>
             </div>
           </div>
           <div class="card-body">
@@ -213,7 +213,7 @@ const DeploymentView = {
                   <strong>Metadata Synchronization</strong>
                   <span class="badge badge-success">${health.reconciliationStatus}</span>
                 </div>
-                <div class="text-muted" style="font-size: 0.8rem;">All document records in Firestore point to verified Hostinger storage paths.</div>
+                <div class="text-muted" style="font-size: 0.8rem;">All document records in MySQL point to verified Hostinger storage paths.</div>
               </div>
 
               <div style="padding: 12px; background: var(--bg-hover); border-radius: 6px;">
@@ -283,15 +283,15 @@ storage.diallo.com/
   renderChecklistTab() {
     const checklist = [
       {
-        task: "Firebase Authentication production configuration verified (Email/Password & Google OAuth)",
+        task: "Hostinger Authentication production configuration verified (Session Tokens & Canonical Roles)",
         done: true,
       },
       {
-        task: "Cloud Firestore Security Rules deployed with companyId multi-tenant isolation",
+        task: "Hostinger MySQL Schema deployed with multi-tenant company and role isolation",
         done: true,
       },
       {
-        task: "Cloud Functions package deployed with auth hooks and daily scheduled compliance cron",
+        task: "Hostinger PHP REST APIs deployed with session validation and audit logging",
         done: true,
       },
       {
@@ -303,7 +303,7 @@ storage.diallo.com/
         done: true,
       },
       {
-        task: "Firebase Storage removed from all client services in favor of Hostinger Storage",
+        task: "Legacy Firebase completely removed from frontend and backend architectures",
         done: true,
       },
       {
@@ -419,7 +419,7 @@ storage.diallo.com/
   },
 
   async triggerStorageReconciliation() {
-    Toast.info("Reconciling Hostinger storage with Firestore metadata...");
+    Toast.info("Reconciling Hostinger storage with MySQL metadata...");
     setTimeout(() => {
       Toast.success(
         "Storage reconciliation complete: 100% of metadata records are verified.",

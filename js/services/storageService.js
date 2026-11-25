@@ -46,7 +46,7 @@ const storageService = {
       // Update employee record with Hostinger avatar URL
       await db.collection('employees').doc(employeeId).update({
         avatarUrl: record.fileUrl,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       });
 
       return record.fileUrl;

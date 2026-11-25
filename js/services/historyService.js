@@ -12,7 +12,7 @@ const historyService = {
         newValue: newValue || null,
         changedBy: AuthGuard.userProfile?.displayName || AuthGuard.currentUser?.email || 'System Admin',
         changedById: AuthGuard.currentUser?.uid || 'system',
-        changedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        changedAt: new Date().toISOString(),
         createdAt: new Date().toISOString()
       };
 

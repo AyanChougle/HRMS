@@ -905,7 +905,7 @@ const DocumentsView = {
       try {
         await db.collection("documentRequests").doc(requestId).update({
           status: "SUBMITTED",
-          submittedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          submittedAt: new Date().toISOString(),
         });
       } catch (err) {
         console.warn("Could not update documentRequests:", err);

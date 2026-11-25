@@ -26,7 +26,7 @@ const assetService = {
           await db.collection('assetCategories').doc(`${targetCompany}_${cat.code.toLowerCase()}`).set({
             ...cat,
             companyId: targetCompany,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            createdAt: new Date().toISOString()
           });
         }
         return this.DEFAULT_CATEGORIES;
@@ -123,8 +123,8 @@ const assetService = {
         currentEmployeeName: null,
         currentAssignmentId: null,
         notes: assetData.notes || '',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('assets').add(payload);
@@ -163,7 +163,7 @@ const assetService = {
         conditionAtAssignment: employeeData.condition || asset.condition || 'GOOD',
         notes: employeeData.notes || 'Issued for regular professional duties',
         status: 'ACTIVE', // ACTIVE, RETURNED
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
 
       const assignRef = await db.collection('assetAssignments').add(assignmentPayload);
@@ -174,7 +174,7 @@ const assetService = {
         currentEmployeeId: employeeData.employeeId,
         currentEmployeeName: employeeData.employeeName,
         currentAssignmentId: assignRef.id,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       });
 
       await auditService.log('ASSET_ASSIGNED', 'ASSETS', 'assets', assetId, assignmentPayload);
@@ -210,7 +210,7 @@ const assetService = {
         damageDescription: returnData.damageDescription || 'None',
         missingItems: returnData.missingItems || 'None',
         notes: returnData.notes || 'Checked-in cleanly',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       });
 
       // 2. Mark previous assignment as RETURNED
@@ -228,7 +228,7 @@ const assetService = {
         currentEmployeeId: null,
         currentEmployeeName: null,
         currentAssignmentId: null,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       });
 
       await auditService.log('ASSET_RETURNED', 'ASSETS', 'assets', assetId, { returnCondition, newStatus });
@@ -255,8 +255,8 @@ const assetService = {
         expectedCompletionDate: data.expectedCompletionDate || '2026-10-15',
         status: 'IN_PROGRESS', // REPORTED, IN_PROGRESS, COMPLETED
         reportedBy: AuthGuard.userProfile?.displayName || 'Employee',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('assetMaintenance').add(payload);
@@ -264,7 +264,7 @@ const assetService = {
       // Set asset to MAINTENANCE status
       await db.collection('assets').doc(data.assetId).update({
         status: 'MAINTENANCE',
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       });
 
       await auditService.log('MAINTENANCE_LOGGED', 'ASSETS', 'assetMaintenance', docRef.id, payload);
@@ -281,14 +281,14 @@ const assetService = {
         completedAt: new Date().toISOString().slice(0, 10),
         resolutionNotes,
         finalCost: Number(cost) || 0,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       });
 
       // Restore asset to AVAILABLE
       await db.collection('assets').doc(assetId).update({
         status: 'AVAILABLE',
         condition: 'GOOD',
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       });
 
       await auditService.log('MAINTENANCE_COMPLETED', 'ASSETS', 'assetMaintenance', maintenanceId, {});

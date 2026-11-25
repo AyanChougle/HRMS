@@ -40,7 +40,7 @@ const App = {
       console.error('Router init error:', e);
     }
 
-    // 5. Load Real Companies, Branches & Notifications from Firestore safely
+    // 5. Load Real Companies, Branches & Notifications safely
     this.bindCompanySwitcher().catch(() => {});
     this.bindBranchSwitcher().catch(() => {});
     this.bindNotifications().catch(() => {});
@@ -206,7 +206,7 @@ const App = {
     }, 100);
   },
 
-  // Company Switcher (Firestore Backed)
+  // Company Switcher (Hostinger Database)
   async bindCompanySwitcher() {
     const popover = document.getElementById('company-popover');
     if (!popover) return;
@@ -257,7 +257,7 @@ const App = {
     if (window.Router) Router.navigate(Router.currentRoute);
   },
 
-  // Branch Switcher (Firestore Backed)
+  // Branch Switcher (Hostinger Database)
   async bindBranchSwitcher() {
     const popover = document.getElementById('branch-popover');
     if (!popover) return;

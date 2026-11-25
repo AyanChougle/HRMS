@@ -64,7 +64,7 @@ const hrService = {
         reviewStatus: 'PROBATION_EXTENDED',
         extensionReason: reason,
         extendedBy: AuthGuard.userProfile?.displayName || 'HR Manager',
-        extendedAt: firebase.firestore.FieldValue.serverTimestamp()
+        extendedAt: new Date().toISOString()
       };
       await db.collection('probationRecords').doc(probationId).update(payload);
       if (typeof auditService !== 'undefined') {
@@ -85,7 +85,7 @@ const hrService = {
         reviewStatus: decision === 'CONFIRM' ? 'CONFIRMED' : (decision === 'EXTEND' ? 'EXTENDED' : 'TERMINATED'),
         decisionRemarks: remarks,
         confirmedBy: AuthGuard.userProfile?.displayName || 'HR Director',
-        resolvedAt: firebase.firestore.FieldValue.serverTimestamp()
+        resolvedAt: new Date().toISOString()
       };
       await db.collection('probationRecords').doc(probationId).update(payload);
 
@@ -146,7 +146,7 @@ const hrService = {
         approvedBy: AuthGuard.userProfile?.displayName || 'HR Management',
         status: 'APPROVED',
         companyId,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('promotions').add(payload);
@@ -155,7 +155,7 @@ const hrService = {
       await db.collection('employees').doc(data.employeeId).update({
         designation: data.newDesignation,
         jobLevel: data.newLevel,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       });
 
       // Record employment history
@@ -218,7 +218,7 @@ const hrService = {
         approvedBy: AuthGuard.userProfile?.displayName || 'HR Operations',
         status: 'COMPLETED',
         companyId,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('transfers').add(payload);
@@ -290,7 +290,7 @@ const hrService = {
         revisionReason: data.revisionReason || 'Annual Merit Increment',
         approvedBy: AuthGuard.userProfile?.displayName || 'Compensation Committee',
         companyId,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('salaryHistory').add(payload);
@@ -351,8 +351,8 @@ const hrService = {
         targetResolutionDays: Number(data.targetResolutionDays) || 5,
         companyId,
         createdBy: AuthGuard.userProfile?.displayName || 'HR Administration',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('hrCases').add(payload);
@@ -371,10 +371,10 @@ const hrService = {
       const payload = {
         status,
         resolutionNotes,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       if (status === 'CLOSED') {
-        payload.resolvedAt = firebase.firestore.FieldValue.serverTimestamp();
+        payload.resolvedAt = new Date().toISOString();
       }
       await db.collection('hrCases').doc(caseId).update(payload);
       if (typeof auditService !== 'undefined') {
@@ -425,8 +425,8 @@ const hrService = {
         submittedByEmployeeId: AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid,
         submittedByName: AuthGuard.userProfile?.displayName || 'Anonymous Staff',
         companyId,
-        submittedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        submittedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('grievances').add(payload);
@@ -446,8 +446,8 @@ const hrService = {
         status: 'RESOLVED',
         resolutionNotes,
         resolvedBy: AuthGuard.userProfile?.displayName || 'HR Ethics Committee',
-        resolvedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        resolvedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
       await db.collection('grievances').doc(grievanceId).update(payload);
       if (typeof auditService !== 'undefined') {

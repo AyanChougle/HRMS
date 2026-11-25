@@ -304,7 +304,7 @@ const ExpensesView = {
         status,
         isActive: status === 'ACTIVE',
         companyId,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       });
 
       Toast.success(`Expense category "${name}" created successfully.`);

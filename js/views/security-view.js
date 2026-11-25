@@ -65,7 +65,7 @@ const SecurityView = {
           </div>
           <div class="kpi-value">${dashboard.postureScore}</div>
           <div class="kpi-label">Security Posture Score</div>
-          <div class="kpi-subtitle">Multi-Layer Firestore & Storage Rules</div>
+          <div class="kpi-subtitle">Multi-Layer MySQL & Storage Access Controls</div>
         </div>
 
         <div class="kpi-card">
@@ -185,19 +185,19 @@ const SecurityView = {
           <div class="card-body">
             <div class="flex flex-col gap-3">
               <div class="flex justify-between items-center" style="padding: 10px 12px; background: var(--bg-hover); border-radius: 6px;">
-                <span><strong>Firebase Authentication & Sessions</strong></span>
+                <span><strong>Hostinger Session Guard & Token Auth</strong></span>
                 <span class="badge badge-success">${dashboard.systemStatus.authentication}</span>
               </div>
               <div class="flex justify-between items-center" style="padding: 10px 12px; background: var(--bg-hover); border-radius: 6px;">
-                <span><strong>Cloud Firestore Security Rules</strong></span>
+                <span><strong>Hostinger Multi-Tenant Access Control</strong></span>
                 <span class="badge badge-success">${dashboard.systemStatus.firestoreRules}</span>
               </div>
               <div class="flex justify-between items-center" style="padding: 10px 12px; background: var(--bg-hover); border-radius: 6px;">
-                <span><strong>Firebase Storage Access Controls</strong></span>
+                <span><strong>Hostinger File Storage Access Controls</strong></span>
                 <span class="badge badge-success">${dashboard.systemStatus.storageRules}</span>
               </div>
               <div class="flex justify-between items-center" style="padding: 10px 12px; background: var(--bg-hover); border-radius: 6px;">
-                <span><strong>Firebase App Check (Bot/Attestation)</strong></span>
+                <span><strong>Hostinger Rate Limiting & Bot Shield</strong></span>
                 <span class="badge badge-info">${dashboard.systemStatus.appCheck}</span>
               </div>
               <div class="flex justify-between items-center" style="padding: 10px 12px; background: var(--bg-hover); border-radius: 6px;">
@@ -223,7 +223,7 @@ const SecurityView = {
           <div class="card-body">
             <div class="flex flex-col gap-3" style="font-size: 0.85rem;">
               <div style="padding: 12px; background: var(--bg-hover); border-radius: 6px;">
-                <strong>Company Isolation Guarantee:</strong> Multi-tenant Firestore Security Rules guarantee that no cross-company queries can succeed regardless of client requests.
+                <strong>Company Isolation Guarantee:</strong> Multi-tenant MySQL Schema & AuthGuard guarantee that no cross-company queries can succeed regardless of client requests.
               </div>
               <div style="padding: 12px; background: var(--bg-hover); border-radius: 6px;">
                 <strong>Sensitive Compensation Shield:</strong> All salary, banking, and appraisal records require explicit elevated permissions and log immutable access audit events.
@@ -527,7 +527,7 @@ const SecurityView = {
 
               <label class="flex items-center gap-2" style="cursor: pointer;">
                 <input type="checkbox" id="set-app-check" ${settings.appCheckEnabled ? "checked" : ""} />
-                <span><strong>Enable Firebase App Check Attestation:</strong> Block automated scripts and unauthorized API traffic.</span>
+                <span><strong>Enable Rate Limiting & Bot Shield:</strong> Block automated scripts and unauthorized API traffic.</span>
               </label>
 
               <label class="flex items-center gap-2" style="cursor: pointer;">

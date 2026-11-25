@@ -32,10 +32,10 @@ const securityService = {
         totalAuditLogs: auditLogs.length,
         settings,
         systemStatus: {
-          authentication: 'PROTECTED (Firebase Auth)',
+          authentication: 'PROTECTED (Hostinger Auth)',
           firestoreRules: 'ENFORCED (Role & Company Isolation)',
           storageRules: 'ENFORCED (Authenticated)',
-          appCheck: settings.appCheckEnabled ? 'ACTIVE (reCAPTCHA Enterprise)' : 'READY',
+          appCheck: settings.appCheckEnabled ? 'ACTIVE (Bot Shield)' : 'READY',
           auditLogging: 'ACTIVE (Append-Only)',
           monitoring: 'LIVE'
         }
@@ -91,7 +91,7 @@ const securityService = {
         ip: '127.0.0.1',
         details: typeof details === 'object' ? JSON.stringify(details) : String(details),
         companyId,
-        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        timestamp: new Date().toISOString()
       };
       await db.collection('securityEvents').add(payload);
       return true;
@@ -127,7 +127,7 @@ const securityService = {
         assignedTo: data.assignedTo || 'Security Operations',
         description: data.description || '',
         companyId,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('securityIncidents').add(payload);
@@ -144,10 +144,10 @@ const securityService = {
       const payload = {
         status,
         resolutionNotes: notes,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       if (status === 'RESOLVED' || status === 'CLOSED') {
-        payload.resolvedAt = firebase.firestore.FieldValue.serverTimestamp();
+        payload.resolvedAt = new Date().toISOString();
       }
       await db.collection('securityIncidents').doc(incidentId).update(payload);
       await auditService.log('SECURITY_INCIDENT_UPDATED', 'securityIncidents', incidentId, payload, 'MEDIUM');
@@ -184,7 +184,7 @@ const securityService = {
     try {
       await db.collection('employees').doc(employeeId).update({
         status: 'SUSPENDED',
-        suspendedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        suspendedAt: new Date().toISOString(),
         suspensionReason: reason
       });
       await auditService.log('USER_SUSPENDED', 'employees', employeeId, { reason }, 'HIGH');
@@ -200,7 +200,7 @@ const securityService = {
     try {
       await db.collection('employees').doc(employeeId).update({
         status: 'ACTIVE',
-        restoredAt: firebase.firestore.FieldValue.serverTimestamp()
+        restoredAt: new Date().toISOString()
       });
       await auditService.log('USER_RESTORED', 'employees', employeeId, {}, 'MEDIUM');
       return true;
@@ -225,7 +225,7 @@ const securityService = {
         appCheckEnabled: true,
         auditRetentionDays: 365,
         sensitiveDataMasking: true,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       await db.collection('securitySettings').doc(companyId).set(defaults);
       return defaults;
@@ -248,7 +248,7 @@ const securityService = {
       const payload = {
         ...settings,
         updatedBy: AuthGuard.userProfile?.displayName || 'Admin',
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       await db.collection('securitySettings').doc(companyId).set(payload, { merge: true });
       await auditService.log('SECURITY_SETTINGS_CHANGED', 'securitySettings', companyId, payload, 'HIGH');

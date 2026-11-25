@@ -37,8 +37,8 @@ const performanceCycleService = {
       const payload = {
         ...this.DEFAULT_CYCLE,
         companyId,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
         createdBy: 'HR Administration'
       };
 
@@ -70,8 +70,8 @@ const performanceCycleService = {
         managerReviewEnd: cycleData.managerReviewEnd,
         companyId: cycleData.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india',
         status: 'ACTIVE',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
         createdBy: AuthGuard.userProfile?.displayName || 'HR Admin'
       };
 
@@ -88,7 +88,7 @@ const performanceCycleService = {
     try {
       await db.collection('performanceCycles').doc(cycleId).update({
         status: newStatus,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       });
       await auditService.log('PERFORMANCE_CYCLE_STATUS_CHANGED', 'PERFORMANCE', 'performanceCycles', cycleId, { newStatus });
       return true;

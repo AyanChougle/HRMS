@@ -21,10 +21,10 @@ const presenceService = {
         employeeId, companyId,
         employeeName: AuthGuard.userProfile?.displayName || AuthGuard.userProfile?.name || AuthGuard.currentUser?.displayName || 'Employee',
         browserStatus: status,
-        browserLastHeartbeatAt: firebase.firestore.FieldValue.serverTimestamp(),
+        browserLastHeartbeatAt: new Date().toISOString(),
         browserClientTimestamp: new Date().toISOString(),
         source: 'WEB',
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       }, { merge: true });
     } catch (e) {
       console.warn('Presence heartbeat warning:', e);

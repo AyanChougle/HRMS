@@ -284,7 +284,7 @@ const Forms = {
     const btn = document.getElementById('btn-save-employee');
     if (btn) {
       btn.disabled = true;
-      btn.textContent = 'Saving to Firestore...';
+      btn.textContent = 'Saving to Database...';
     }
 
     const payload = {
@@ -317,7 +317,7 @@ const Forms = {
       noticePeriodDays: Number(document.getElementById('ef-notice-days')?.value) || 30
     };
 
-    // Remove any undefined properties before submitting to Firestore
+    // Remove any undefined properties before submitting to Database
     Object.keys(payload).forEach(k => {
       if (payload[k] === undefined) delete payload[k];
     });

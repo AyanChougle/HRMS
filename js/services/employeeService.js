@@ -60,7 +60,7 @@ const employeeService = {
 
   _lastUserSyncTime: 0,
 
-  // Synchronize registered Firestore users from users collection into official employee roster
+  // Synchronize registered users from users table into official employee roster
   async syncUsersToEmployees(force = false) {
     const now = Date.now();
     if (!force && this._lastUserSyncTime && (now - this._lastUserSyncTime < 30000)) {
@@ -513,8 +513,8 @@ const employeeService = {
         // Metadata
         createdBy: AuthGuard.userProfile?.displayName || AuthGuard.currentUser?.email || 'HR Admin',
         createdById: AuthGuard.currentUser?.uid || 'admin',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       Object.keys(payload).forEach(k => { if (payload[k] === undefined) delete payload[k]; });
@@ -611,11 +611,11 @@ const employeeService = {
         name: updates.fullName || updates.name || currentDoc?.fullName || currentDoc?.name || AuthGuard.userProfile?.displayName || 'Employee',
         updatedBy: AuthGuard.userProfile?.displayName || AuthGuard.currentUser?.email || 'HR Admin',
         updatedById: AuthGuard.currentUser?.uid || 'admin',
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
 
       if (!currentDoc) {
-        payload.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+        payload.createdAt = new Date().toISOString();
         payload.employmentStatus = payload.employmentStatus || 'ACTIVE';
         payload.status = payload.status || 'ACTIVE';
         payload.branchName = payload.branchName || 'HQ - Mumbai';
@@ -694,7 +694,7 @@ const employeeService = {
     }
   },
 
-  // Delete employee permanently from Hostinger MySQL & Firestore
+  // Delete employee permanently from Hostinger MySQL
   async deleteEmployee(employeeId, employeeCode = '', employeeEmail = '') {
     try {
       // 1. Authoritative Delete from Hostinger MySQL (both employees and users tables)

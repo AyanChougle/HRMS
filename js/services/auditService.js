@@ -3,7 +3,7 @@ const auditService = {
   DEFAULT_COMPANY_ID: 'comp_diallo_india',
 
   /**
-   * Log an auditable event to Firestore (append-only)
+   * Log an auditable event (append-only)
    */
   async log(action, resourceType, resourceId, details = {}, severity = 'INFO', result = 'SUCCESS') {
     try {
@@ -27,7 +27,7 @@ const auditService = {
         operationId,
         metadata: typeof details === 'object' ? details : { message: String(details) },
         userAgent: navigator.userAgent?.substring(0, 100) || 'Browser Client',
-        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        timestamp: new Date().toISOString()
       };
 
       await db.collection('auditLogs').add(payload);

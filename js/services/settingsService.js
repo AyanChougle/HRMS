@@ -86,7 +86,7 @@ const settingsService = {
           expiryReminderDays: 30
         },
 
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
 
       await db.collection('companySettings').doc(companyId).set(defaults);
@@ -101,7 +101,7 @@ const settingsService = {
     try {
       const payload = {
         ...updateData,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       await db.collection('companySettings').doc(companyId).set(payload, { merge: true });
       if (typeof auditService !== 'undefined') {

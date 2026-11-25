@@ -76,7 +76,7 @@ const payrollSettingsService = {
           ...statutorySettings
         },
         updatedBy: AuthGuard.userProfile?.displayName || AuthGuard.currentUser?.email || 'Admin',
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       await db.collection('payrollSettings').doc(companyId).set(payload, { merge: true });
       if (window.StatutoryEngine) {
@@ -95,7 +95,7 @@ const payrollSettingsService = {
       const payload = {
         ...newSettings,
         updatedBy: AuthGuard.userProfile?.displayName || 'Payroll Admin',
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       await db.collection('payrollSettings').doc(companyId).set(payload, { merge: true });
       if (newSettings.statutory && window.StatutoryEngine) {

@@ -491,7 +491,7 @@ const complianceService = {
         documentUrl,
         status,
         companyId,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        createdAt: new Date().toISOString(),
       };
 
       const docRef = await db.collection("certifications").add(payload);
@@ -546,7 +546,7 @@ const complianceService = {
         status: "ASSIGNED",
         companyId,
         assignedBy: AuthGuard.userProfile?.displayName || "HR L&D Lead",
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        createdAt: new Date().toISOString(),
       };
 
       const docRef = await db.collection("trainingRecords").add(payload);
@@ -577,7 +577,7 @@ const complianceService = {
         policyId,
         policyVersion,
         companyId,
-        acknowledgedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        acknowledgedAt: new Date().toISOString(),
       };
       await db.collection("policyAcknowledgements").add(payload);
       if (typeof auditService !== "undefined") {

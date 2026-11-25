@@ -62,7 +62,7 @@ const letterService = {
         for (const t of defaults) {
           const docRef = await db.collection('letterTemplates').add({
             ...t,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            createdAt: new Date().toISOString()
           });
           list.push({ id: docRef.id, ...t });
         }
@@ -120,7 +120,7 @@ const letterService = {
         issuedBy: AuthGuard.userProfile?.displayName || 'Human Resources Directorate',
         companyId: employee.companyId || this.DEFAULT_COMPANY_ID,
         status: 'ISSUED',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('employeeLetters').add(payload);

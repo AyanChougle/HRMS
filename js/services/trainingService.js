@@ -155,8 +155,8 @@ const trainingService = {
         totalModules: totalDays,
         status: data.status || 'IN_TRAINING', // IN_TRAINING, CERTIFIED, HANDED_OVER
         rating: Number(data.rating) || 0,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
         createdBy: AuthGuard.userProfile?.displayName || 'HR Administrator'
       };
 
@@ -175,7 +175,7 @@ const trainingService = {
     try {
       await db.collection('trainees').doc(traineeId).set({
         ...updates,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       }, { merge: true });
       return true;
     } catch (e) {
@@ -221,8 +221,8 @@ const trainingService = {
         activeTrainees: Number(data.activeTrainees) || 0,
         rating: Number(data.rating) || 5.0,
         bio: data.bio || 'Experienced technical instructor and organizational coach.',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('trainers').add(payload);
@@ -271,8 +271,8 @@ const trainingService = {
         status: data.status || 'ACTIVE', // ACTIVE, UPCOMING, COMPLETED
         modules: Array.isArray(data.modules) ? data.modules : (data.modules ? data.modules.split('\n').map(m => m.trim()).filter(Boolean) : ['Foundational Overview', 'Deep Dive Core', 'Practical Project', 'Assessment & Certification']),
         description: data.description || 'Comprehensive organizational upskilling and mentorship program.',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('trainingPrograms').add(payload);
@@ -375,7 +375,7 @@ const trainingService = {
         trainingStatus: 'COMPLETED',
         certificationStatus: 'PASSED',
         employmentStatus: 'ACTIVE',
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       }, { merge: true });
 
       // 3. Update Users Collection (Auth Role)
@@ -389,7 +389,7 @@ const trainingService = {
       await db.collection('users').doc(userId).set({
         roleId: 'EMPLOYEE',
         status: 'ACTIVE',
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       }, { merge: true });
 
       // 4. Log Audit
@@ -432,8 +432,8 @@ const trainingService = {
         certificationStatus: 'FAILED',
         isActive: false,
         terminationReason: reason,
-        terminatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        terminatedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       }, { merge: true });
 
       // 3. Update User Auth Status (Disable Login)
@@ -445,7 +445,7 @@ const trainingService = {
       await db.collection('users').doc(userId).set({
         status: 'SUSPENDED',
         isActive: false,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       }, { merge: true });
 
       // 4. Create HR Workflow Request / Notification

@@ -56,8 +56,8 @@ const payrollService = {
         totalDeductionsNum: 0,
         totalNet: '₹0.00',
         totalNetNum: 0,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
         createdBy: AuthGuard.userProfile?.displayName || 'Payroll Admin'
       };
 
@@ -202,8 +202,8 @@ const payrollService = {
           currencySymbol: '₹',
           status: 'PROCESSED',
           flag: (absentDays > 5 || lwpDays > 2) ? 'FLAGGED_ATTENDANCE' : 'NORMAL',
-          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
         };
 
         await db.collection('payrollRecords').doc(recordId).set(recordPayload);
@@ -220,7 +220,7 @@ const payrollService = {
         totalNet: `₹${totalNetSum.toLocaleString('en-IN')}.00`,
         totalNetNum: totalNetSum,
         status: 'REVIEW',
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
 
       await db.collection('payrollPeriods').doc(periodId).update(periodUpdates);
@@ -248,7 +248,7 @@ const payrollService = {
         status: 'APPROVED',
         approvedBy: AuthGuard.userProfile?.displayName || 'Payroll Manager',
         approvedById: currentUserId,
-        approvedAt: firebase.firestore.FieldValue.serverTimestamp()
+        approvedAt: new Date().toISOString()
       });
 
       await auditService.log('PAYROLL_APPROVED', 'PAYROLL', 'payrollPeriods', periodId, { approvedBy: AuthGuard.userProfile?.displayName });
@@ -265,7 +265,7 @@ const payrollService = {
       await db.collection('payrollPeriods').doc(periodId).update({
         status: 'LOCKED',
         lockedBy: AuthGuard.userProfile?.displayName || 'Finance Controller',
-        lockedAt: firebase.firestore.FieldValue.serverTimestamp()
+        lockedAt: new Date().toISOString()
       });
 
       await auditService.log('PAYROLL_LOCKED', 'PAYROLL', 'payrollPeriods', periodId, { lockedBy: AuthGuard.userProfile?.displayName });

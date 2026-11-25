@@ -1,21 +1,19 @@
 /**
- * DIALLO HRMS — ZERO-NETWORK CLIENT STORAGE & COMPATIBILITY LAYER
- * Completely decouples the application from Google Firebase servers.
- * All primary operations (Employees, Users, Attendance, Leaves, Documents, Announcements)
- * run authoritatively against Hostinger MySQL & PHP APIs.
- * Secondary entities (Expenses, Assets, Training, Settings) persist reliably in browser storage.
+ * DIALLO HRMS — HOSTINGER CLIENT STORAGE & QUERY ENGINE
+ * 100% Hostinger Architecture — Zero Firebase Dependencies
+ * Authoritative backends run against Hostinger MySQL & PHP APIs.
+ * Secondary entities (workflow history, approval tasks, cached records)
+ * persist reliably in browser localStorage with a chainable query API.
  */
 
-var firebase;
-var auth;
 var db;
-var FirebaseApp;
+var FieldValue;
 
 (function () {
   const noop = () => {};
   const asyncNoop = async () => {};
 
-  // In-browser JSON store for legacy/secondary collections
+  // Local storage document store for secondary collections
   const store = {
     getCol(col) {
       try {
@@ -163,7 +161,7 @@ var FirebaseApp;
     };
   }
 
-  const firestoreStub = {
+  const hostingerStoreStub = {
     collection(name) {
       return createQuery(name);
     },
@@ -196,7 +194,7 @@ var FirebaseApp;
     }
   };
 
-  const FieldValue = {
+  const FieldValueHelper = {
     serverTimestamp: () => new Date().toISOString(),
     delete: () => null,
     increment: (n) => n,
@@ -204,47 +202,8 @@ var FirebaseApp;
     arrayRemove: (...items) => items
   };
 
-  const authStub = {
-    currentUser: null,
-    onAuthStateChanged: (cb) => {
-      if (typeof cb === 'function') {
-        const u = (typeof AuthGuard !== 'undefined' && AuthGuard.currentUser) ? AuthGuard.currentUser : null;
-        try { cb(u); } catch (_) {}
-      }
-      return noop;
-    },
-    signInWithEmailAndPassword: async () => {
-      throw new Error('Please use authService.signIn.');
-    },
-    createUserWithEmailAndPassword: async () => {
-      throw new Error('User creation handled through users.php.');
-    },
-    signOut: asyncNoop
-  };
-
-  window.firebase = {
-    apps: [{ name: '[DEFAULT]' }],
-    app: () => window.firebase.apps[0],
-    initializeApp: () => window.firebase.apps[0],
-    auth: () => authStub,
-    firestore: Object.assign(() => firestoreStub, { FieldValue }),
-    storage: () => ({
-      ref: () => ({
-        put: asyncNoop,
-        getDownloadURL: async () => ''
-      })
-    })
-  };
-
-  window.auth = authStub;
-  window.db = firestoreStub;
-  window.FirebaseApp = {
-    auth: authStub,
-    db: firestoreStub
-  };
-
-  firebase = window.firebase;
-  auth = window.auth;
+  window.db = hostingerStoreStub;
+  window.FieldValue = FieldValueHelper;
   db = window.db;
-  FirebaseApp = window.FirebaseApp;
+  FieldValue = window.FieldValue;
 })();

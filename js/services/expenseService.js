@@ -29,7 +29,7 @@ const expenseService = {
             ...cat,
             companyId: targetCompany,
             isActive: true,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            createdAt: new Date().toISOString()
           });
         }
         return this.DEFAULT_CATEGORIES;
@@ -54,7 +54,7 @@ const expenseService = {
       const updatePayload = {
         ...data,
         companyId: targetCompany,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
 
       await db.collection('expenseCategories').doc(docId).set(updatePayload, { merge: true });
@@ -145,8 +145,8 @@ const expenseService = {
         approvedAt: null,
         rejectedAt: null,
         paidAt: null,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('expenses').add(payload);
@@ -195,9 +195,9 @@ const expenseService = {
       const payload = {
         status: 'APPROVED',
         approvedBy: approverName,
-        approvedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        approvedAt: new Date().toISOString(),
         approverComments: approverComments || 'Approved in accordance with travel & expense policy.',
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
 
       await db.collection('expenses').doc(expenseId).update(payload);
@@ -209,7 +209,7 @@ const expenseService = {
         approverName,
         status: 'APPROVED',
         comments: payload.approverComments,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       });
 
       await auditService.log('EXPENSE_APPROVED', 'EXPENSES', 'expenses', expenseId, payload);
@@ -230,9 +230,9 @@ const expenseService = {
       const payload = {
         status: 'REJECTED',
         rejectedBy: AuthGuard.userProfile?.displayName || 'Manager',
-        rejectedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        rejectedAt: new Date().toISOString(),
         rejectionReason: rejectionReason.trim(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
 
       await db.collection('expenses').doc(expenseId).update(payload);
@@ -242,7 +242,7 @@ const expenseService = {
         approverName: payload.rejectedBy,
         status: 'REJECTED',
         comments: rejectionReason.trim(),
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       });
 
       await auditService.log('EXPENSE_REJECTED', 'EXPENSES', 'expenses', expenseId, payload);
@@ -258,7 +258,7 @@ const expenseService = {
       const payload = {
         status: 'ACTION_REQUIRED',
         reviewFeedback: feedback || 'Please provide updated receipt or itemized bills.',
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
 
       await db.collection('expenses').doc(expenseId).update(payload);
@@ -275,11 +275,11 @@ const expenseService = {
       const payload = {
         status: 'PAID',
         paidBy: AuthGuard.userProfile?.displayName || 'Finance Disbursement',
-        paidAt: firebase.firestore.FieldValue.serverTimestamp(),
+        paidAt: new Date().toISOString(),
         paymentReference: paymentDetails.paymentReference || `TXN-${Date.now().toString().slice(-6)}`,
         paymentMethod: paymentDetails.paymentMethod || 'BANK_TRANSFER',
         reimbursementMethod: paymentDetails.reimbursementMethod || 'DIRECT',
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
 
       await db.collection('expenses').doc(expenseId).update(payload);

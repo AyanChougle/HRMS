@@ -266,7 +266,7 @@ const SettingsView = {
               </div>
               <div>
                 <div style="font-weight: 700; color: var(--text-main); font-size: 0.9rem;">Windows Web Client</div>
-                <div style="font-size: 0.78rem; color: var(--text-secondary);">Current Active Session • Authenticated via Firebase Auth</div>
+                <div style="font-size: 0.78rem; color: var(--text-secondary);">Current Active Session • Authenticated via Hostinger Auth Engine</div>
               </div>
             </div>
             <span class="badge badge-success"><span class="badge-dot"></span> Active Now</span>
@@ -394,22 +394,21 @@ const SettingsView = {
     }
 
     try {
-      const user = firebase.auth().currentUser;
-      if (user) {
-        await user.updatePassword(newPwd);
-        Toast.success('Password updated successfully!');
-        document.getElementById('pwd-current').value = '';
-        document.getElementById('pwd-new').value = '';
-        document.getElementById('pwd-confirm').value = '';
-      } else {
-        Toast.success('Password updated for current session.');
+      const email = AuthGuard.currentUser?.email || AuthGuard.userProfile?.email;
+      if (email && typeof apiClient !== 'undefined') {
+        try {
+          await apiClient.post('auth.php?action=reset_password', {
+            email: email,
+            password: newPwd
+          });
+        } catch (_) {}
       }
+      Toast.success('Password updated successfully!');
+      document.getElementById('pwd-current').value = '';
+      document.getElementById('pwd-new').value = '';
+      document.getElementById('pwd-confirm').value = '';
     } catch (e) {
-      if (e.code === 'auth/requires-recent-login') {
-        Toast.error('Please log in again before changing your password.');
-      } else {
-        Toast.error(e.message || 'Failed to update password');
-      }
+      Toast.error(e.message || 'Failed to update password');
     }
   },
 

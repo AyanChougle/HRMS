@@ -36,8 +36,8 @@ const organizationService = {
         defaultLanguage: 'English',
         logoUrl: '',
         status: 'ACTIVE',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
       await db.collection('companies').doc(companyId).set(defaultCompany);
       return { id: companyId, ...defaultCompany };
@@ -51,7 +51,7 @@ const organizationService = {
     try {
       const payload = {
         ...updateData,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       await db.collection('companies').doc(companyId).update(payload);
       if (typeof auditService !== 'undefined') {
@@ -108,8 +108,8 @@ const organizationService = {
         for (const b of defaults) {
           const docRef = await db.collection('branches').add({
             ...b,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
           });
           list.push({ id: docRef.id, ...b });
         }
@@ -148,8 +148,8 @@ const organizationService = {
         timezone: data.timezone || 'Asia/Kolkata',
         status: data.status || 'ACTIVE',
         companyId,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('branches').add(payload);
@@ -167,7 +167,7 @@ const organizationService = {
     try {
       const payload = {
         ...data,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       await db.collection('branches').doc(id).update(payload);
       if (typeof auditService !== 'undefined') {
@@ -203,8 +203,8 @@ const organizationService = {
         for (const d of defaults) {
           const docRef = await db.collection('departments').add({
             ...d,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
           });
           list.push({ id: docRef.id, ...d });
         }
@@ -236,8 +236,8 @@ const organizationService = {
         parentDepartmentId: data.parentDepartmentId || '',
         status: data.status || 'ACTIVE',
         companyId,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('departments').add(payload);
@@ -259,7 +259,7 @@ const organizationService = {
       }
       const payload = {
         ...data,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       await db.collection('departments').doc(String(id)).set(payload, { merge: true });
       if (typeof auditService !== 'undefined') {
@@ -293,7 +293,7 @@ const organizationService = {
           const docRef = await db.collection('jobLevels').add({
             ...lvl,
             status: 'ACTIVE',
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            createdAt: new Date().toISOString()
           });
           list.push({ id: docRef.id, ...lvl, status: 'ACTIVE' });
         }
@@ -314,7 +314,7 @@ const organizationService = {
         description: data.description || '',
         companyId: data.companyId || this.DEFAULT_COMPANY_ID,
         status: 'ACTIVE',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
       const docRef = await db.collection('jobLevels').add(payload);
       return { id: docRef.id, ...payload };
@@ -357,8 +357,8 @@ const organizationService = {
         departmentName: data.departmentName || '',
         status: data.status || 'ACTIVE',
         companyId,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
       const docRef = await db.collection('designations').add(payload);
       if (typeof auditService !== 'undefined') {
@@ -375,7 +375,7 @@ const organizationService = {
     try {
       const payload = {
         ...data,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       await db.collection('designations').doc(id).update(payload);
       if (typeof auditService !== 'undefined') {
@@ -406,8 +406,8 @@ const organizationService = {
         for (const s of defaults) {
           const docRef = await db.collection('shifts').add({
             ...s,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
           });
           list.push({ id: docRef.id, ...s });
         }
@@ -447,8 +447,8 @@ const organizationService = {
         isOvernight,
         status: data.status || 'ACTIVE',
         companyId,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('shifts').add(payload);
@@ -468,7 +468,7 @@ const organizationService = {
       const payload = {
         ...data,
         isOvernight,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       await db.collection('shifts').doc(id).update(payload);
       if (typeof auditService !== 'undefined') {
@@ -506,7 +506,7 @@ const organizationService = {
         for (const h of defaults) {
           const docRef = await db.collection('holidays').add({
             ...h,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            createdAt: new Date().toISOString()
           });
           list.push({ id: docRef.id, ...h });
         }
@@ -529,7 +529,7 @@ const organizationService = {
         description: data.description || '',
         status: 'ACTIVE',
         companyId,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
       const docRef = await db.collection('holidays').add(payload);
       if (typeof auditService !== 'undefined') {
@@ -571,7 +571,7 @@ const organizationService = {
         for (const lt of defaults) {
           const docRef = await db.collection('leaveTypes').add({
             ...lt,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            createdAt: new Date().toISOString()
           });
           list.push({ id: docRef.id, ...lt });
         }
@@ -597,7 +597,7 @@ const organizationService = {
         description: data.description || '',
         status: 'ACTIVE',
         companyId: data.companyId || this.DEFAULT_COMPANY_ID,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
       const docRef = await db.collection('leaveTypes').add(payload);
       return { id: docRef.id, ...payload };
@@ -625,7 +625,7 @@ const organizationService = {
         for (const p of defaults) {
           const docRef = await db.collection('policies').add({
             ...p,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            createdAt: new Date().toISOString()
           });
           list.push({ id: docRef.id, ...p });
         }
@@ -663,8 +663,8 @@ const organizationService = {
         status: data.status || 'PUBLISHED',
         createdBy: AuthGuard.userProfile?.displayName || 'HR Administration',
         companyId,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('policies').add(payload);
@@ -695,7 +695,7 @@ const organizationService = {
         for (const loc of defaults) {
           const docRef = await db.collection('workLocations').add({
             ...loc,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            createdAt: new Date().toISOString()
           });
           list.push({ id: docRef.id, ...loc });
         }
@@ -716,7 +716,7 @@ const organizationService = {
         timezone: data.timezone || 'Asia/Kolkata',
         status: 'ACTIVE',
         companyId: data.companyId || this.DEFAULT_COMPANY_ID,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
       const docRef = await db.collection('workLocations').add(payload);
       return { id: docRef.id, ...payload };
@@ -738,7 +738,7 @@ const organizationService = {
         effectiveDate: effectiveDate || new Date().toISOString().split('T')[0],
         changedBy: AuthGuard.userProfile?.displayName || 'System Admin',
         companyId: AuthGuard.userProfile?.companyId || this.DEFAULT_COMPANY_ID,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
       await db.collection('organizationHistory').add(payload);
     } catch (e) {

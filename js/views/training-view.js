@@ -1413,7 +1413,7 @@ Module 4: Practical Capstone Evaluation</textarea>
     const selectedDate = this.currentFilters?.attendanceDate || today;
     const attMap = {};
     try {
-      const db = typeof firebase !== "undefined" ? firebase.firestore() : null;
+      const db = window.db;
       if (db) {
         const snap = await db
           .collection("attendanceRecords")
@@ -1707,7 +1707,7 @@ Module 4: Practical Capstone Evaluation</textarea>
     try {
       const trainerName = AuthGuard.userProfile?.displayName || "Trainer";
       const docId = traineeId + "_" + dateStr;
-      const db = firebase.firestore();
+      const db = window.db;
       await db
         .collection("attendanceRecords")
         .doc(docId)
@@ -1767,7 +1767,7 @@ Module 4: Practical Capstone Evaluation</textarea>
       size: "lg",
     });
     try {
-      const db = firebase.firestore();
+      const db = window.db;
       const snap = await db
         .collection("attendanceRecords")
         .where("employeeId", "==", traineeId)

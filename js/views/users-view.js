@@ -678,7 +678,7 @@ const UsersView = {
         }).catch(err => console.warn('Hostinger MySQL user update:', err));
       }
 
-      // 2. Cross-sync to Firestore userService
+      // 2. Cross-sync to local userService
       if (typeof userService !== 'undefined' && typeof userService.updateUserAndRole === 'function') {
         await userService.updateUserAndRole(uid, {
           displayName: name,
@@ -708,7 +708,7 @@ const UsersView = {
     if (!confirm(`Send password reset email to ${name || 'user'} (${email})?`)) return;
 
     try {
-      // 1. Try Firebase Auth Reset
+      // 1. Send Hostinger Password Reset Email
       if (typeof userService !== 'undefined' && typeof userService.sendPasswordReset === 'function') {
         await userService.sendPasswordReset(email);
         Toast.success(`Password reset link successfully sent to ${email}!`);

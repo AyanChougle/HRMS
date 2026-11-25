@@ -5,7 +5,7 @@ const AdminDashboardView = {
     if (typeof ESSView !== "undefined" && window.attendanceService) {
       try {
         const todayRecord = await attendanceService.getTodayRecord(employeeId);
-        await ESSView.syncWithFirestore(todayRecord);
+        await ESSView.syncAttendanceState(todayRecord);
       } catch (e) {
         console.warn("Dashboard ESSView sync warning:", e);
       }

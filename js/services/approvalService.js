@@ -65,8 +65,8 @@ const approvalService = {
         resolvedBy: actorName,
         resolvedById: actorId,
         comments,
-        resolvedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        resolvedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       });
 
       // Log history
@@ -81,7 +81,7 @@ const approvalService = {
         actorName,
         actorRole,
         comment: comments || 'Approved without additional notes',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       });
 
       // Advance to next step in workflow engine
@@ -115,16 +115,16 @@ const approvalService = {
         rejectionReason: mandatoryReason,
         resolvedBy: actorName,
         resolvedById: actorId,
-        resolvedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        resolvedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       });
 
       // Mark workflow instance as REJECTED
       await db.collection('workflowInstances').doc(task.workflowInstanceId).update({
         status: 'REJECTED',
         rejectionReason: mandatoryReason,
-        resolvedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        resolvedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       });
 
       // Propagate rejection to original business module
@@ -146,7 +146,7 @@ const approvalService = {
         actorName,
         actorRole,
         comment: mandatoryReason,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       });
 
       // Dispatch Notification
@@ -186,14 +186,14 @@ const approvalService = {
         status: 'CHANGES_REQUESTED',
         feedbackNotes: changeNotes,
         resolvedBy: actorName,
-        resolvedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        resolvedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       });
 
       await db.collection('workflowInstances').doc(task.workflowInstanceId).update({
         status: 'CHANGES_REQUESTED',
         feedbackNotes: changeNotes,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       });
 
       await db.collection('workflowHistory').add({
@@ -207,7 +207,7 @@ const approvalService = {
         actorName,
         actorRole,
         comment: changeNotes,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       });
 
       if (window.notificationService) {
@@ -242,7 +242,7 @@ const approvalService = {
         isDelegated: true,
         delegatedBy: actorName,
         delegationReason: reason,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       });
 
       await auditService.log('APPROVAL_DELEGATED', 'WORKFLOWS', 'approvalTasks', taskId, { delegateUserId, delegateName, reason });

@@ -904,7 +904,7 @@ const ESSView = {
     }
 
     try {
-      // 1. Update Employee Record in Firestore
+      // 1. Update Employee Record in Hostinger Database
       await employeeService.updateEmployee(employeeId, {
         fullName,
         name: fullName,
@@ -915,16 +915,15 @@ const ESSView = {
         address,
       });
 
-      // 2. Update Firebase Auth Profile Display Name
-      if (typeof auth !== "undefined" && auth.currentUser) {
-        try {
-          await auth.currentUser.updateProfile({ displayName: fullName });
-        } catch (authErr) {
-          console.warn("Auth display name update warning:", authErr);
-        }
+      // 2. Update Auth Profile Display Name
+      if (AuthGuard.currentUser) {
+        AuthGuard.currentUser.displayName = fullName;
+      }
+      if (AuthGuard.userProfile) {
+        AuthGuard.userProfile.displayName = fullName;
       }
 
-      // 3. Update Firestore Users document
+      // 3. Update Users record
       if (userId && typeof db !== "undefined") {
         try {
           await db
@@ -1037,13 +1036,17 @@ const ESSView = {
       const empId = AuthGuard?.userProfile?.employeeId || AuthGuard?.currentUser?.uid || AuthGuard?.userProfile?.employeeCode;
       if (!empId) return;
       const todayRecord = await attendanceService.getTodayRecord(empId);
-      await this.syncWithFirestore(todayRecord);
+      await this.syncAttendanceState(todayRecord);
     } catch (e) {
       console.warn('[ESSView] Database attendance refresh notice:', e);
     }
   },
 
   async syncWithFirestore(todayRecord) {
+    return this.syncAttendanceState(todayRecord);
+  },
+
+  async syncAttendanceState(todayRecord) {
     const today = this.getTodayDateKey();
     this.shiftDate = today;
 
@@ -1886,7 +1889,7 @@ const ESSView = {
     const today = this.getTodayDateKey();
     this.shiftDate = today;
 
-    // Verify against fresh Firestore record
+    // Verify against fresh attendance record
     const employeeId =
       AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid;
     try {
@@ -1905,7 +1908,7 @@ const ESSView = {
         this.isPunchedIn = true;
       }
     } catch (e) {
-      console.warn("Could not check Firestore today record:", e);
+      console.warn("Could not check today attendance record:", e);
     }
 
     if (this.isShiftCompletedToday) {

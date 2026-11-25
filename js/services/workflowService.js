@@ -79,8 +79,8 @@ const workflowService = {
           }
         ],
         createdBy,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('workflowDefinitions').add(payload);
@@ -127,8 +127,8 @@ const workflowService = {
         status: 'IN_PROGRESS', // IN_PROGRESS, APPROVED, REJECTED, CHANGES_REQUESTED, COMPLETED
         revisionNumber: 1,
         requestDataSummary: requestData.title || requestData.description || `${moduleCode} Request`,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const instRef = await db.collection('workflowInstances').add(instancePayload);
@@ -149,7 +149,7 @@ const workflowService = {
         actorName: initiatedByName,
         actorRole: 'EMPLOYEE',
         comment: 'Request submitted into automated workflow',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       });
 
       return instancePayload;
@@ -221,8 +221,8 @@ const workflowService = {
         title: reqData.title || `${moduleCode} Approval Required`,
         status: 'PENDING', // PENDING, APPROVED, REJECTED, CHANGES_REQUESTED, DELEGATED
         dueAt,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const taskRef = await db.collection('approvalTasks').add(taskPayload);
@@ -283,7 +283,7 @@ const workflowService = {
           currentStepId: nextStep.stepId,
           currentStepOrder: nextStep.order || (currentIndex + 2),
           currentStepName: nextStep.name,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          updatedAt: new Date().toISOString()
         });
 
         await this.createApprovalTask(instanceId, nextStep, instance.module, instance.recordId, {
@@ -306,8 +306,8 @@ const workflowService = {
     try {
       await db.collection('workflowInstances').doc(instanceId).update({
         status: 'COMPLETED',
-        resolvedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        resolvedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       });
 
       // Propagate approved status to original collection
@@ -406,8 +406,8 @@ const workflowService = {
     for (const w of defaultWorkflows) {
       w.companyId = companyId;
       w.createdBy = 'System Initialization';
-      w.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-      w.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
+      w.createdAt = new Date().toISOString();
+      w.updatedAt = new Date().toISOString();
       const ref = await db.collection('workflowDefinitions').add(w);
       results.push({ id: ref.id, ...w });
     }

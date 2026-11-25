@@ -1,62 +1,70 @@
+/**
+ * DIALLO HRMS — DESKTOP ATTENDANCE AGENT CORE
+ * 100% Hostinger MySQL & PHP Backend (Zero Firebase Dependencies)
+ */
 
-const firebase = require('firebase/app');
-require('firebase/auth');
-require('firebase/firestore');
-
-let db, employeeId, companyId, deviceId, employeeName;
+let employeeId, companyId, deviceId, employeeName, apiEndpoint, token;
 let timer, idleTimer, state = 'ACTIVE', lastState = null;
 const IDLE_THRESHOLD = Number(process.env.HRMS_IDLE_THRESHOLD_SECONDS || 300);
 
 function init() {
-  const cfg = {
-    apiKey: process.env.HRMS_FIREBASE_API_KEY,
-    authDomain: process.env.HRMS_FIREBASE_AUTH_DOMAIN,
-    projectId: process.env.HRMS_FIREBASE_PROJECT_ID,
-    storageBucket: process.env.HRMS_FIREBASE_STORAGE_BUCKET,
-    messagingSenderId: process.env.HRMS_FIREBASE_MESSAGING_SENDER_ID,
-    appId: process.env.HRMS_FIREBASE_APP_ID
-  };
-  if (!cfg.apiKey || !cfg.projectId) throw new Error('Firebase configuration missing');
-  firebase.initializeApp(cfg);
-  db = firebase.firestore();
   employeeId = process.env.HRMS_AGENT_EMPLOYEE_ID;
-  companyId = process.env.HRMS_COMPANY_ID;
-  deviceId = process.env.HRMS_DEVICE_ID;
+  companyId = process.env.HRMS_COMPANY_ID || 'comp_diallo_india';
+  deviceId = process.env.HRMS_DEVICE_ID || 'desktop_agent';
   employeeName = process.env.HRMS_AGENT_NAME || employeeId;
+  apiEndpoint = process.env.HRMS_API_URL || 'https://hrmstfw.com/hostinger_backend/attendance.php';
+  token = process.env.HRMS_BEARER_TOKEN || '';
 }
 
 async function auth() {
-  await firebase.auth().signInWithEmailAndPassword(
-    process.env.HRMS_AGENT_EMAIL, process.env.HRMS_AGENT_PASSWORD
-  );
+  if (token) return;
+  const email = process.env.HRMS_AGENT_EMAIL;
+  const password = process.env.HRMS_AGENT_PASSWORD;
+  if (!email || !password) return;
+
+  try {
+    const authUrl = apiEndpoint.replace('attendance.php', 'auth.php?action=login');
+    const resp = await fetch(authUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await resp.json();
+    if (data && data.token) {
+      token = data.token;
+    }
+  } catch (err) {
+    console.warn('[DesktopAgent] Auth warning:', err.message);
+  }
 }
 
 async function writePresence(idleSeconds = 0) {
-  const ref = db.collection('employeePresence').doc(employeeId);
-  const patch = {
-    employeeId, companyId, employeeName, deviceId,
-    agentStatus: state,
-    idleSeconds,
-    agentClientTimestamp: new Date().toISOString(),
-    agentLastHeartbeatAt: firebase.firestore.FieldValue.serverTimestamp(),
-    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-  };
-  await ref.set(patch, {merge:true});
-
-  if (state !== lastState) {
-    await db.collection('presenceEvents').add({
-      employeeId, companyId, employeeName, deviceId,
-      source:'DESKTOP_AGENT', state,
+  try {
+    const payload = {
+      action: 'presence_heartbeat',
+      employeeId,
+      companyId,
+      employeeName,
+      deviceId,
+      agentStatus: state,
       idleSeconds,
-      occurredAt:firebase.firestore.FieldValue.serverTimestamp(),
-      clientTimestamp:new Date().toISOString()
+      timestamp: new Date().toISOString()
+    };
+    await fetch(apiEndpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify(payload)
     });
     lastState = state;
+  } catch (err) {
+    // Non-blocking background heartbeat
   }
 }
 
 async function heartbeat(powerMonitor) {
-  if (!db || !firebase.auth().currentUser) return;
   let idle = 0;
   try { idle = powerMonitor.getSystemIdleTime(); } catch (_) {}
   if (state === 'ACTIVE' && idle >= IDLE_THRESHOLD) state = 'IDLE';
@@ -76,6 +84,10 @@ async function start(powerMonitor) {
   timer = setInterval(() => heartbeat(powerMonitor).catch(console.error), 30000);
   idleTimer = setInterval(() => heartbeat(powerMonitor).catch(console.error), 10000);
 }
-function stop(){ clearInterval(timer); clearInterval(idleTimer); }
 
-module.exports = {start,stop,setState};
+function stop() {
+  clearInterval(timer);
+  clearInterval(idleTimer);
+}
+
+module.exports = { start, stop, setState };

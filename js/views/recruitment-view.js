@@ -1775,7 +1775,7 @@ const RecruitmentView = {
         </div>
         <div class="form-group">
           <label class="form-label">Key Skills (comma separated)</label>
-          <input type="text" id="cand-skills" class="form-control" value="JavaScript, Firebase, HTML5, CSS3" />
+          <input type="text" id="cand-skills" class="form-control" value="JavaScript, MySQL, HTML5, CSS3" />
         </div>
       `,
       footerHtml: `

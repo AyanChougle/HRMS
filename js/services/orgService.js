@@ -25,8 +25,8 @@ const orgService = {
         description: data.description || '',
         companyId: data.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india',
         status: 'ACTIVE',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
       const docRef = await db.collection('designations').add(payload);
       await auditService.log('DESIGNATION_CREATED', 'ORGANIZATION', 'designations', docRef.id, payload);
@@ -59,8 +59,8 @@ const orgService = {
         description: data.description || '',
         companyId: data.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india',
         status: 'ACTIVE',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
       const docRef = await db.collection('grades').add(payload);
       return { id: docRef.id, ...payload };
@@ -91,8 +91,8 @@ const orgService = {
         description: data.description || '',
         companyId: data.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india',
         status: 'ACTIVE',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
       const docRef = await db.collection('costCenters').add(payload);
       return { id: docRef.id, ...payload };
@@ -120,8 +120,8 @@ const orgService = {
       for (const b of defaultBranches) {
         await db.collection('branches').add({
           ...b,
-          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
         });
       }
 
@@ -149,8 +149,8 @@ const orgService = {
         contactPhone: data.contactPhone || '',
         companyId: data.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india',
         status: 'ACTIVE',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
       const docRef = await db.collection('branches').add(payload);
       await auditService.log('BRANCH_CREATED', 'ORGANIZATION', 'branches', docRef.id, payload);
@@ -165,7 +165,7 @@ const orgService = {
     try {
       const payload = {
         ...updateData,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       await db.collection('branches').doc(id).update(payload);
       await auditService.log('BRANCH_UPDATED', 'ORGANIZATION', 'branches', id, updateData);

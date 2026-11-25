@@ -116,7 +116,7 @@ const AttendanceView = {
 
     if (typeof ESSView !== 'undefined') {
       try {
-        await ESSView.syncWithFirestore(todayRecord);
+        await ESSView.syncAttendanceState(todayRecord);
       } catch (err) {
         console.warn('ESSView sync error:', err);
       }
@@ -442,9 +442,9 @@ const AttendanceView = {
 
           <button class="btn btn-primary btn-sm" onclick="AttendanceView.applyFilters()">Apply</button>
           <button class="btn btn-secondary btn-sm" onclick="AttendanceView.clearFilters()">Clear</button>
-          <button class="btn btn-secondary btn-sm" onclick="AttendanceView.syncAllRecords()" title="Sync all Firestore records into Hostinger MySQL" style="display: inline-flex; align-items: center; gap: 4px;">
+          <button class="btn btn-secondary btn-sm" onclick="AttendanceView.syncAllRecords()" title="Refresh attendance records from Hostinger MySQL" style="display: inline-flex; align-items: center; gap: 4px;">
             <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-            Sync MySQL
+            Refresh
           </button>
         </div>
       </div>
@@ -983,16 +983,8 @@ const AttendanceView = {
   },
 
   async syncAllRecords() {
-    if (typeof Toast !== 'undefined') Toast.info('Synchronizing attendance records with Hostinger MySQL...');
-    if (typeof attendanceService !== 'undefined' && typeof attendanceService.syncAllFirestoreToMySQL === 'function') {
-      const res = await attendanceService.syncAllFirestoreToMySQL();
-      if (res.success) {
-        if (typeof Toast !== 'undefined') Toast.success(`Synchronized ${res.count} attendance records to Hostinger MySQL.`);
-        Router.navigate('attendance');
-      } else {
-        if (typeof Toast !== 'undefined') Toast.error(`Sync error: ${res.error}`);
-      }
-    }
+    if (typeof Toast !== 'undefined') Toast.info('Refreshing attendance records from Hostinger MySQL...');
+    Router.navigate('attendance');
   },
 
   // 2. MY ATTENDANCE TAB (EMPLOYEE SELF-SERVICE)

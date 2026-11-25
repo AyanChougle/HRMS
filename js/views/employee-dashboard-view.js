@@ -9,7 +9,7 @@ const EmployeeDashboardView = {
         if (!todayRecord && myEmpCode) {
           todayRecord = await attendanceService.getTodayRecord(myEmpCode);
         }
-        await ESSView.syncWithFirestore(todayRecord);
+        await ESSView.syncAttendanceState(todayRecord);
       } catch (e) {
         console.warn("Dashboard ESSView sync warning:", e);
       }

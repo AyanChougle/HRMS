@@ -67,8 +67,8 @@ const employeeRequestService = {
         comments: '',
         resolutionNotes: '',
         generatedDocumentUrl: null,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
         resolvedAt: null
       };
 
@@ -83,7 +83,7 @@ const employeeRequestService = {
         action: 'SUBMITTED',
         comments: 'Request submitted by employee',
         performedBy: employeeName,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       });
 
       // Register in central Approvals queue
@@ -129,8 +129,8 @@ const employeeRequestService = {
         approvedBy: approverName,
         resolutionNotes: resolutionNotes || 'Request approved and processed.',
         generatedDocumentUrl: generatedDocUrl || null,
-        resolvedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        resolvedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       await db.collection('employeeRequests').doc(requestId).update(payload);
@@ -142,7 +142,7 @@ const employeeRequestService = {
         action: 'APPROVED_AND_COMPLETED',
         comments: payload.resolutionNotes,
         performedBy: approverName,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       });
 
       // Notify Employee
@@ -182,8 +182,8 @@ const employeeRequestService = {
         resolvedBy: reviewerName,
         rejectedBy: reviewerName,
         rejectionReason: rejectionReason.trim(),
-        resolvedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        resolvedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       await db.collection('employeeRequests').doc(requestId).update(payload);
@@ -195,7 +195,7 @@ const employeeRequestService = {
         action: 'REJECTED',
         comments: rejectionReason.trim(),
         performedBy: reviewerName,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       });
 
       // Notify Employee

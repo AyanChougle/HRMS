@@ -30,8 +30,8 @@ const exitService = {
         remarks: exitData.remarks || '',
         status: 'NOTICE_PERIOD', // INITIATED, NOTICE_PERIOD, CLEARANCE, COMPLETED, CANCELLED
         initiatedBy: AuthGuard.userProfile?.displayName || AuthGuard.currentUser?.email || 'HR Admin',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('employeeExits').add(payload);
@@ -64,8 +64,8 @@ const exitService = {
     try {
       await db.collection('employeeExits').doc(exitId).update({
         status: 'COMPLETED',
-        completedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        completedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       });
 
       await employeeService.updateEmployee(employeeId, {
@@ -94,7 +94,7 @@ const exitService = {
     try {
       const payload = {
         ...updateData,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       await db.collection('employeeExits').doc(exitId).update(payload);
       await auditService.log('EXIT_UPDATED', 'EXIT', 'employeeExits', exitId, updateData);

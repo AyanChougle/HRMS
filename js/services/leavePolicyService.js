@@ -27,8 +27,8 @@ const leavePolicyService = {
         description: data.description || '',
         companyId: data.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india',
         status: 'ACTIVE',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('leaveTypes').add(payload);

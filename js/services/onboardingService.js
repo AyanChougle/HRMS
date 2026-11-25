@@ -23,8 +23,8 @@ const onboardingService = {
         assignedTo: taskData.assignedTo || 'HR Team',
         dueDate: taskData.dueDate || new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
         status: taskData.status || 'PENDING', // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('onboardingTasks').add(payload);
@@ -41,10 +41,10 @@ const onboardingService = {
     try {
       const updateData = {
         status,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       if (status === 'COMPLETED') {
-        updateData.completedAt = firebase.firestore.FieldValue.serverTimestamp();
+        updateData.completedAt = new Date().toISOString();
       }
 
       await db.collection('onboardingTasks').doc(taskId).update(updateData);
@@ -61,7 +61,7 @@ const onboardingService = {
     try {
       const payload = {
         ...updateData,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       await db.collection('onboardingTasks').doc(taskId).update(payload);
       await auditService.log('ONBOARDING_TASK_UPDATED', 'ONBOARDING', 'onboardingTasks', taskId, updateData);
@@ -89,7 +89,7 @@ const onboardingService = {
     return Promise.resolve([]);
   },
 
-  // Purge all legacy onboarding checklist tasks from Firestore
+  // Purge all legacy onboarding checklist tasks
   async purgeAllTasks() {
     try {
       const snap = await db.collection('onboardingTasks').get();

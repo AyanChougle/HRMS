@@ -349,7 +349,7 @@ const QAView = {
           <div class="card-body">
             <div class="flex flex-col gap-3">
               <div class="flex justify-between items-center" style="padding: 10px 12px; background: var(--bg-hover); border-radius: 6px;">
-                <span><strong>Average Firestore Read Latency</strong></span>
+                <span><strong>Average Database Read Latency</strong></span>
                 <span class="badge badge-success">${perf.averageLatencyMs} ms</span>
               </div>
               <div class="flex justify-between items-center" style="padding: 10px 12px; background: var(--bg-hover); border-radius: 6px;">
@@ -362,7 +362,7 @@ const QAView = {
               </div>
               <div class="flex justify-between items-center" style="padding: 10px 12px; background: var(--bg-hover); border-radius: 6px;">
                 <span><strong>Active Real-Time Listeners</strong></span>
-                <span class="badge badge-primary">${perf.activeFirestoreListeners} Active Listeners</span>
+                <span class="badge badge-primary">${perf.activeFirestoreListeners} Active Feeds</span>
               </div>
             </div>
           </div>
@@ -371,14 +371,14 @@ const QAView = {
         <div class="card">
           <div class="card-header">
             <div>
-              <div class="card-title">Firestore Cost & Memory Deallocation Protocol</div>
+              <div class="card-title">Hostinger Database & Memory Optimization Protocol</div>
               <div class="card-subtitle">Guarantees zero unbounded collection scans and proper cleanup</div>
             </div>
           </div>
           <div class="card-body">
             <div class="flex flex-col gap-3" style="font-size: 0.85rem;">
               <div style="padding: 12px; background: var(--bg-hover); border-radius: 6px;">
-                <strong>Cursor Pagination Mandate:</strong> All tables use Firestore query limits (default 25 records) and composite indexes to prevent unbounded memory heap expansion.
+                <strong>Pagination Mandate:</strong> All tables use SQL/query limits (default 25 records) and indexed keys to prevent unbounded memory heap expansion.
               </div>
               <div style="padding: 12px; background: var(--bg-hover); border-radius: 6px;">
                 <strong>Listener Lifecycle Management:</strong> Real-time snapshot listeners are destroyed immediately upon route change to prevent background memory leaks.

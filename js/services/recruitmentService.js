@@ -60,8 +60,8 @@ const recruitmentService = {
         targetJoiningDate: data.targetJoiningDate || '2026-11-01',
         status: 'PENDING_APPROVAL', // DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, FILLED
         requestedBy: AuthGuard.userProfile?.displayName || 'Line Manager',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('jobRequisitions').add(payload);
@@ -78,8 +78,8 @@ const recruitmentService = {
       await db.collection('jobRequisitions').doc(id).update({
         status: 'APPROVED',
         approvedBy: AuthGuard.userProfile?.displayName || 'HR Admin',
-        approvedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        approvedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       });
       await auditService.log('REQUISITION_APPROVED', 'RECRUITMENT', 'jobRequisitions', id, {});
       return true;
@@ -128,14 +128,14 @@ const recruitmentService = {
         openings: Number(jobData.openings) || 1,
         salaryRange: jobData.salaryRange || '₹8,00,000 – ₹12,00,000',
         description: jobData.description || 'Deliver high performance web and enterprise cloud modules.',
-        requirements: jobData.requirements || 'Experience in Vanilla JS, Cloud Firestore, HTML5, CSS3, and REST APIs.',
-        skills: jobData.skills ? (Array.isArray(jobData.skills) ? jobData.skills : jobData.skills.split(',').map(s => s.trim())) : ['JavaScript', 'Firebase', 'CSS3'],
+        requirements: jobData.requirements || 'Experience in Vanilla JS, MySQL, HTML5, CSS3, and REST APIs.',
+        skills: jobData.skills ? (Array.isArray(jobData.skills) ? jobData.skills : jobData.skills.split(',').map(s => s.trim())) : ['JavaScript', 'MySQL', 'CSS3'],
         status: 'PUBLISHED', // DRAFT, PUBLISHED, PAUSED, CLOSED
         closingDate: jobData.closingDate || '2026-12-31',
-        publishedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        publishedAt: new Date().toISOString(),
         createdBy: AuthGuard.userProfile?.displayName || 'HR Recruiter',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('jobPositions').add(payload);
@@ -151,7 +151,7 @@ const recruitmentService = {
     try {
       await db.collection('jobPositions').doc(jobId).update({
         status: newStatus,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       });
       await auditService.log('JOB_STATUS_CHANGED', 'RECRUITMENT', 'jobPositions', jobId, { status: newStatus });
       return true;
@@ -173,7 +173,7 @@ const recruitmentService = {
         salaryRange: jobData.salaryRange || '₹8,00,000 – ₹12,00,000',
         description: jobData.description || '',
         closingDate: jobData.closingDate || '2026-12-31',
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       await db.collection('jobPositions').doc(jobId).update(payload);
       await auditService.log('JOB_UPDATED', 'RECRUITMENT', 'jobPositions', jobId, payload);
@@ -236,8 +236,8 @@ const recruitmentService = {
         skills: candidateData.skills ? (Array.isArray(candidateData.skills) ? candidateData.skills : candidateData.skills.split(',').map(s => s.trim())) : ['JavaScript', 'HTML5', 'CSS'],
         source: candidateData.source || 'CAREER_PAGE', // CAREER_PAGE, REFERRAL, LINKEDIN, DIRECT
         profileStatus: 'ACTIVE',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('candidates').add(payload);
@@ -290,8 +290,8 @@ const recruitmentService = {
         source: data.source || 'CAREER_PAGE',
         appliedAt: new Date().toISOString(),
         assignedRecruiter: AuthGuard.userProfile?.displayName || 'Talent Acquisition',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('jobApplications').add(payload);
@@ -312,7 +312,7 @@ const recruitmentService = {
       // 1. Update Application stage
       await db.collection('jobApplications').doc(appId).update({
         currentStage: newStage,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       });
 
       // 2. Log versioned stage history
@@ -323,7 +323,7 @@ const recruitmentService = {
         toStage: newStage,
         reason: reason || `Advanced stage to ${newStage}`,
         changedBy: AuthGuard.userProfile?.displayName || 'Recruiter',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       });
 
       await auditService.log('STAGE_CHANGED', 'RECRUITMENT', 'jobApplications', appId, { fromStage: oldStage, toStage: newStage });
@@ -452,7 +452,7 @@ const recruitmentService = {
         recommendation: data.recommendation || 'SHORTLIST', // SHORTLIST, REJECT, HOLD
         comments: data.comments || '',
         screenedBy: AuthGuard.userProfile?.displayName || 'Recruiter',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('candidateScreenings').add(payload);
@@ -494,7 +494,7 @@ const recruitmentService = {
         location: data.location || (data.interviewType === 'IN_PERSON' ? (data.meetingLink || 'HQ - Mumbai, Meeting Room 2') : ''),
         meetingLink: data.meetingLink || '',
         status: 'SCHEDULED', // SCHEDULED, COMPLETED, CANCELLED
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('interviews').add(payload);
@@ -599,8 +599,8 @@ const recruitmentService = {
         expiryDate: data.expiryDate || '2026-10-15',
         status: 'PENDING_APPROVAL', // DRAFT, PENDING_APPROVAL, APPROVED, SENT, ACCEPTED, REJECTED
         createdBy: AuthGuard.userProfile?.displayName || 'HR Lead',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('jobOffers').add(payload);
@@ -619,7 +619,7 @@ const recruitmentService = {
       await db.collection('jobOffers').doc(offerId).update({
         status: 'APPROVED',
         approvedBy: AuthGuard.userProfile?.displayName || 'Director HR',
-        approvedAt: firebase.firestore.FieldValue.serverTimestamp()
+        approvedAt: new Date().toISOString()
       });
       await auditService.log('OFFER_APPROVED', 'RECRUITMENT', 'jobOffers', offerId, {});
       return true;
@@ -632,7 +632,7 @@ const recruitmentService = {
     try {
       await db.collection('jobOffers').doc(offerId).update({
         status: 'ACCEPTED',
-        acceptedAt: firebase.firestore.FieldValue.serverTimestamp()
+        acceptedAt: new Date().toISOString()
       });
 
       if (applicationId) {
@@ -743,8 +743,8 @@ const recruitmentService = {
           currentStage: 'HIRED',
           employeeCode: code,
           employeeId: newEmp.id,
-          hiredAt: firebase.firestore.FieldValue.serverTimestamp(),
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          hiredAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
         });
       }
 
@@ -755,7 +755,7 @@ const recruitmentService = {
             profileStatus: 'HIRED',
             employeeCode: code,
             employeeId: newEmp.id,
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            updatedAt: new Date().toISOString()
           });
         } catch (cErr) {
           console.warn('Candidate status update warning:', cErr);

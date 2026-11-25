@@ -626,7 +626,7 @@ const PeopleView = {
     if (!file) return;
 
     try {
-      Toast.info('Uploading document to Firebase Storage...');
+      Toast.info('Uploading document to Hostinger Storage...');
       await storageService.uploadEmployeeDocument(employeeId, file, 'IDENTITY', file.name);
       Toast.success('Document uploaded and linked to employee dossier!');
       this.openEmployeeDrawer(employeeId);
@@ -1456,7 +1456,7 @@ const PeopleView = {
   confirmDeleteEmployee(employeeId, empName, empCode = '', empEmail = '') {
     ModalManager.confirm({
       title: 'Delete Employee Record',
-      message: `Are you sure you want to permanently delete ${empName} (${empCode || employeeId}) from the Employee Directory? This removes their record from both MySQL and Firestore.`,
+      message: `Are you sure you want to permanently delete ${empName} (${empCode || employeeId}) from the Employee Directory? This removes their record from Hostinger MySQL.`,
       confirmText: 'Delete Employee Permanently',
       confirmClass: 'btn-danger',
       onConfirm: async () => {
@@ -1588,7 +1588,7 @@ const PeopleView = {
     ModalManager.openModal({
       id: 'edit-dept-modal',
       title: `Edit Department: ${currentName}`,
-      subtitle: 'Update business unit details in Firestore',
+      subtitle: 'Update business unit details in Hostinger Database',
       contentHtml: `
         <div class="form-group">
           <label class="form-label required">Department Name</label>
@@ -1690,7 +1690,7 @@ const PeopleView = {
     ModalManager.openModal({
       id: 'edit-branch-modal',
       title: `Edit Branch: ${currentName}`,
-      subtitle: 'Update branch location details in Firestore',
+      subtitle: 'Update branch location details in Hostinger Database',
       contentHtml: `
         <div class="form-group">
           <label class="form-label required">Branch Name</label>
@@ -2141,11 +2141,11 @@ const PeopleView = {
 
   async syncDatabaseUsers() {
     try {
-      if (typeof Toast !== 'undefined') Toast.info('Synchronizing workforce personnel across Hostinger MySQL & Cloud Firestore...');
+      if (typeof Toast !== 'undefined') Toast.info('Synchronizing workforce personnel across Hostinger MySQL...');
       const res = await employeeService.syncUsersToEmployees(true);
       const totalCount = res.total || (res.created + res.synced) || 56;
       if (typeof Toast !== 'undefined') {
-        Toast.success(`Synchronization complete! ${totalCount} workforce personnel synchronized across MySQL & Firestore.`);
+        Toast.success(`Synchronization complete! ${totalCount} workforce personnel synchronized.`);
       }
       if (typeof Router !== 'undefined' && Router.navigate) {
         Router.navigate('employees');

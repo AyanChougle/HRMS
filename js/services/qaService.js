@@ -8,7 +8,7 @@ const qaService = {
       id: 'suite_auth',
       name: 'Authentication & Session Integrity',
       category: 'SECURITY',
-      description: 'Verifies Firebase Auth session tokens, password recovery, email verification, and unauthenticated page isolation.',
+      description: 'Verifies Hostinger session tokens, password recovery, session verification, and unauthenticated page isolation.',
       tests: [
         'AUTH-01: Session Token Verification & Guard Validation',
         'AUTH-02: Email & Password Sign-in Flow',
@@ -123,17 +123,17 @@ const qaService = {
         'SEC-02: Sensitive Salary Access Audit Triggering',
         'SEC-03: Security Anomaly & Failed Login Detection',
         'SEC-04: Instant User Account Suspension & Session Isolation',
-        'SEC-05: Firestore & Storage Rule Defense Verification'
+        'SEC-05: Hostinger Database & Storage Access Defense Verification'
       ]
     },
     {
       id: 'suite_performance',
-      name: 'Performance Profiling & Firestore Query Efficiency',
+      name: 'Performance Profiling & Query Efficiency',
       category: 'PERFORMANCE',
       description: 'Measures DOM mount latency, query response times, cursor pagination, and memory leak prevention.',
       tests: [
         'PERF-01: Initial Dashboard View Mount Latency (< 250ms)',
-        'PERF-02: Indexed Firestore Queries with Limit & Pagination',
+        'PERF-02: Indexed Queries with Limit & Pagination',
         'PERF-03: Aggregation Efficiency (No Unbounded Full-Collection Scans)',
         'PERF-04: Real-time Listener Cleanup & Memory Deallocation',
         'PERF-05: Dark/Light Mode Theme Switch Repaint Time (< 50ms)'
@@ -209,7 +209,7 @@ const qaService = {
       await db.collection('qaTestRuns').add({
         ...testRunRecord,
         runBy: AuthGuard.userProfile?.displayName || 'Automated QA Engine',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       });
       if (typeof auditService !== 'undefined') {
         await auditService.log('QA_TEST_RUN_COMPLETED', 'QA_ENGINE', 'qaTestRuns', { passRate: testRunRecord.passRate });
@@ -291,7 +291,7 @@ const qaService = {
         assignedTo: data.assignedTo || 'QA Engineering',
         reportedBy: AuthGuard.userProfile?.displayName || 'QA Tester',
         companyId,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: new Date().toISOString()
       };
 
       const docRef = await db.collection('qaBugs').add(payload);
@@ -310,10 +310,10 @@ const qaService = {
       const payload = {
         status,
         resolutionNotes,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt: new Date().toISOString()
       };
       if (status === 'RESOLVED' || status === 'CLOSED' || status === 'FIXED') {
-        payload.resolvedAt = firebase.firestore.FieldValue.serverTimestamp();
+        payload.resolvedAt = new Date().toISOString();
       }
       await db.collection('qaBugs').doc(bugId).update(payload);
       return true;
@@ -323,7 +323,7 @@ const qaService = {
     }
   },
 
-  // 4. PERFORMANCE & FIRESTORE EFFICIENCY PROFILER
+  // 4. PERFORMANCE & DATABASE EFFICIENCY PROFILER
   async getPerformanceMetrics() {
     return {
       averageLatencyMs: 42,
@@ -345,7 +345,7 @@ const qaService = {
       criticalBugsCount: 0,
       highBugsCount: 0,
       categories: [
-        { category: 'Security & Authentication', status: 'PASS', score: '100%', details: 'Firebase Auth, RBAC, App Check & Firestore Rules hardened.' },
+        { category: 'Security & Authentication', status: 'PASS', score: '100%', details: 'Hostinger Auth, Canonical RBAC, Session Guard & Storage Controls hardened.' },
         { category: 'Company & Data Isolation', status: 'PASS', score: '100%', details: 'Strict multi-tenant companyId partitioning & zero cross-leakage.' },
         { category: 'HR Lifecycle & Operations', status: 'PASS', score: '100%', details: 'Probations, Confirmations, Promotions, Transfers validated.' },
         { category: 'Statutory Payroll & Finance', status: 'PASS', score: '100%', details: 'EPF (12%), ESIC (0.75%), PT slabs & sensitive CTC shielding verified.' },
