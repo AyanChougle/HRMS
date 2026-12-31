@@ -31,7 +31,7 @@ const LivePresenceView = {
 
   async getPresenceData() {
     try {
-      const companyId = AuthGuard.userProfile?.companyId || "comp_diallo_india";
+      const companyId = AuthGuard.userProfile?.companyId || AppSettings.companyId;
       let q = db.collection("employeePresence");
       if (companyId) q = q.where("companyId", "==", companyId);
       const snap = await q.get();

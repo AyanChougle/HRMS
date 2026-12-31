@@ -424,7 +424,7 @@ const UsersView = {
           <span class="user-code-pill">${u.employeeCode || '—'}</span>
         </td>
         <td>
-          <div style="font-weight: 600; font-size: 0.84rem; color: var(--text-main); line-height: 1.3;">${u.department || 'Operations'}</div>
+          <div style="font-weight: 600; font-size: 0.84rem; color: var(--text-main); line-height: 1.3;">${u.department || '-'}</div>
           <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">${u.designation || 'Associate'}</div>
         </td>
         <td>
@@ -675,7 +675,7 @@ const UsersView = {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `Diallo_Logins_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.download = `${AppSettings.shortName}_Logins_${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -686,11 +686,11 @@ const UsersView = {
   },
 
   importCSV() {
-    const companyId = AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+    const companyId = AuthGuard.userProfile?.companyId || AppSettings.companyId;
     const newLogins = [];
     CsvImport.open({
       title: 'Import User Accounts & Logins from CSV',
-      templateName: 'Diallo_Logins_Template.csv',
+      templateName: `${AppSettings.shortName}_Logins_Template.csv`,
       columns: [
         { key: 'fullName', label: 'Full Name', aliases: ['Name', 'Employee Name', 'User Name', 'Employee', 'Full Name'], required: true },
         { key: 'email', label: 'Official Email', aliases: ['Work Email', 'Email', 'Login ID', 'Email ID', 'EmailID', 'Official Email'], required: true },
@@ -764,7 +764,7 @@ const UsersView = {
             last_name: lastName,
             employee_code: code,
             role_id: role,
-            department: row.department || 'Operations',
+            department: row.department || '-',
             designation: row.designation || 'Associate',
             status: (row.status || 'ACTIVE').toUpperCase()
           });

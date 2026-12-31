@@ -72,8 +72,8 @@ const PayslipTemplatesView = {
             
             ${isClassic ? `
               <div style="text-align: center; border-bottom: 1px solid #1e293b; padding-bottom: 3px; margin-bottom: 4px;">
-                <div style="font-weight: 800; font-size: 7px; text-transform: uppercase;">DIALLO INDIA PVT LTD</div>
-                <div style="font-size: 4.5px; color: #64748b;">CIN: U72900MH2026PTC123456 • Mumbai</div>
+                <div style="font-weight: 800; font-size: 7px; text-transform: uppercase;">${AppSettings.companyName.toUpperCase()}</div>
+                <div style="font-size: 4.5px; color: #64748b;">${AppSettings.office}</div>
                 <span style="display: inline-block; background: #0f172a; color: #fff; font-size: 4.5px; font-weight: 700; padding: 1px 4px; border-radius: 2px; margin-top: 2px;">SALARY PAYSLIP</span>
               </div>
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: #f8fafc; padding: 2px; border: 0.5px solid #cbd5e1; margin-bottom: 4px;">
@@ -98,7 +98,7 @@ const PayslipTemplatesView = {
             ${isCanvas ? `
               <div style="background: #0284c7; color: #fff; padding: 4px 6px; margin: -8px -8px 6px -8px; display: flex; justify-content: space-between; align-items: center;">
                 <div>
-                  <div style="font-weight: 800; font-size: 6.5px;">DIALLO INDIA</div>
+                  <div style="font-weight: 800; font-size: 6.5px;">${AppSettings.shortName.toUpperCase()}</div>
                   <div style="font-size: 4px; opacity: 0.85;">Payslip • August 2026</div>
                 </div>
                 <span style="background: rgba(255,255,255,0.25); padding: 1px 4px; border-radius: 8px; font-size: 4.5px;">PAID</span>
@@ -125,7 +125,7 @@ const PayslipTemplatesView = {
               <div style="border-top: 2px solid #059669; padding-top: 2px; margin-bottom: 4px; display: flex; justify-content: space-between;">
                 <div>
                   <span style="background: #059669; color: #fff; font-size: 4px; padding: 0 2px;">STATUTORY FORM-16</span>
-                  <div style="font-weight: 800; font-size: 6px; color: #064e3b;">DIALLO INDIA PVT LTD</div>
+                  <div style="font-weight: 800; font-size: 6px; color: #064e3b;">${AppSettings.companyName.toUpperCase()}</div>
                 </div>
                 <div style="font-weight: 700; color: #059669;">AUG 2026</div>
               </div>
@@ -147,7 +147,7 @@ const PayslipTemplatesView = {
             ${isModern ? `
               <div style="background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; padding: 5px; margin: -8px -8px 6px -8px; border-radius: 4px 4px 0 0; display: flex; justify-content: space-between;">
                 <div>
-                  <div style="font-weight: 900; font-size: 6.5px;">DIALLO INDIA</div>
+                  <div style="font-weight: 900; font-size: 6.5px;">${AppSettings.shortName.toUpperCase()}</div>
                   <div style="font-size: 4px; opacity: 0.85;">Salary Voucher • August 2026</div>
                 </div>
                 <div style="font-size: 4px; background: rgba(255,255,255,0.2); padding: 1px 3px; border-radius: 2px;">QR SEAL</div>
@@ -167,7 +167,7 @@ const PayslipTemplatesView = {
 
             ${!isClassic && !isCanvas && !isCompliance && !isModern ? `
               <div style="border-bottom: 1.5px solid #0f172a; padding-bottom: 2px; margin-bottom: 4px; display: flex; justify-content: space-between; font-weight: 800;">
-                <span>DIALLO INDIA</span><span>AUG 2026</span>
+                <span>${AppSettings.shortName.toUpperCase()}</span><span>AUG 2026</span>
               </div>
               <div style="font-size: 4.8px; margin-bottom: 4px;">
                 Employee Name (EMP-1042) • PAN: ABCDE1234F

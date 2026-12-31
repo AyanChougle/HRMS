@@ -48,16 +48,7 @@ const CreateEmployeeView = {
     const officialDepartments =
       liveDepts.length > 0
         ? liveDepts.map((d) => d.name || d)
-        : [
-            "Digital Team",
-            "Operations",
-            "Sales",
-            "Real Estate",
-            "Car Rental",
-            "Compliance",
-            "Training",
-            "Human Resources",
-          ];
+        : AppSettings.departments;
 
     return `
       <div class="page-header animate-fade-in">
@@ -92,7 +83,7 @@ const CreateEmployeeView = {
             </div>
             <div>
               <div class="card-title">New User Onboarding Form</div>
-              <div class="card-subtitle">Official shift: 10:00 AM – 07:00 PM (8h Work • 1h Break • 15m Grace) • Ghansoli - Navi Mumbai</div>
+              <div class="card-subtitle">Official shift: ${AppSettings.shift.range} (${AppSettings.shift.workHours}h Work • ${AppSettings.shift.breakMinutes}m Break • ${AppSettings.shift.graceMinutes}m Grace) • ${AppSettings.office}</div>
             </div>
           </div>
         </div>
@@ -126,7 +117,7 @@ const CreateEmployeeView = {
             <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px;">
               <div class="form-group">
                 <label class="form-label required">Official Email Address</label>
-                <input type="email" id="new-emp-email" class="form-control" placeholder="username@diallo.in" required />
+                <input type="email" id="new-emp-email" class="form-control" placeholder="username@${AppSettings.emailDomain}" required />
                 <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">This email will be used for sign-in authentication.</div>
               </div>
               <div class="form-group">
@@ -166,14 +157,7 @@ const CreateEmployeeView = {
               <div class="form-group">
                 <label class="form-label required">Designation / Title</label>
                 <input type="text" id="new-emp-designation" list="designation-options" class="form-control" placeholder="e.g. Relationship Manager / Executive" required value="Graduate Trainee" />
-                <datalist id="designation-options">
-                  <option value="Relationship Manager"></option>
-                  <option value="Senior Relationship Manager"></option>
-                  <option value="Team Leader"></option>
-                  <option value="Operations Executive"></option>
-                  <option value="Sales Executive"></option>
-                  <option value="Associate"></option>
-                  <option value="Graduate Trainee"></option>
+                <datalist id="designation-options">${AppSettings.designationOptions()}
                 </datalist>
               </div>
               <div class="form-group">
@@ -198,11 +182,11 @@ const CreateEmployeeView = {
               </div>
               <div class="form-group">
                 <label class="form-label">Office Location</label>
-                <input type="text" class="form-control" value="Ghansoli - Navi Mumbai, Maharashtra" readonly disabled style="background: var(--bg-hover);" />
+                <input type="text" class="form-control" value="${AppSettings.officeFull}" readonly disabled style="background: var(--bg-hover);" />
               </div>
               <div class="form-group">
                 <label class="form-label">Shift Timing Policy</label>
-                <input type="text" class="form-control" value="Mon–Fri: 10:00 AM – 07:00 PM (8h Work) • Sat: 10:00 AM – 04:00 PM (6h Work)" readonly disabled style="background: var(--bg-hover);" />
+                <input type="text" class="form-control" value="${AppSettings.shift.line}" readonly disabled style="background: var(--bg-hover);" />
               </div>
             </div>
 
@@ -331,7 +315,7 @@ const CreateEmployeeView = {
     ).trim();
     const roleId = document.getElementById("new-emp-role")?.value || "EMPLOYEE";
     const department =
-      document.getElementById("new-emp-department")?.value || "Sales";
+      document.getElementById("new-emp-department")?.value || "";
     const designation = (
       document.getElementById("new-emp-designation")?.value || ""
     ).trim();
@@ -484,7 +468,7 @@ const CreateEmployeeView = {
     const pass = document.getElementById("cred-pass")?.textContent || "";
     const name = document.getElementById("cred-name")?.textContent || "";
     const role = document.getElementById("cred-role")?.textContent || "";
-    const text = `Trade For Wealth HRMS Login Credentials:\nName: ${name}\nRole: ${role}\nEmail: ${email}\nPassword: ${pass}\nPortal: ${new URL("login.html", document.baseURI).href}`;
+    const text = `${AppSettings.shortName} HRMS Login Credentials:\nName: ${name}\nRole: ${role}\nEmail: ${email}\nPassword: ${pass}\nPortal: ${new URL("login.html", document.baseURI).href}`;
 
     if (navigator.clipboard) {
       navigator.clipboard.writeText(text).then(() => {

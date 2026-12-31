@@ -1,6 +1,6 @@
 <?php
 // One-time database upgrades. Each step runs once, then its number is saved in system_config.
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 /** Every column that stores an employee ID. */
 function employee_reference_columns() {
@@ -17,7 +17,9 @@ function run_upgrades($pdo) {
     try {
         $v = $pdo->query("SELECT config_value FROM system_config WHERE config_key = 'db_version'")->fetchColumn();
     } catch (\Throwable $e) { $v = false; }
-    if ((int)$v >= DB_VERSION) return;
+    // An older backup may have been imported over an upgraded database: then the number is there but the columns are not
+    try { $pdo->query("SELECT must_change_password FROM users LIMIT 1"); $old = false; } catch (\Throwable $e) { $old = true; }
+    if ((int)$v >= DB_VERSION && !$old) return;
 
     if (!$pdo->query("SELECT GET_LOCK('hrms_upgrade', 60)")->fetchColumn()) {
         json_out(["success" => false, "error" => "The system is being upgraded. Please try again in a minute."], 503);
@@ -25,8 +27,12 @@ function run_upgrades($pdo) {
     try {
         @set_time_limit(300);
         $pdo->exec("CREATE TABLE IF NOT EXISTS system_config (config_key VARCHAR(100) PRIMARY KEY, config_value LONGTEXT NOT NULL, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        $pdo->exec("CREATE TABLE IF NOT EXISTS settings (section VARCHAR(50) PRIMARY KEY, data LONGTEXT NOT NULL, updated_by VARCHAR(128) NULL, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        seed_settings($pdo);
         $v = (int)$pdo->query("SELECT config_value FROM system_config WHERE config_key = 'db_version'")->fetchColumn();
-        if ($v < 1) { upgrade_tables($pdo); upgrade_data($pdo); }
+        $old = !isset(table_columns($pdo, 'users')['must_change_password']);
+        if ($v < 1 || $old) { upgrade_tables($pdo); upgrade_data($pdo); $v = 1; }
+        if ($v < 2) upgrade_settings($pdo);
         $pdo->query("SELECT RELEASE_LOCK('hrms_upgrade')");
     } catch (\Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
@@ -50,23 +56,23 @@ function upgrade_tables($pdo) {
         "login_attempts (id INT AUTO_INCREMENT PRIMARY KEY, login_key VARCHAR(190) NOT NULL, ip_address VARCHAR(45) NOT NULL, created_at DATETIME NOT NULL, INDEX (login_key, created_at), INDEX (ip_address, created_at))",
         "teams (id INT AUTO_INCREMENT PRIMARY KEY, department_id INT, department_name VARCHAR(100), name VARCHAR(120) NOT NULL, code VARCHAR(50) UNIQUE NOT NULL, lead_employee_id VARCHAR(128), lead_name VARCHAR(150), description TEXT, status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE', $times)",
         "breaks (id INT AUTO_INCREMENT PRIMARY KEY, attendance_record_id INT, employee_id VARCHAR(128) NOT NULL, date DATE NOT NULL, start_time_iso DATETIME, end_time_iso DATETIME, duration_seconds INT DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX (employee_id, date))",
-        "announcements (id INT AUTO_INCREMENT PRIMARY KEY, company_id VARCHAR(100) DEFAULT 'comp_diallo_india', title VARCHAR(255) NOT NULL, content TEXT NOT NULL, type VARCHAR(50) DEFAULT 'GENERAL', priority VARCHAR(50) DEFAULT 'NORMAL', target_audience VARCHAR(100) DEFAULT 'ALL', target_department VARCHAR(100), author_name VARCHAR(150), author_id VARCHAR(100), expires_at DATE, $times)",
-        "attendance_regularizations (id INT AUTO_INCREMENT PRIMARY KEY, company_id VARCHAR(100) DEFAULT 'comp_diallo_india', employee_id VARCHAR(100) NOT NULL, employee_code VARCHAR(50), employee_name VARCHAR(150), date DATE NOT NULL, check_in VARCHAR(20), check_out VARCHAR(20), reason TEXT, type VARCHAR(50) DEFAULT 'MISSED_PUNCH', status VARCHAR(20) DEFAULT 'PENDING', reviewed_by VARCHAR(150), reviewed_by_id VARCHAR(100), reviewed_at DATETIME, rejection_reason TEXT, $times, INDEX (employee_id), INDEX (date))",
-        "holidays (id INT AUTO_INCREMENT PRIMARY KEY, company_id VARCHAR(100) DEFAULT 'comp_diallo_india', branch_id VARCHAR(100) DEFAULT 'All', name VARCHAR(255) NOT NULL, date DATE NOT NULL, type VARCHAR(50) DEFAULT 'NATIONAL', status VARCHAR(50) DEFAULT 'ACTIVE', $times, UNIQUE KEY uq_holiday (date, name(150)))",
-        "shifts (id INT AUTO_INCREMENT PRIMARY KEY, company_id VARCHAR(100) DEFAULT 'comp_diallo_india', name VARCHAR(255) NOT NULL, start_time VARCHAR(20) DEFAULT '10:00', end_time VARCHAR(20) DEFAULT '19:00', break_minutes INT DEFAULT 60, grace_minutes INT DEFAULT 15, status VARCHAR(50) DEFAULT 'ACTIVE', $times)",
+        "announcements (id INT AUTO_INCREMENT PRIMARY KEY, company_id VARCHAR(100) NULL, title VARCHAR(255) NOT NULL, content TEXT NOT NULL, type VARCHAR(50) DEFAULT 'GENERAL', priority VARCHAR(50) DEFAULT 'NORMAL', target_audience VARCHAR(100) DEFAULT 'ALL', target_department VARCHAR(100), author_name VARCHAR(150), author_id VARCHAR(100), expires_at DATE, $times)",
+        "attendance_regularizations (id INT AUTO_INCREMENT PRIMARY KEY, company_id VARCHAR(100) NULL, employee_id VARCHAR(100) NOT NULL, employee_code VARCHAR(50), employee_name VARCHAR(150), date DATE NOT NULL, check_in VARCHAR(20), check_out VARCHAR(20), reason TEXT, type VARCHAR(50) DEFAULT 'MISSED_PUNCH', status VARCHAR(20) DEFAULT 'PENDING', reviewed_by VARCHAR(150), reviewed_by_id VARCHAR(100), reviewed_at DATETIME, rejection_reason TEXT, $times, INDEX (employee_id), INDEX (date))",
+        "holidays (id INT AUTO_INCREMENT PRIMARY KEY, company_id VARCHAR(100) NULL, branch_id VARCHAR(100) DEFAULT 'All', name VARCHAR(255) NOT NULL, date DATE NOT NULL, type VARCHAR(50) DEFAULT 'NATIONAL', status VARCHAR(50) DEFAULT 'ACTIVE', $times, UNIQUE KEY uq_holiday (date, name(150)))",
+        "shifts (id INT AUTO_INCREMENT PRIMARY KEY, company_id VARCHAR(100) NULL, name VARCHAR(255) NOT NULL, start_time VARCHAR(20) DEFAULT '10:00', end_time VARCHAR(20) DEFAULT '19:00', break_minutes INT DEFAULT 60, grace_minutes INT DEFAULT 15, status VARCHAR(50) DEFAULT 'ACTIVE', $times)",
         "leave_balances (id INT AUTO_INCREMENT PRIMARY KEY, employee_id VARCHAR(128) NOT NULL, leave_type VARCHAR(50) NOT NULL, year INT NOT NULL, total_credited DECIMAL(5,1) NOT NULL DEFAULT 0, used DECIMAL(5,1) NOT NULL DEFAULT 0, available DECIMAL(5,1) NOT NULL DEFAULT 0, $times, UNIQUE KEY uk_emp_leave_year (employee_id, leave_type, year))",
         "branches (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(150) NOT NULL, code VARCHAR(50) UNIQUE, address TEXT NOT NULL, city VARCHAR(80), state VARCHAR(80), is_hq TINYINT(1) DEFAULT 0, latitude DECIMAL(10,8), longitude DECIMAL(11,8), status VARCHAR(20) DEFAULT 'ACTIVE', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)",
-        "documents (id INT AUTO_INCREMENT PRIMARY KEY, company_id VARCHAR(100) NOT NULL DEFAULT 'comp_diallo_india', employee_id VARCHAR(128) NOT NULL, employee_code VARCHAR(50), title VARCHAR(200) NOT NULL, category VARCHAR(80) NOT NULL DEFAULT 'GENERAL', file_name VARCHAR(255) NOT NULL, file_path TEXT NOT NULL, file_url TEXT, file_size INT DEFAULT 0, file_type VARCHAR(100), uploaded_by VARCHAR(128), status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE', $times, INDEX (employee_id))",
+        "documents (id INT AUTO_INCREMENT PRIMARY KEY, company_id VARCHAR(100) NOT NULL DEFAULT '', employee_id VARCHAR(128) NOT NULL, employee_code VARCHAR(50), title VARCHAR(200) NOT NULL, category VARCHAR(80) NOT NULL DEFAULT 'GENERAL', file_name VARCHAR(255) NOT NULL, file_path TEXT NOT NULL, file_url TEXT, file_size INT DEFAULT 0, file_type VARCHAR(100), uploaded_by VARCHAR(128), status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE', $times, INDEX (employee_id))",
         "app_documents (collection VARCHAR(64) NOT NULL, doc_id VARCHAR(190) NOT NULL, owner_id VARCHAR(128) DEFAULT NULL, data LONGTEXT NOT NULL, created_by VARCHAR(128), created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, PRIMARY KEY (collection, doc_id), INDEX (collection, owner_id))"
     ];
     foreach ($create as $sql) $pdo->exec("CREATE TABLE IF NOT EXISTS $sql$opt");
 
     $add = [
-        'users' => ['initial_password' => 'VARCHAR(255) NULL', 'company_id' => "VARCHAR(100) DEFAULT 'comp_diallo_india'", 'company_name' => "VARCHAR(150) DEFAULT 'Diallo India Private Limited'", 'branch_name' => 'VARCHAR(150) NULL', 'last_login_at' => 'DATETIME NULL', 'must_change_password' => 'TINYINT(1) NOT NULL DEFAULT 0'],
-        'employees' => ['team_id' => 'INT NULL', 'team_name' => 'VARCHAR(120) NULL', 'team_lead_id' => 'VARCHAR(128) NULL', 'team_lead' => 'VARCHAR(150) NULL', 'mentor' => 'VARCHAR(150) NULL', 'initial_password' => 'VARCHAR(255) NULL', 'company_id' => "VARCHAR(100) DEFAULT 'comp_diallo_india'", 'branch_id' => 'VARCHAR(80) NULL', 'branch_name' => 'VARCHAR(150) NULL', 'location' => 'VARCHAR(150) NULL', 'personal_email' => 'VARCHAR(120) NULL', 'emergency_contact_name' => 'VARCHAR(120) NULL', 'emergency_contact_phone' => 'VARCHAR(30) NULL', 'current_address' => 'TEXT NULL', 'employment_status' => "VARCHAR(30) NOT NULL DEFAULT 'ACTIVE'", 'extra_json' => 'LONGTEXT NULL'],
+        'users' => ['initial_password' => 'VARCHAR(255) NULL', 'company_id' => "VARCHAR(100) NULL", 'company_name' => "VARCHAR(150) NULL", 'branch_name' => 'VARCHAR(150) NULL', 'last_login_at' => 'DATETIME NULL', 'must_change_password' => 'TINYINT(1) NOT NULL DEFAULT 0'],
+        'employees' => ['team_id' => 'INT NULL', 'team_name' => 'VARCHAR(120) NULL', 'team_lead_id' => 'VARCHAR(128) NULL', 'team_lead' => 'VARCHAR(150) NULL', 'mentor' => 'VARCHAR(150) NULL', 'initial_password' => 'VARCHAR(255) NULL', 'company_id' => "VARCHAR(100) NULL", 'branch_id' => 'VARCHAR(80) NULL', 'branch_name' => 'VARCHAR(150) NULL', 'location' => 'VARCHAR(150) NULL', 'personal_email' => 'VARCHAR(120) NULL', 'emergency_contact_name' => 'VARCHAR(120) NULL', 'emergency_contact_phone' => 'VARCHAR(30) NULL', 'current_address' => 'TEXT NULL', 'employment_status' => "VARCHAR(30) NOT NULL DEFAULT 'ACTIVE'", 'extra_json' => 'LONGTEXT NULL'],
         'attendance_records' => ['work_mode' => "VARCHAR(30) DEFAULT 'OFFICE'"],
         'leave_balances' => ['source' => "VARCHAR(10) NOT NULL DEFAULT 'MANUAL'", 'updated_at' => 'TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'],
-        'leave_applications' => ['company_id' => "VARCHAR(100) DEFAULT 'comp_diallo_india'", 'half_day_type' => 'VARCHAR(20) NULL', 'approved_by_id' => 'VARCHAR(128) NULL', 'approved_by_name' => 'VARCHAR(150) NULL', 'rejection_reason' => 'TEXT NULL', 'reviewed_at' => 'DATETIME NULL', 'balance_id' => 'INT NULL'],
+        'leave_applications' => ['company_id' => "VARCHAR(100) NULL", 'half_day_type' => 'VARCHAR(20) NULL', 'approved_by_id' => 'VARCHAR(128) NULL', 'approved_by_name' => 'VARCHAR(150) NULL', 'rejection_reason' => 'TEXT NULL', 'reviewed_at' => 'DATETIME NULL', 'balance_id' => 'INT NULL'],
         'teams' => ['branch_id' => 'INT NULL']
     ];
     foreach ($add as $t => $cols) {
@@ -80,6 +86,15 @@ function upgrade_tables($pdo) {
         "attendance_records MODIFY status VARCHAR(30) NOT NULL DEFAULT 'PRESENT'", "attendance_records MODIFY device VARCHAR(255) NULL",
         "attendance_regularizations MODIFY status VARCHAR(20) DEFAULT 'PENDING'", "documents MODIFY status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE'"
     ] as $sql) $pdo->exec("ALTER TABLE $sql");
+}
+
+/** Version 2: company, shift, leave and policy values move out of the code and the column defaults into the settings table. */
+function upgrade_settings($pdo) {
+    $id = $pdo->quote((string)setting($pdo, 'company', 'id'));
+    foreach ($pdo->query("SELECT TABLE_NAME t, COLUMN_NAME c, IS_NULLABLE n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME IN ('company_id', 'company_name', 'branch_id', 'branch_name', 'location', 'department', 'designation') AND COLUMN_DEFAULT IS NOT NULL AND COLUMN_DEFAULT NOT IN ('NULL', '', '''''', 'All', '''All''')")->fetchAll() as $x) {
+        $pdo->exec("ALTER TABLE `{$x['t']}` ALTER COLUMN `{$x['c']}` SET DEFAULT " . ($x['n'] === 'YES' ? 'NULL' : ($x['c'] === 'company_id' ? $id : "''")));
+    }
+    $pdo->exec("INSERT INTO system_config (config_key, config_value) VALUES ('db_version', '2') ON DUPLICATE KEY UPDATE config_value = VALUES(config_value)");
 }
 
 function upgrade_data($pdo) {

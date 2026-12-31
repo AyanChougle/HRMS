@@ -25,6 +25,8 @@ const App = {
       const user = await AuthGuard.init({ isPublicPage: false });
       if (!user) return; // User was redirected to login.html
       if (AuthGuard.userProfile?.mustChangePassword) await this.askNewPassword();
+      try { await AppSettings.load(); } catch (e) { await new Promise(r => setTimeout(r, 1500)); await AppSettings.load(); }
+      AuthGuard.syncHeaderProfile();
       await roleAccessService.fetchRemoteRoles().catch(e => console.warn('Page settings not loaded:', e.message));
       moveOldBrowserData().catch(e => console.warn('Old data was not moved:', e.message));
 
@@ -34,6 +36,11 @@ const App = {
       }
     } catch (e) {
       console.warn('Auth guard warning:', e);
+      if (!AppSettings.companyId) {
+        const box = document.getElementById('main-content-viewport');
+        if (box) box.innerHTML = '<div class="card" style="max-width:520px;margin:60px auto;padding:28px;text-align:center;"><h2 style="font-size:1.15rem;margin-bottom:8px;">The app could not load its settings</h2><p style="color:var(--text-secondary);margin-bottom:18px;">Check your connection and try again.</p><button class="btn btn-primary btn-sm" onclick="location.reload()">Try again</button></div>';
+        return;
+      }
     }
 
     // 4. Initialize Router with Authenticated Role Context
@@ -247,7 +254,7 @@ const App = {
     }
 
     if (companies.length === 0) {
-      companies = [{ id: 'comp_diallo_india', name: 'Diallo India Private Limited', country: 'India' }];
+      companies = [AppSettings.company];
     }
 
     const currentComp = AuthGuard.userProfile?.companyName || companies[0].name;

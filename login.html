@@ -253,23 +253,25 @@
          ====================================================================== -->
     
     <div class="auth-footer">
-      <p>© 2026 Diallo India Private Limited • Enterprise Portal</p>
+      <p>© <span id="brand-year"></span> <span id="brand-name"></span> • Enterprise Portal</p>
     </div>
   </div>
 
   <div id="toast-container" class="toast-container"></div>
 
   <!-- App Services & Architecture (100% Hostinger MySQL & PHP Backend) -->
-  <script src="js/core/db.js?v=1798700000000"></script>
-  <script src="js/theme.js?v=1798700000000"></script>
-  <script src="js/toast.js?v=1798700000000"></script>
-  <script src="js/services/apiClient.js?v=1798700000000"></script>
-  <script src="js/services/authService.js?v=1798700000000"></script>
-  <script src="js/services/auditService.js?v=1798700000000"></script>
-  <script src="js/auth/auth-guard.js?v=1798700000000"></script>
+  <script src="js/core/db.js?v=1798740000000"></script>
+  <script src="js/theme.js?v=1798740000000"></script>
+  <script src="js/toast.js?v=1798740000000"></script>
+  <script src="js/services/apiClient.js?v=1798740000000"></script>
+  <script src="js/core/settings.js?v=1798740000000"></script>
+  <script src="js/services/authService.js?v=1798740000000"></script>
+  <script src="js/services/auditService.js?v=1798740000000"></script>
+  <script src="js/auth/auth-guard.js?v=1798740000000"></script>
 
   <script>
-    
+    document.getElementById('brand-year').textContent = new Date().getFullYear();
+    apiClient.get('settings.php', { action: 'brand' }).then(b => { document.getElementById('brand-name').textContent = b.name || ''; }).catch(() => {});
 
     function togglePasswordVisibility(inputId, btn) {
       const input = document.getElementById(inputId);

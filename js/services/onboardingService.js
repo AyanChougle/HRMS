@@ -17,7 +17,7 @@ const onboardingService = {
       const payload = {
         employeeId: taskData.employeeId,
         employeeName: taskData.employeeName || 'New Joiner',
-        companyId: taskData.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india',
+        companyId: taskData.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId,
         title: taskData.title,
         description: taskData.description || '',
         assignedTo: taskData.assignedTo || 'HR Team',

@@ -1,46 +1,11 @@
 
 const organizationService = {
-  DEFAULT_COMPANY_ID: 'comp_diallo_india',
+  get DEFAULT_COMPANY_ID() { return AppSettings.companyId; },
 
   // 1. COMPANY PROFILE & REGIONAL SETTINGS
   async getCompany(companyId = this.DEFAULT_COMPANY_ID) {
     try {
-      const doc = await db.collection('companies').doc(companyId).get();
-      if (doc.exists) {
-        return { id: doc.id, ...doc.data() };
-      }
-      // Seed default company if missing
-      const defaultCompany = {
-        name: 'Diallo India Private Limited',
-        legalName: 'Diallo India Private Limited',
-        code: 'DIALLO-IN',
-        registrationNumber: 'U72900MH2024PTC123456',
-        taxGstNumber: '27AABCD1234E1Z5',
-        cin: 'U72900MH2024PTC123456',
-        pan: 'AABCD1234E',
-        industry: 'Information Technology & Software Services',
-        website: 'https://diallo-hrms.com',
-        email: 'admin@diallo-hrms.com',
-        phone: '+91 22 6123 4567',
-        address: 'B-Wing, 8th Floor, BKC Financial Tower, Bandra Kurla Complex',
-        city: 'Mumbai',
-        state: 'Maharashtra',
-        country: 'India',
-        postalCode: '400051',
-        timezone: 'Asia/Kolkata',
-        currency: 'INR',
-        dateFormat: 'DD/MM/YYYY',
-        timeFormat: '12-hour',
-        weekStartDay: 'Monday',
-        financialYearStart: '01/04',
-        defaultLanguage: 'English',
-        logoUrl: '',
-        status: 'ACTIVE',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
-      await db.collection('companies').doc(companyId).set(defaultCompany);
-      return { id: companyId, ...defaultCompany };
+      return { ...AppSettings.company };
     } catch (err) {
       console.error('Error fetching company profile:', err);
       return null;
@@ -48,20 +13,8 @@ const organizationService = {
   },
 
   async updateCompany(companyId, updateData) {
-    try {
-      const payload = {
-        ...updateData,
-        updatedAt: new Date().toISOString()
-      };
-      await db.collection('companies').doc(companyId).update(payload);
-      if (typeof auditService !== 'undefined') {
-        await auditService.log('COMPANY_UPDATED', 'ORGANIZATION', 'companies', companyId, updateData);
-      }
-      return true;
-    } catch (err) {
-      console.error('Error updating company profile:', err);
-      throw err;
-    }
+    await AppSettings.save('company', updateData);
+    return true;
   },
 
   async uploadCompanyLogo(companyId, file) {
@@ -237,14 +190,7 @@ const organizationService = {
       
       let list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       if (list.length === 0) {
-        const defaults = [
-          { rank: 1, name: 'Executive / Junior', code: 'L1', description: 'Entry-level individual contributor', companyId },
-          { rank: 2, name: 'Associate / Mid-Level', code: 'L2', description: 'Mid-level specialist', companyId },
-          { rank: 3, name: 'Senior / Lead', code: 'L3', description: 'Senior expert and team mentor', companyId },
-          { rank: 4, name: 'Principal / Manager', code: 'L4', description: 'Domain leader or people manager', companyId },
-          { rank: 5, name: 'Director / Head', code: 'L5', description: 'Department leader and strategist', companyId },
-          { rank: 6, name: 'Executive / C-Level', code: 'L6', description: 'Company officer and board level', companyId }
-        ];
+        const defaults = (AppSettings.lists.jobLevels || []).map(l => ({ ...l, companyId }));
         for (const lvl of defaults) {
           const docRef = await db.collection('jobLevels').add({
             ...lvl,
@@ -486,10 +432,7 @@ const organizationService = {
       
       let list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       if (list.length === 0) {
-        const defaults = [
-          { name: 'Paid Leave', code: 'PL', paid: true, annualAllocation: 18, carryForwardAllowed: true, maximumCarryForward: 10, requiresDocument: false, requiresApproval: true, status: 'ACTIVE', companyId },
-          { name: 'Leave Without Pay', code: 'LWP', paid: false, annualAllocation: 0, carryForwardAllowed: false, maximumCarryForward: 0, requiresDocument: false, requiresApproval: true, status: 'ACTIVE', companyId }
-        ];
+        const defaults = AppSettings.leave.types.map(t => ({ name: t.name, code: t.code, paid: t.paid, annualAllocation: t.paid ? Math.max(0, ...AppSettings.leave.tiers.map(x => x.daysPerYear)) : 0, carryForwardAllowed: t.carryForwardAllowed, maximumCarryForward: t.maxCarryForward, requiresDocument: false, requiresApproval: true, status: 'ACTIVE', companyId }));
         for (const lt of defaults) {
           const docRef = await db.collection('leaveTypes').add({
             ...lt,
@@ -537,21 +480,6 @@ const organizationService = {
         .get();
       
       let list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      if (list.length === 0) {
-        const defaults = [
-          { title: 'Employee Code of Conduct', category: 'COMPLIANCE', version: 'v2.0', description: 'Enterprise ethical guidelines, confidentiality, and anti-harassment standards', effectiveDate: '2026-01-01', status: 'PUBLISHED', companyId },
-          { title: 'Hybrid & Remote Work Policy', category: 'WORKPLACE', version: 'v1.4', description: 'Guidelines for telecommuting, working hours, and cybersecurity hygiene', effectiveDate: '2026-01-01', status: 'PUBLISHED', companyId },
-          { title: 'Travel & Expense Reimbursement Policy', category: 'FINANCE', version: 'v3.1', description: 'Daily allowances, lodging limits, and receipt upload deadlines', effectiveDate: '2026-04-01', status: 'PUBLISHED', companyId },
-          { title: 'Information Security & Device Custody', category: 'IT', version: 'v2.2', description: 'Hardware asset care, password protocols, and data protection rules', effectiveDate: '2026-01-01', status: 'PUBLISHED', companyId }
-        ];
-        for (const p of defaults) {
-          const docRef = await db.collection('policies').add({
-            ...p,
-            createdAt: new Date().toISOString()
-          });
-          list.push({ id: docRef.id, ...p });
-        }
-      }
       return list;
     } catch (err) {
       console.error('Error fetching policies:', err);
@@ -607,21 +535,6 @@ const organizationService = {
         .where('companyId', '==', companyId)
         .get();
       let list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      if (list.length === 0) {
-        const defaults = [
-          { name: 'Mumbai Head Office', type: 'OFFICE', address: 'BKC, Mumbai', timezone: 'Asia/Kolkata', status: 'ACTIVE', companyId },
-          { name: 'Bengaluru Tech Hub', type: 'OFFICE', address: 'Bellandur, Bengaluru', timezone: 'Asia/Kolkata', status: 'ACTIVE', companyId },
-          { name: 'Remote — India', type: 'REMOTE', address: 'Work From Anywhere (India)', timezone: 'Asia/Kolkata', status: 'ACTIVE', companyId },
-          { name: 'Hybrid Workforce', type: 'HYBRID', address: 'Designated Branch Hybrid', timezone: 'Asia/Kolkata', status: 'ACTIVE', companyId }
-        ];
-        for (const loc of defaults) {
-          const docRef = await db.collection('workLocations').add({
-            ...loc,
-            createdAt: new Date().toISOString()
-          });
-          list.push({ id: docRef.id, ...loc });
-        }
-      }
       return list;
     } catch (err) {
       console.error('Error fetching work locations:', err);

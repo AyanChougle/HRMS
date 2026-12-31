@@ -2,7 +2,7 @@
 const leaveService = {
   // 1. DYNAMIC WORKING-DAY CALCULATION
   // Calculates net working days between start & end date excluding holidays and weekly offs
-  async calculateLeaveDays(startDateStr, endDateStr, isHalfDay = false, companyId = 'comp_diallo_india') {
+  async calculateLeaveDays(startDateStr, endDateStr, isHalfDay = false, companyId = AppSettings.companyId) {
     if (!startDateStr || !endDateStr) return 0;
     if (isHalfDay) return 0.5;
 
@@ -60,7 +60,7 @@ const leaveService = {
     }
   },
 
-  // Paid leave by time worked: under 6 months 0, up to a year 12 (1 a month), after that 18 (3 a month). No carry forward.
+  // Paid leave by time worked, from the leave settings
   calculatePaidLeaveQuota(joiningDate, asOfDate = new Date()) {
     const join = new Date(joiningDate || '');
     if (isNaN(join.getTime())) {
@@ -80,44 +80,14 @@ const leaveService = {
     }
     tenureMonths = Math.max(0, tenureMonths);
 
-    // 1. Below 6 months tenure: 0 Paid Leaves (Zero entitlement during probation)
-    if (tenureMonths < 6) {
-      return {
-        allocated: 0,
-        monthlyQuota: 0,
-        monthlyCredit: 0,
-        tenureMonths,
-        carryForwardAllowed: false,
-        maxCarryForward: 0,
-        ruleBadge: '0 Paid Leaves',
-        ruleExplanation: `Tenure <6m (${tenureMonths}m completed) • 0 PL total (Eligible after 6 months)`
-      };
-    }
-
-    // 2. 6 months to 1 year tenure: 12 Paid Leaves per year (1 PL/month max) - Agents / Employees
-    if (tenureMonths < 12) {
-      return {
-        allocated: 12,
-        monthlyQuota: 1,
-        monthlyCredit: 1.0,
-        tenureMonths,
-        carryForwardAllowed: false,
-        maxCarryForward: 0,
-        ruleBadge: '12 Paid Leaves (1/mo)',
-        ruleExplanation: `Tenure 6m–1y (${tenureMonths}m completed) • 12 Total PL (1 PL/month max, no carry-forward)`
-      };
-    }
-
-    // 3. Above 1 year of service / Upper Management: 18 Paid Leaves per year (1.5/mo credit, max 3 PLs/month)
+    const tier = AppSettings.leaveTier(tenureMonths);
+    const served = tenureMonths < 12 ? `${tenureMonths}m` : `${Math.floor(tenureMonths / 12)}y ${tenureMonths % 12}m`;
+    const next = AppSettings.leave.tiers.find(t => t.afterMonths > tenureMonths && t.daysPerYear > tier.daysPerYear);
     return {
-      allocated: 18,
-      monthlyQuota: 3,
-      monthlyCredit: 1.5,
-      tenureMonths,
-      carryForwardAllowed: false,
-      maxCarryForward: 0,
-      ruleBadge: '18 Paid Leaves (3/mo)',
-      ruleExplanation: `Tenure >1y (${Math.floor(tenureMonths / 12)}y ${tenureMonths % 12}m completed) • 18 Total PL (1.5/mo credit, max 3 PL/month)`
+      allocated: tier.daysPerYear, monthlyQuota: tier.maxPerMonth, monthlyCredit: tier.creditPerMonth, tenureMonths,
+      carryForwardAllowed: false, maxCarryForward: 0,
+      ruleBadge: tier.daysPerYear ? `${tier.daysPerYear} Paid Leaves (${tier.maxPerMonth}/mo)` : '0 Paid Leaves',
+      ruleExplanation: `${served} completed • ${tier.daysPerYear} paid leaves a year${tier.daysPerYear ? ` (max ${tier.maxPerMonth} a month, no carry forward)` : ''}${next ? ` • ${next.daysPerYear} after ${next.afterMonths} months` : ''}`
     };
   },
 
@@ -132,7 +102,7 @@ const leaveService = {
   },
 
   // 3. GET DYNAMIC EMPLOYEE LEAVE BALANCES FOR A GIVEN YEAR (SINGLE PAID LEAVE SCHEME)
-  async getEmployeeBalances(employeeId, year = new Date().getFullYear(), companyId = 'comp_diallo_india') {
+  async getEmployeeBalances(employeeId, year = new Date().getFullYear(), companyId = AppSettings.companyId) {
     try {
       const person = await employeeService.getEmployee(employeeId || AuthGuard.userProfile?.employeeId).catch(() => null);
       const joiningDate = person?.dateOfJoining || '';
@@ -181,10 +151,10 @@ const leaveService = {
       const hasMysqlPL = !!mysqlPL;
 
       if (hasMysqlPL) {
-        plAllocated = Number(mysqlPL.total_credited ?? 18.0);
+        plAllocated = Number(mysqlPL.total_credited ?? 0);
         plUsed = Number(mysqlPL.used ?? 0.0);
         // HR may have set a balance by hand, so the monthly limit follows the balance
-        monthlyQuota = plAllocated > 12 ? 3 : (plAllocated > 0 ? 1 : 0);
+        monthlyQuota = AppSettings.leave.tiers.reduce((m, t) => (plAllocated >= t.daysPerYear ? t.maxPerMonth : m), 0);
       }
 
       // Query leaveApplications to compute dynamic counters
@@ -247,9 +217,7 @@ const leaveService = {
           quotaInfo: {
             ...(quotaInfo || {}),
             ruleBadge: (!joiningDate && !plAllocated) ? 'Joining date missing' : `${plAllocated} Paid Leaves (${monthlyQuota}/mo)`,
-            ruleExplanation: (quotaInfo && quotaInfo.tenureMonths > 12)
-              ? 'Tenure > 1 Year: Official policy 18 PL/year (1.5 PL/month credit, max 3 PL/month)'
-              : (quotaInfo?.ruleExplanation || 'Official Paid Leave Policy')
+            ruleExplanation: quotaInfo?.ruleExplanation || 'Official Paid Leave Policy'
           }
         },
         AL: {
@@ -291,7 +259,7 @@ const leaveService = {
   async applyLeave(leaveData) {
     try {
       const employeeId = leaveData.employeeId || AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid;
-      const companyId = leaveData.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = leaveData.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       const year = new Date(leaveData.startDate).getFullYear() || new Date().getFullYear();
 
       // Verify active employee
@@ -330,7 +298,7 @@ const leaveService = {
         const reqDate = new Date(leaveData.startDate);
         const reqYear = reqDate.getFullYear();
         const reqMonth = reqDate.getMonth();
-        const maxPerMonth = quota.monthlyQuota || (quota.allocated > 12 ? 3 : 1);
+        const maxPerMonth = quota.monthlyQuota;
 
         let monthDaysAlreadyUsed = 0;
         const apps = await this.getLeaveApplications({ employeeId });
@@ -357,7 +325,7 @@ const leaveService = {
         employeeCode: emp?.employeeCode || employeeId,
         employeeName: emp?.fullName || emp?.name || leaveData.employeeName || 'Staff',
         companyId,
-        branchId: emp?.branchId || 'branch_mumbai',
+        branchId: emp?.branchId || '',
         departmentId: emp?.departmentId || '',
         department: emp?.department || 'General',
         managerId: emp?.managerId || '',
@@ -559,7 +527,7 @@ const leaveService = {
   },
 
   // 9. COMPUTE TODAY'S LEAVE METRICS FOR DASHBOARDS
-  async getLeaveDashboardSummary(companyId = 'comp_diallo_india') {
+  async getLeaveDashboardSummary(companyId = AppSettings.companyId) {
     try {
       const todayStr = new Date().toISOString().slice(0, 10);
       const leaves = await this.getLeaveRequests({ companyId });

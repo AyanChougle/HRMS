@@ -524,12 +524,8 @@ const CommsView = {
       if (fileInput?.files?.length) {
         const file = fileInput.files[0];
         attachmentName = file.name;
-        try {
           const uploadRecord = await hostingerStorageService.uploadFile(file, { category: 'ANNOUNCEMENTS' });
           attachmentUrl = uploadRecord.fileUrl;
-        } catch (e) {
-          attachmentUrl = `https://storage.diallo.com/announcements/${file.name}`;
-        }
       }
 
       await announcementService.createAnnouncement({

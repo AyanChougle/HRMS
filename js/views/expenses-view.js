@@ -290,7 +290,7 @@ const ExpensesView = {
       const maxAmount = Number(document.getElementById('new-cat-cap').value) || 5000;
       const requiresReceipt = document.getElementById('new-cat-receipt').value === 'true';
       const status = document.getElementById('new-cat-status').value;
-      const companyId = window.AuthGuard?.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = window.AuthGuard?.userProfile?.companyId || AppSettings.companyId;
 
       const docId = `${companyId}_${code.toLowerCase()}`;
       await db.collection('expenseCategories').doc(docId).set({
@@ -768,7 +768,7 @@ const ExpensesView = {
 
         <div class="form-group">
           <label class="form-label required">Description</label>
-          <input type="text" id="exp-desc" class="form-control" placeholder="e.g. Client Dinner at Grand Hyatt Mumbai" required />
+          <input type="text" id="exp-desc" class="form-control" placeholder="e.g. Client Dinner at a hotel" required />
         </div>
 
         <div class="form-group">
@@ -817,15 +817,10 @@ const ExpensesView = {
         const file = fileInput.files[0];
         receiptFileName = file.name;
         Toast.info("Uploading receipt securely to Hostinger Storage...");
-        try {
           const uploadRecord = await hostingerStorageService.uploadFile(file, {
             category: "EXPENSE_RECEIPT",
           });
           receiptUrl = uploadRecord.fileUrl;
-        } catch (storageErr) {
-          console.warn("Storage upload note:", storageErr);
-          receiptUrl = `https://storage.diallo.com/expenses/${file.name}`;
-        }
       }
 
       await expenseService.createExpense({
@@ -1093,7 +1088,7 @@ const ExpensesView = {
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `Diallo_Expenses_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `${AppSettings.shortName}_Expenses_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     Toast.success("Exported expenses roster to CSV.");
   },

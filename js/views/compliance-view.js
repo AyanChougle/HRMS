@@ -5,7 +5,7 @@ const ComplianceView = {
   async render() {
     const rawRole = (AuthGuard._previewRoleId || AuthGuard.userProfile?.roleId || 'EMPLOYEE').toString().toUpperCase().trim();
     const isHRorAdmin = rawRole === 'ADMIN' || rawRole === 'COMPANY_ADMIN' || rawRole === 'HR' || rawRole === 'HR';
-    const companyId = AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+    const companyId = AuthGuard.userProfile?.companyId || AppSettings.companyId;
     const currentEmployeeId = AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid;
 
     let grievances = [];
@@ -33,11 +33,11 @@ const ComplianceView = {
             <p class="page-subtitle">Official company shift timings, biometric attendance rules, salary deductions schedule, 25 compliance requirements, and employee grievances</p>
           </div>
           <div class="page-actions">
-            <a href="tel:9372868617" class="btn btn-secondary btn-sm" title="Call HR Helpline">
+            <a href="tel:${AppSettings.helpline}" class="btn btn-secondary btn-sm" title="Call HR Helpline">
               <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
               </svg>
-              <span>HR Helpline: 9372868617</span>
+              <span>HR Helpline: ${AppSettings.helpline}</span>
             </a>
             <button class="btn btn-primary btn-sm" onclick="ComplianceView.openSubmitGrievanceModal()">
               <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -62,7 +62,7 @@ const ComplianceView = {
           </div>
           <div class="kpi-value">Enforced</div>
           <div class="kpi-label">Master HR Policies</div>
-          <div class="kpi-subtitle">Diallo India (HQ - Mumbai)</div>
+          <div class="kpi-subtitle">${AppSettings.shortName} (${AppSettings.office})</div>
         </div>
 
         <div class="kpi-card" onclick="ComplianceView.switchTab('policies')" style="cursor: pointer;">
@@ -75,7 +75,7 @@ const ComplianceView = {
             <span class="kpi-trend neutral">Daily Shift</span>
           </div>
           <div class="kpi-value">8h Work + 1h Break</div>
-          <div class="kpi-label">Shift: 10:00 AM – 07:00 PM</div>
+          <div class="kpi-label">Shift: ${AppSettings.shift.range}</div>
           <div class="kpi-subtitle">6 Days / Week (Monday – Saturday)</div>
         </div>
 
@@ -151,20 +151,8 @@ const ComplianceView = {
       ? complianceService.getMasterPolicies() 
       : {};
 
-    const overview = policies.companyOverview || {
-      name: 'Diallo (Diallo India Private Limited)',
-      location: 'HQ - Mumbai, Maharashtra',
-      workingDays: '6 Days (Monday to Saturday • Saturday Half Day)',
-      workingHours: 'Mon–Fri: 10:00 AM – 07:00 PM (8h Work + 1h Break, 9 Hours Total) • Sat: 10:00 AM – 04:00 PM (5h Work + 1h Break, 6 Hours Total Half Day)',
-      weeklyOff: 'Sunday and Declared Government Holidays',
-      hrContact: '9372868617'
-    };
-
-    const timings = policies.timingsAndDressCode || {
-      officeTimings: 'Mon–Fri: 10:00 AM to 07:00 PM | Sat: 10:00 AM to 04:00 PM (Half Day)',
-      dressCode: 'Monday to Wednesday: Formal | Thursday to Saturday: Casual'
-    };
-
+    const overview = policies.companyOverview || {};
+    const timings = policies.timingsAndDressCode || {};
     const att = policies.attendanceRules || {};
     const guidelines = policies.tradingComplianceGuidelines || [];
 
@@ -240,24 +228,24 @@ const ComplianceView = {
           <div class="policy-card-body">
             <div class="policy-row">
               <span class="policy-row-label">Standard Working Hours:</span>
-              <span class="policy-row-val">10:00 AM to 07:00 PM (9 Hours Total)</span>
+              <span class="policy-row-val">${AppSettings.shift.range} (${AppSettings.shift.shiftHours} Hours Total)</span>
             </div>
             <div class="policy-row">
               <span class="policy-row-label">Morning Grace Period:</span>
-              <span class="policy-row-val" style="color: var(--success);">10:00 AM to 10:10 AM (10 Minutes)</span>
+              <span class="policy-row-val" style="color: var(--success);">${AppSettings.shift.start} to ${AppSettings.shift.graceEnd} (${AppSettings.shift.graceMinutes} Minutes)</span>
             </div>
             <div class="policy-row">
               <span class="policy-row-label">Late Mark Recorded From:</span>
-              <span class="policy-row-val" style="color: #d97706;">10:10:01 AM onwards</span>
+              <span class="policy-row-val" style="color: #d97706;">${AppSettings.shift.lateFrom} onwards</span>
             </div>
             <div class="policy-alert-box policy-alert-warning">
               <strong>Late Mark Allowance:</strong> Up to <strong>3 late marks per month</strong>: No deduction. Starting from the <strong>4th late mark</strong> in the same month, a <strong>Half-Day salary deduction</strong> applies.
             </div>
             <div class="policy-alert-box policy-alert-danger">
-              <strong>Reporting After 11:10 AM:</strong> Arriving after 11:10 AM is automatically recorded as a <strong>Half Day</strong>, and half-day salary will be deducted.
+              <strong>Reporting After ${AppSettings.shift.halfDayAfter}:</strong> Arriving after ${AppSettings.shift.halfDayAfter} is automatically recorded as a <strong>Half Day</strong>, and half-day salary will be deducted.
             </div>
             <div class="policy-alert-box policy-alert-info">
-              <strong>Attendance Lockout:</strong> When you punch out for the day, your attendance locks until <strong>09:30 AM next working morning</strong>. If you forget to mark biometric attendance, a correction request must be emailed on the next working day with Reporting Manager approval.
+              <strong>Attendance Lockout:</strong> When you punch out for the day, your attendance locks until <strong>${AppSettings.shift.opensAt} next working morning</strong>. If you forget to mark biometric attendance, a correction request must be emailed on the next working day with Reporting Manager approval.
             </div>
           </div>
         </div>
@@ -273,19 +261,19 @@ const ComplianceView = {
           <div class="policy-card-body">
             <div class="policy-row">
               <span class="policy-row-label">Total Break Allowance:</span>
-              <span class="policy-row-val" style="color: var(--primary);">1 Hour (60 Minutes) Total per day</span>
+              <span class="policy-row-val" style="color: var(--primary);">${AppSettings.shift.breakMinutes} Minutes Total per day</span>
             </div>
             <div class="policy-row">
               <span class="policy-row-label">Target Productive Work:</span>
-              <span class="policy-row-val" style="color: var(--success);">8 Hours Core Productive Time</span>
+              <span class="policy-row-val" style="color: var(--success);">${AppSettings.shift.workHours} Hours Core Productive Time</span>
             </div>
             <div class="policy-row">
               <span class="policy-row-label">Full Shift Duration:</span>
-              <span class="policy-row-val">9 Hours Elapsed (10:00 AM – 07:00 PM)</span>
+              <span class="policy-row-val">${AppSettings.shift.shiftHours} Hours Elapsed (${AppSettings.shift.range})</span>
             </div>
             <div class="policy-row">
               <span class="policy-row-label">Saturday Timings:</span>
-              <span class="policy-row-val">10:00 AM to 04:00 PM (Half Day)</span>
+              <span class="policy-row-val">${AppSettings.shift.satRange} (Half Day)</span>
             </div>
             <div class="policy-alert-box policy-alert-info">
               <strong>Break Structure:</strong> The 1-hour break can be divided between lunch and short refreshment breaks during the shift.
@@ -335,22 +323,13 @@ const ComplianceView = {
             </div>
           </div>
           <div class="policy-card-body">
+            ${AppSettings.leave.tiers.map((t, n, all) => `
             <div class="policy-subcard">
-              <div class="policy-subcard-title">1. Upper Management / Tenure &gt; 1 Year</div>
+              <div class="policy-subcard-title">${all[n + 1] ? (t.afterMonths ? `${t.afterMonths} to ${all[n + 1].afterMonths} months of service` : `Under ${all[n + 1].afterMonths} months of service`) : `${t.afterMonths} months of service or more`}</div>
               <div class="policy-subcard-desc">
-                - Eligible for <strong>18 Paid Leaves (PL) per year</strong>.<br>
-                - Credited at <strong>1.5 days per month</strong> • Max <strong>3 PLs availed per month</strong>.<br>
-                - Subject to manager approval and business requirements.
+                - <strong>${t.daysPerYear} Paid Leaves (PL) per year</strong>.${t.daysPerYear ? `<br>\n                - Credited at <strong>${t.creditPerMonth} per month</strong> • Max <strong>${t.maxPerMonth} per month</strong>.` : ''}
               </div>
-            </div>
-            <div class="policy-subcard">
-              <div class="policy-subcard-title">2. Agents / Employees (6 Months to 1 Year)</div>
-              <div class="policy-subcard-desc">
-                - Paid Leave eligibility starts after completing <strong>6 months of service</strong>.<br>
-                - Eligible employees receive <strong>12 Paid Leaves per year</strong> (maximum <strong>1 PL per month</strong>).<br>
-                - Employees with tenure under 6 months have <strong>0 Paid Leaves</strong> during their eligibility period.
-              </div>
-            </div>
+            </div>`).join('')}
             <div class="policy-alert-box policy-alert-info">
               <strong>Key Leave Rules:</strong><br>
               - <strong>No Carry Forward:</strong> Unused PLs cannot be carried forward to next month or year.<br>
@@ -469,7 +448,7 @@ const ComplianceView = {
         </div>
       </div>
 
-      <!-- Diallo Official Compliance Guidelines (25 Mandatory Requirements) -->
+      <!-- Official Compliance Guidelines (25 Mandatory Requirements) -->
       <div class="card" id="compliance-guidelines-section">
         <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
           <div>
@@ -477,7 +456,7 @@ const ComplianceView = {
               <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="color: var(--primary);">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
               </svg>
-              <span>Diallo Official Compliance Guidelines (25 Mandatory Requirements)</span>
+              <span>Official Compliance Guidelines (25 Mandatory Requirements)</span>
             </div>
             <div class="card-subtitle">Regulatory standards, trade levels protocol, customer communication rules, and ethical standards</div>
           </div>
@@ -519,56 +498,9 @@ const ComplianceView = {
       ? complianceService.getMasterPolicies() 
       : {};
 
-    const deductions = policies.deductionsList || [
-      {
-        id: 'UL',
-        title: 'Unauthorized Leave (UL)',
-        penalty: '2 Days Salary Deduction per occurrence',
-        condition: 'Absence without prior written notification or approval from HR / Reporting Manager.',
-        explanation: 'Failing to report to work without prior approval is recorded as Unauthorized Leave (UL). Each unauthorized day results in exactly 2 days of salary deduction. Repeated occurrences will result in disciplinary action up to immediate termination.',
-        severity: 'HIGH'
-      },
-      {
-        id: 'SANDWICH',
-        title: 'Sandwich Leave Policy',
-        penalty: '3 Days Salary Deduction',
-        condition: 'Taking leave on both Saturday and Monday, or bridging Sunday / official holidays with unsanctioned leave.',
-        explanation: 'When leave is taken on both the day preceding and following a weekly off (Saturday and Monday), the intervening Sunday is legally counted as leave, resulting in a total of 3 days of salary deduction.',
-        severity: 'HIGH'
-      },
-      {
-        id: 'LATE_MARK',
-        title: 'Late Marks (Punctuality Penalty)',
-        penalty: '4th Late Mark = Half-Day Salary Deduction',
-        condition: 'Reporting to work between 10:10:01 AM and 11:10:00 AM (past the 10-minute grace period).',
-        explanation: 'Up to 3 late marks in a single calendar month are permitted as grace with zero deduction. From the 4th late mark onwards in the same month, each late mark incurs a Half-Day (0.5 day) salary deduction.',
-        severity: 'MEDIUM'
-      },
-      {
-        id: 'CUTOFF_LATE',
-        title: 'Reporting After 11:10 AM',
-        penalty: 'Automatic Half-Day Salary Deduction',
-        condition: 'Punching in past 11:10:00 AM (more than 70 minutes after official shift start).',
-        explanation: 'Arrival after 11:10 AM is automatically categorized as Half-Day work with half-day salary deducted. The afternoon shift must still be completed until 07:00 PM (or 04:00 PM on Saturdays).',
-        severity: 'MEDIUM'
-      },
-      {
-        id: 'EXCESS_BREAK',
-        title: 'Excessive Breaks (>60 Minutes)',
-        penalty: 'Non-Work Hour Deduction & Timecard Correction',
-        condition: 'Taking more than 1 hour (60 minutes) total break time during the 10:00 AM to 07:00 PM shift.',
-        explanation: 'The daily shift consists of 8 hours of productive work and 1 hour of break. Any break time exceeding 60 minutes reduces productive work below 8 hours and is subject to proportional pay deduction or attendance warnings.',
-        severity: 'LOW'
-      },
-      {
-        id: 'EARLY_EXIT',
-        title: 'Early Departure Without Permission',
-        penalty: 'Half-Day Salary Deduction',
-        condition: 'Punching out before 07:00 PM without prior manager authorization or half-day approval.',
-        explanation: 'Employees must complete their full shift until 07:00 PM. Leaving early without authorization triggers an early departure violation.',
-        severity: 'MEDIUM'
-      }
-    ];
+    const deductions = policies.deductionsList || [];
+    const rule = AppSettings.attendance;
+    const shift = AppSettings.shift;
 
     return `
       <!-- Header Banner -->
@@ -582,12 +514,12 @@ const ComplianceView = {
               </div>
               <h2 style="font-size: 1.45rem; font-weight: 800; color: var(--text-main); margin: 0 0 6px 0;">Salary Deductions &amp; Attendance Penalties</h2>
               <p style="font-size: 0.9rem; color: var(--text-secondary); max-width: 650px; line-height: 1.5; margin: 0;">
-                All salary deductions at Diallo India Private Limited are governed strictly by transparent, objective attendance records. Review the official rules below to understand how Unauthorized Leaves, Sandwich Leaves, Late Marks, and Break Times affect monthly compensation.
+                All salary deductions at ${AppSettings.companyName} are governed strictly by transparent, objective attendance records. Review the official rules below to understand how Unauthorized Leaves, Sandwich Leaves, Late Marks, and Break Times affect monthly compensation.
               </p>
             </div>
             <div style="background: var(--bg-surface); border: 1px solid var(--border-main); border-radius: var(--radius-md); padding: 14px 20px; text-align: right;">
               <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted);">Payroll &amp; Attendance Support</div>
-              <div style="font-size: 1.2rem; font-weight: 800; color: var(--primary); font-family: var(--font-family-mono);">9372868617</div>
+              <div style="font-size: 1.2rem; font-weight: 800; color: var(--primary); font-family: var(--font-family-mono);">${AppSettings.helpline}</div>
               <div style="font-size: 0.75rem; color: var(--text-secondary);">Direct HR Queries &amp; Adjustments</div>
             </div>
           </div>
@@ -656,28 +588,28 @@ const ComplianceView = {
               </tr>
               <tr>
                 <td style="font-weight: 700; color: var(--text-muted); text-align: center;">3</td>
-                <td><strong style="color: #d97706;">Late Marks (10:15 AM – 11:30 AM)</strong></td>
-                <td>Reporting past 10:15 AM grace window</td>
+                <td><strong style="color: #d97706;">Late Marks (${shift.graceEnd} – ${shift.halfDayAfter})</strong></td>
+                <td>Reporting past ${shift.graceEnd} grace window</td>
                 <td><span class="badge badge-warning">4th Late Mark = Half-Day Deduction</span></td>
                 <td>1st to 3rd late marks in month are free</td>
               </tr>
               <tr>
                 <td style="font-weight: 700; color: var(--text-muted); text-align: center;">4</td>
-                <td><strong style="color: #d97706;">Late Arrival Past 11:30 AM</strong></td>
-                <td>Reporting more than 90 minutes after shift start</td>
+                <td><strong style="color: #d97706;">Late Arrival Past ${shift.halfDayAfter}</strong></td>
+                <td>Reporting more than ${shift.halfDayAfterMinutes} minutes after shift start</td>
                 <td><span class="badge badge-warning">Automatic Half-Day Deduction</span></td>
                 <td>None (Marked as Half Day automatically)</td>
               </tr>
               <tr>
                 <td style="font-weight: 700; color: var(--text-muted); text-align: center;">5</td>
                 <td><strong style="color: var(--primary);">Excess Break Duration</strong></td>
-                <td>Total break time exceeds 60 minutes</td>
+                <td>Total break time exceeds ${shift.breakMinutes} minutes</td>
                 <td><span class="badge badge-neutral">Non-Work Hours Reduction</span></td>
-                <td>60 Minutes total break included in shift</td>
+                <td>${shift.breakMinutes} minutes total break included in shift</td>
               </tr>
               <tr>
                 <td style="font-weight: 700; color: var(--text-muted); text-align: center;">6</td>
-                <td><strong style="color: #d97706;">Early Departure Before 07:00 PM (04:00 PM Sat)</strong></td>
+                <td><strong style="color: #d97706;">Early Departure Before ${shift.end} (${shift.satEnd} Sat)</strong></td>
                 <td>Punching out before shift end without prior approval</td>
                 <td><span class="badge badge-warning">Half-Day Deduction</span></td>
                 <td>Must be pre-approved by Reporting Manager</td>

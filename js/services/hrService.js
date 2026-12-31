@@ -1,6 +1,6 @@
 
 const hrService = {
-  DEFAULT_COMPANY_ID: 'comp_diallo_india',
+  get DEFAULT_COMPANY_ID() { return AppSettings.companyId; },
 
   // 1. EMPLOYMENT RECORDS & LIFECYCLE
   async getEmploymentRecord(employeeId) {

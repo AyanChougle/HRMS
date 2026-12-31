@@ -104,7 +104,7 @@ const ManagerDashboardView = {
               <span>My Daily Shift & Timecard</span>
               <span id="emp-header-break-badge">${ESSView.isPunchedIn && ESSView.isOnBreak ? '<span class="badge badge-warning" style="font-size: 0.75rem; animation: pulse 2s infinite; display: inline-flex; align-items: center; gap: 4px;"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Break Active</span>' : ""}</span>
             </div>
-            <div class="card-subtitle timecard-header-subtitle">General Shift: Mon–Fri 10:00 AM – 07:00 PM • Sat 10:00 AM – 04:00 PM (Half Day)</div>
+            <div class="card-subtitle timecard-header-subtitle">General Shift: ${AppSettings.shift.line}</div>
           </div>
           <div class="timecard-header-status">
             <span class="badge ${ESSView.isShiftCompletedToday ? "badge-success" : !ESSView.isPunchedIn ? "badge-neutral" : ESSView.isOnBreak ? "badge-warning" : "badge-success"}" id="emp-shift-badge">
@@ -125,7 +125,7 @@ const ManagerDashboardView = {
               <div style="min-width: 0; flex: 1;">
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
                   <span style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Work Duration</span>
-                  <span id="emp-work-target-badge" style="font-size: 0.7rem; font-weight: 600; color: var(--text-muted); background: var(--bg-hover, #f1f5f9); padding: 2px 6px; border-radius: 4px; letter-spacing: 0.02em;">${new Date().getDay() === 6 ? '5h' : '8h'} Target</span>
+                  <span id="emp-work-target-badge" style="font-size: 0.7rem; font-weight: 600; color: var(--text-muted); background: var(--bg-hover, #f1f5f9); padding: 2px 6px; border-radius: 4px; letter-spacing: 0.02em;">${AppSettings.shift.targetToday} Target</span>
                 </div>
                 <div style="margin-top: 3px; display: flex; align-items: baseline; gap: 6px;">
                   <span id="emp-live-timer" style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; font-size: 1.85rem; font-weight: 700; color: var(--text-main, #0f172a); letter-spacing: 0.03em; line-height: 1.1;">
@@ -133,7 +133,7 @@ const ManagerDashboardView = {
                   </span>
                 </div>
                 <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                  Status: <strong id="emp-timer-substatus">${ESSView.isShiftCompletedToday ? "Shift completed & punched out" : !ESSView.isPunchedIn ? "Ready to Check In (Opens 09:30 AM)" : ESSView.isOnBreak ? "Paused for Break" : `Active On Duty (${new Date().getDay() === 6 ? '5h' : '8h'} Work Target)`}</strong>
+                  Status: <strong id="emp-timer-substatus">${ESSView.isShiftCompletedToday ? "Shift completed & punched out" : !ESSView.isPunchedIn ? `Ready to Check In (Opens ${AppSettings.shift.opensAt})` : ESSView.isOnBreak ? "Paused for Break" : `Active On Duty (${AppSettings.shift.targetToday} Work Target)`}</strong>
                 </div>
               </div>
             </div>
@@ -312,7 +312,7 @@ const ManagerDashboardView = {
       const myCode = (AuthGuard.userProfile?.employeeCode || '').toUpperCase().trim();
       const myName = (AuthGuard.userProfile?.displayName || AuthGuard.userProfile?.fullName || AuthGuard.currentUser?.displayName || '').toLowerCase().trim();
       const myDept = (AuthGuard.userProfile?.department || '').toLowerCase().trim();
-      const companyId = AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = AuthGuard.userProfile?.companyId || AppSettings.companyId;
 
       // Scope employees strictly based on leadership role & direct reporting hierarchy
       let employees = [];

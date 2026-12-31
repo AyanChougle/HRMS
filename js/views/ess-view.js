@@ -43,7 +43,7 @@ const ESSView = {
         AuthGuard.userProfile?.emergencyContact || "—",
       address:
         AuthGuard.userProfile?.address || "—",
-      branchName: AuthGuard.userProfile?.branchName || "HQ - Mumbai",
+      branchName: AuthGuard.userProfile?.branchName || AppSettings.office,
     };
 
     const initials =
@@ -110,7 +110,7 @@ const ESSView = {
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
               </svg>
-              ${employee.branchName || "HQ - Mumbai"}
+              ${employee.branchName || AppSettings.office}
             </span>
             <span class="badge badge-neutral" style="padding: 6px 12px; font-size: 0.8rem;">
               <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="margin-right: 4px; display: inline-block; vertical-align: middle;">
@@ -188,7 +188,7 @@ const ESSView = {
               </div>
               <div class="flex justify-between items-center py-1" style="border-bottom: 1px solid var(--border-light);">
                 <span class="text-muted">Branch / Location:</span>
-                <strong class="text-main">${employee.branchName || "HQ - Mumbai"}</strong>
+                <strong class="text-main">${employee.branchName || AppSettings.office}</strong>
               </div>
               <div class="flex justify-between items-center py-1">
                 <span class="text-muted">Employment Status:</span>
@@ -315,12 +315,12 @@ const ESSView = {
         <div class="card-body" style="padding: 18px 20px;">
           <div class="ess-terminal-layout">
             <div class="ess-terminal-timer-info">
-              <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px; letter-spacing: 0.05em;">Today's Shift Duration (${new Date().getDay() === 6 ? '5h' : '8h'} Target)</div>
+              <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px; letter-spacing: 0.05em;">Today's Shift Duration (${AppSettings.shift.targetToday} Target)</div>
               <div style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; font-size: 2.1rem; font-weight: 700; color: var(--text-main, #0f172a); letter-spacing: 0.03em; line-height: 1.1;" id="ess-timer-display">
                 00:00:00
               </div>
               <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 6px;" id="ess-geo-status">
-                Office Premises Geofence: 19.075975, 72.87738 (500m)
+                ${AppSettings.office} (within ${AppSettings.attendance.officeRadiusMeters}m)
               </div>
               <div style="font-size: 0.8rem; margin-top: 6px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
                 <span style="color: var(--text-muted);">Current Break: <strong style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; color: ${this.isOnBreak ? "var(--warning)" : "var(--text-secondary)"};" id="ess-break-display">00:00</strong></span>
@@ -528,7 +528,7 @@ const ESSView = {
               <div class="flex justify-between"><span>Employee Code:</span><strong style="font-family: monospace; color: var(--primary);">${emp.employeeCode || "EMP-001"}</strong></div>
               <div class="flex justify-between"><span>Department:</span><strong>${emp.department || "General"}</strong></div>
               <div class="flex justify-between"><span>Designation:</span><strong>${emp.designation || "Staff"}</strong></div>
-              <div class="flex justify-between"><span>Branch Location:</span><strong>${emp.branchName || "HQ - Mumbai"}</strong></div>
+              <div class="flex justify-between"><span>Branch Location:</span><strong>${emp.branchName || AppSettings.office}</strong></div>
               <div class="flex justify-between"><span>Date of Joining:</span><strong>${emp.dateOfJoining || emp.joiningDate || "-"}</strong></div>
               <div class="flex justify-between"><span>Employment Status:</span><span class="badge badge-success">${emp.employmentStatus || "ACTIVE"}</span></div>
             </div>
@@ -1281,7 +1281,7 @@ const ESSView = {
 
   updateTimecardUI(forceStateUpdate = false) {
     const isSaturday = new Date().getDay() === 6;
-    const targetHoursStr = isSaturday ? '5h' : '8h';
+    const targetHoursStr = AppSettings.shift.targetToday;
     const hrs = String(Math.floor(this.workSeconds / 3600)).padStart(2, "0");
     const mins = String(Math.floor((this.workSeconds % 3600) / 60)).padStart(
       2,
@@ -1344,11 +1344,11 @@ const ESSView = {
     if (subStatusEl) {
       if (this.isShiftCompletedToday) {
         subStatusEl.textContent =
-          "Shift completed & punched out. Timecard station is locked until tomorrow at 09:30 AM.";
+          `Shift completed & punched out. Timecard station is locked until tomorrow at ${AppSettings.shift.opensAt}.`;
         subStatusEl.style.color = "var(--accent-leave)";
       } else if (!this.isPunchedIn) {
         subStatusEl.textContent =
-          "Shift Not Started • Shift: 10:00 AM – 07:00 PM (Opens 09:30 AM)";
+          `Shift Not Started • Shift: ${AppSettings.shift.range} (Opens ${AppSettings.shift.opensAt})`;
         subStatusEl.style.color = "var(--text-secondary)";
       } else if (this.isOnBreak) {
         const breakReasonStr = this.currentBreakLabel ? ` (${this.currentBreakLabel})` : "";
@@ -1795,7 +1795,7 @@ const ESSView = {
         totalWorkSeconds: this.workSeconds,
       });
       Toast.info(
-        "Checked OUT successfully! Today's shift completed. Check-in locked until tomorrow 10:00 AM.",
+        "Checked OUT successfully! Today's shift is completed.",
       );
     } catch (e) {
       console.warn("Punch record warning:", e);
@@ -1804,13 +1804,9 @@ const ESSView = {
     return true;
   },
 
-  OFFICE_GEOFENCE: {
-    name: "Diallo Office Premises",
-    address: "Diallo Office Premises",
-    mapsUrl: "https://www.google.com/maps?q=19.075975,72.87738",
-    latitude: 19.075975,
-    longitude: 72.87738,
-    radiusMeters: 500,
+  get OFFICE_GEOFENCE() {
+    const a = AppSettings.attendance;
+    return { name: AppSettings.office, address: AppSettings.address, latitude: Number(a.officeLatitude), longitude: Number(a.officeLongitude), radiusMeters: Number(a.officeRadiusMeters), mapsUrl: `https://www.google.com/maps?q=${a.officeLatitude},${a.officeLongitude}` };
   },
 
   calculateDistanceMeters(lat1, lon1, lat2, lon2) {
@@ -1948,7 +1944,7 @@ const ESSView = {
           distanceMeters: distanceMeters,
         });
         Toast.success(
-          "Checked IN successfully! Daily shift started (10:00 AM – 07:00 PM).",
+          `Checked IN successfully! Daily shift started (${AppSettings.shift.range}).`,
         );
       } catch (e) {
         console.warn("Punch record warning:", e);

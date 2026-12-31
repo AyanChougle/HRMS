@@ -1,7 +1,7 @@
 
 
 const settingsService = {
-  DEFAULT_COMPANY_ID: 'comp_diallo_india',
+  get DEFAULT_COMPANY_ID() { return AppSettings.companyId; },
 
   async getCompanySettings(companyId = this.DEFAULT_COMPANY_ID) {
     try {
@@ -13,49 +13,10 @@ const settingsService = {
       // Default system settings
       const defaults = {
         companyId,
-        // Regional & Formatting
-        timezone: 'Asia/Kolkata',
-        currency: 'INR',
-        currencySymbol: 'INR',
-        dateFormat: 'DD/MM/YYYY',
-        timeFormat: '12-hour',
-        weekStartDay: 'Monday',
-        financialYearStart: '01/04',
+        ...AppSettings.company,
+        currencySymbol: AppSettings.company.currency,
         defaultLanguage: 'English',
-
-        // Code Series Formatting
-        codeSeries: {
-          employeeCodePrefix: 'D-',
-          employeeCodeDigits: 5,
-          leavePrefix: 'LV-',
-          invoicePrefix: 'INV-'
-        },
-
-        // Attendance Rules
-        attendance: {
-          checkInRequired: true,
-          checkOutRequired: true,
-          gracePeriodMinutes: 15,
-          halfDayThresholdHours: 4.5,
-          fullDayThresholdHours: 8.0,
-          overtimeThresholdHours: 9.0,
-          requireGeolocation: true,
-          requireSelfie: false,
-          enableWebPunch: true,
-          regularizationAllowed: true,
-          maxRegularizationsPerMonth: 3
-        },
-
-        // Working Days (Mon-Fri active, Sat-Sun off)
-        workingDays: {
-          monday: true,
-          tuesday: true,
-          wednesday: true,
-          thursday: true,
-          friday: true,
-          saturday: false,
-          sunday: false
-        },
+        codeSeries: { employeeCodePrefix: 'D', employeeCodeDigits: 5, leavePrefix: 'LV-', invoicePrefix: 'INV-' },
 
         // Leave Configuration
         leave: {

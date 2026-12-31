@@ -1,22 +1,12 @@
 
 const assetService = {
   // Default Asset Categories
-  DEFAULT_CATEGORIES: [
-    { id: 'cat_lap', code: 'LAPTOP', name: 'Laptops & Workstations', prefix: 'DL-LAP' },
-    { id: 'cat_mon', code: 'MONITOR', name: 'Monitors & Displays', prefix: 'DL-MON' },
-    { id: 'cat_mob', code: 'MOBILE', name: 'Smartphones & Tablets', prefix: 'DL-MOB' },
-    { id: 'cat_acc', code: 'ACCESS_CARD', name: 'Access Cards & Keys', prefix: 'DL-ACC' },
-    { id: 'cat_veh', code: 'VEHICLE', name: 'Company Vehicles', prefix: 'DL-VEH' },
-    { id: 'cat_fur', code: 'FURNITURE', name: 'Office Furniture & Chairs', prefix: 'DL-FUR' },
-    { id: 'cat_net', code: 'NETWORKING', name: 'Networking & Servers', prefix: 'DL-NET' },
-    { id: 'cat_lic', code: 'SOFTWARE_LICENSE', name: 'Software Licenses & SaaS', prefix: 'DL-LIC' },
-    { id: 'cat_oth', code: 'OTHER', name: 'Other Equipment', prefix: 'DL-OTH' }
-  ],
+  get DEFAULT_CATEGORIES() { return AppSettings.lists.assetCategories || []; },
 
   // 1. GET ASSET CATEGORIES
   async getCategories(companyId = null) {
     try {
-      const targetCompany = companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const targetCompany = companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       const snapshot = await db.collection('assetCategories')
         .where('companyId', '==', targetCompany)
         .get();
@@ -80,7 +70,7 @@ const assetService = {
   // 3. REGISTER / ADD ASSET
   async createAsset(assetData) {
     try {
-      const companyId = assetData.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = assetData.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
 
       // Generate or validate unique Asset Tag
       const categoryCode = assetData.categoryCode || 'LAPTOP';
@@ -115,7 +105,7 @@ const assetService = {
         purchasePrice: Number(assetData.purchasePrice) || 50000,
         vendor: assetData.vendor || 'Authorized Distributor',
         warrantyExpiry: assetData.warrantyExpiry || '2028-12-31',
-        branchName: assetData.branchName || 'HQ - Mumbai',
+        branchName: assetData.branchName || AppSettings.office,
         location: assetData.location || 'Office Workstation Area',
         condition: assetData.condition || 'EXCELLENT', // NEW, EXCELLENT, GOOD, FAIR, DAMAGED, UNUSABLE
         status: 'AVAILABLE', // AVAILABLE, ASSIGNED, MAINTENANCE, DAMAGED, RETIRED, DISPOSED
@@ -243,7 +233,7 @@ const assetService = {
   async createMaintenanceRecord(data) {
     try {
       const payload = {
-        companyId: data.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india',
+        companyId: data.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId,
         assetId: data.assetId,
         assetTag: data.assetTag,
         assetName: data.assetName,
@@ -314,7 +304,7 @@ const assetService = {
   // 8. GET VENDORS
   async getVendors(companyId = null) {
     try {
-      const target = companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const target = companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       const snapshot = await db.collection('vendors').where('companyId', '==', target).get();
       return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     } catch (e) {

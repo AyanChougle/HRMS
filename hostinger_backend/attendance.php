@@ -153,7 +153,7 @@ if ($action === 'update_record') {
     $status = strtoupper(trim((string)($input['status'] ?? $r['status'])));
     $ok = ['PRESENT', 'LATE', 'HALF_DAY', 'ABSENT', 'ON_LEAVE', 'WEEKLY_OFF', 'HOLIDAY', 'ON_BREAK', 'REGULARIZED', 'ON_DUTY'];
     if (!in_array($status, $ok, true)) json_out(["success" => false, "error" => "Unknown attendance status."], 400);
-    $late = $status === 'LATE' && $in ? max(0, clock_minutes($in) - 600) : 0;
+    $late = $status === 'LATE' && $in ? max(0, clock_minutes($in) - clock_minutes(setting($pdo, 'attendance', 'startTime'))) : 0;
     $brk = isset($input['total_break_minutes']) ? max(0, (int)$input['total_break_minutes']) : (int)$r['total_break_minutes'];
     db_run($pdo, "UPDATE attendance_records SET check_in = ?, check_out = ?, check_in_iso = ?, check_out_iso = ?, status = ?, late_minutes = ?, gross_minutes = ?, gross_hours_formatted = ?, total_break_minutes = ?, total_break_seconds = ?, break_formatted = ?, is_on_break = IF(? IS NULL, is_on_break, 0) WHERE id = ?",
         [$in, $out, $in ? iso_at($r['date'], $in) : null, $out ? iso_at($r['date'], $out) : null, $status, $late, $gross, hours_text($gross), $brk, $brk * 60, $brk . 'm', $out, $r['id']]);
@@ -212,7 +212,7 @@ if (in_array($action, ['create_holiday', 'holiday', 'save_holiday', 'delete_holi
         $id = $id ?: (int)(db_row($pdo, "SELECT id FROM holidays WHERE date = ? AND name = ?", [$d, $name])['id'] ?? 0);
         $t = 'holidays';
     } else {
-        $row = ['name' => $name, 'start_time' => $input['startTime'] ?? $input['start_time'] ?? '10:00', 'end_time' => $input['endTime'] ?? $input['end_time'] ?? '19:00', 'break_minutes' => (int)($input['breakMinutes'] ?? $input['break_minutes'] ?? 60), 'grace_minutes' => (int)($input['graceMinutes'] ?? $input['grace_minutes'] ?? 15)];
+        $row = ['name' => $name, 'start_time' => $input['startTime'] ?? $input['start_time'] ?? setting($pdo, 'attendance', 'startTime'), 'end_time' => $input['endTime'] ?? $input['end_time'] ?? setting($pdo, 'attendance', 'endTime'), 'break_minutes' => (int)($input['breakMinutes'] ?? $input['break_minutes'] ?? setting($pdo, 'attendance', 'breakMinutes')), 'grace_minutes' => (int)($input['graceMinutes'] ?? $input['grace_minutes'] ?? setting($pdo, 'attendance', 'graceMinutes'))];
         $t = 'shifts';
     }
     if ($id) db_run($pdo, "UPDATE $t SET " . implode(',', array_map(fn($c) => "$c = ?", array_keys($row))) . " WHERE id = ?", array_merge(array_values($row), [$id]));
@@ -223,7 +223,7 @@ if (in_array($action, ['create_holiday', 'holiday', 'save_holiday', 'delete_holi
 // The desktop agent reports whether someone is active. It never punches.
 if ($action === 'presence_heartbeat') {
     $row = db_row($pdo, "SELECT data FROM app_documents WHERE collection = 'employeePresence' AND doc_id = ?", [$me['employee_id']]);
-    $data = array_merge(json_decode($row['data'] ?? '{}', true) ?: [], ['employeeId' => $me['employee_id'], 'companyId' => COMPANY_ID, 'employeeName' => $me['display_name'], 'agentStatus' => substr((string)($input['agentStatus'] ?? 'ACTIVE'), 0, 20), 'idleSeconds' => (int)($input['idleSeconds'] ?? 0), 'deviceId' => substr((string)($input['deviceId'] ?? ''), 0, 80), 'agentLastHeartbeatAt' => gmdate('Y-m-d\TH:i:s.000\Z'), 'updatedAt' => gmdate('Y-m-d\TH:i:s.000\Z')]);
+    $data = array_merge(json_decode($row['data'] ?? '{}', true) ?: [], ['employeeId' => $me['employee_id'], 'companyId' => setting($pdo, 'company', 'id'), 'employeeName' => $me['display_name'], 'agentStatus' => substr((string)($input['agentStatus'] ?? 'ACTIVE'), 0, 20), 'idleSeconds' => (int)($input['idleSeconds'] ?? 0), 'deviceId' => substr((string)($input['deviceId'] ?? ''), 0, 80), 'agentLastHeartbeatAt' => gmdate('Y-m-d\TH:i:s.000\Z'), 'updatedAt' => gmdate('Y-m-d\TH:i:s.000\Z')]);
     db_run($pdo, "REPLACE INTO app_documents (collection, doc_id, owner_id, data, created_by, created_at, updated_at) VALUES ('employeePresence', ?, ?, ?, ?, NOW(), NOW())", [$me['employee_id'], $me['employee_id'], json_encode($data), $me['employee_id']]);
     json_out(["success" => true]);
 }
@@ -262,11 +262,11 @@ if ($type === 'In') {
     if ($r && $r['check_in']) {
         // Back after punching out: the time away counts as break, not work
         $breakSec += max(0, strtotime($now) - strtotime($r['check_out_iso'] ?: $now));
-        [$st, $late] = arrival_status($r['check_in']);
+        [$st, $late] = arrival_status($pdo, $r['check_in']);
         db_run($pdo, "UPDATE attendance_records SET check_out = NULL, check_out_iso = NULL, status = ?, late_minutes = ?, is_on_break = 0, total_break_seconds = ?, total_break_minutes = ?, break_formatted = ? WHERE id = ?", [$st, $late, $breakSec, round($breakSec / 60), break_text($breakSec), $r['id']]);
         $msg = "Shift resumed at $time.";
     } else {
-        [$st, $late] = arrival_status($time);
+        [$st, $late] = arrival_status($pdo, $time);
         $vals = ['record_key' => $eid . '_' . $date, 'employee_id' => $eid, 'employee_code' => $emp['employee_code'], 'employee_name' => $emp['full_name'], 'department' => $emp['department'], 'branch_name' => $emp['branch_name'], 'manager_id' => $emp['manager_id'], 'manager' => $emp['manager'],
             'date' => $date, 'check_in' => $time, 'check_in_iso' => $now, 'status' => $st, 'late_minutes' => $late, 'location' => $loc, 'latitude' => $num('latitude'), 'longitude' => $num('longitude'), 'distance_meters' => $num('distance_meters'), 'device' => $dev, 'work_mode' => $mode];
         if ($r) db_run($pdo, "UPDATE attendance_records SET " . implode(',', array_map(fn($c) => "`$c` = ?", array_keys($vals))) . " WHERE id = ?", array_merge(array_values($vals), [$r['id']]));
@@ -286,12 +286,12 @@ if ($type === 'In') {
     }
     db_run($pdo, "UPDATE attendance_records SET is_on_break = 0, total_break_seconds = ?, total_break_minutes = ?, break_formatted = ? WHERE id = ?", [$breakSec, round($breakSec / 60), break_text($breakSec), $r['id']]);
     if ($type === 'Break Out') {
-        [$st, $late] = arrival_status($r['check_in']);
+        [$st, $late] = arrival_status($pdo, $r['check_in']);
         db_run($pdo, "UPDATE attendance_records SET status = ?, late_minutes = ? WHERE id = ?", [$st, $late, $r['id']]);
         $msg = "Break ended at $time.";
     } else {
         $gross = (int)max(0, round((strtotime($now) - strtotime($r['check_in_iso'] ?: "$date {$r['check_in']}")) / 60));
-        [$st, $late] = closing_status($r['check_in'], $date, max(0, $gross - round($breakSec / 60)));
+        [$st, $late] = closing_status($pdo, $r['check_in'], $date, max(0, $gross - round($breakSec / 60)));
         db_run($pdo, "UPDATE attendance_records SET check_out = ?, check_out_iso = ?, gross_minutes = ?, gross_hours_formatted = ?, status = ?, late_minutes = ? WHERE id = ?", [$time, $now, $gross, hours_text($gross), $st, $late, $r['id']]);
         $msg = "Punched out at $time.";
     }

@@ -17,7 +17,7 @@ var FieldValue;
     Object.keys(row || {}).forEach(k => { out[k.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase())] = row[k]; });
     return out;
   };
-  const company = (d) => ({ companyId: 'comp_diallo_india', ...d });
+  const company = (d) => ({ companyId: AppSettings.companyId, ...d });
   const newId = () => `doc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
   const canEditSettings = () => ['ADMIN', 'HR'].includes(window.AuthGuard && AuthGuard.resolveCanonicalRole(AuthGuard._actualRoleId || AuthGuard.userProfile?.roleId));
 

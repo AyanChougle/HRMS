@@ -17,7 +17,7 @@ const EmployeeDashboardView = {
 
     const userDisplayName = AuthGuard.userProfile?.displayName || "Team Member";
     const employeeCode = AuthGuard.userProfile?.employeeCode || "EMP-0001";
-    const department = AuthGuard.userProfile?.department || "Operations";
+    const department = AuthGuard.userProfile?.department || "-";
     const rawRole = (
       AuthGuard._previewRoleId ||
       AuthGuard.userProfile?.roleId ||
@@ -93,7 +93,7 @@ const EmployeeDashboardView = {
               <span>Daily Shift & Timecard Station</span>
               <span id="emp-header-break-badge">${ESSView.isPunchedIn && ESSView.isOnBreak ? '<span class="badge badge-warning" style="font-size: 0.75rem; animation: pulse 2s infinite; display: inline-flex; align-items: center; gap: 4px;"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Break Active</span>' : ""}</span>
             </div>
-            <div class="card-subtitle timecard-header-subtitle">General Shift: Mon–Fri 10:00 AM – 07:00 PM • Sat 10:00 AM – 04:00 PM (Half Day) • Premises Geofence: 60m</div>
+            <div class="card-subtitle timecard-header-subtitle">General Shift: ${AppSettings.shift.line} • Premises Geofence: ${AppSettings.attendance.officeRadiusMeters}m</div>
           </div>
           <div class="timecard-header-status">
             <span class="badge ${ESSView.isShiftCompletedToday ? "badge-success" : !ESSView.isPunchedIn ? "badge-neutral" : ESSView.isOnBreak ? "badge-warning" : "badge-success"}" id="emp-shift-badge">
@@ -116,7 +116,7 @@ const EmployeeDashboardView = {
                   </div>
                   <span style="font-size: 0.72rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em;">Work Duration</span>
                 </div>
-                <span id="emp-work-target-badge" class="badge badge-neutral" style="font-size: 0.7rem; font-weight: 600;">${new Date().getDay() === 6 ? "5h" : "8h"} Target</span>
+                <span id="emp-work-target-badge" class="badge badge-neutral" style="font-size: 0.7rem; font-weight: 600;">${AppSettings.shift.targetToday} Target</span>
               </div>
               
               <div class="flex items-baseline justify-between" style="gap: 12px; margin-top: 2px;">
@@ -354,7 +354,7 @@ const EmployeeDashboardView = {
             <div style="padding: 14px 16px; background: var(--bg-hover); border-radius: var(--radius-sm); border-left: 4px solid var(--primary); margin-bottom: 14px;">
               <div style="font-weight: 700; font-size: 0.88rem; color: var(--text-main); margin-bottom: 6px;">Official Commitment Terms</div>
               <p style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5; margin: 0;">
-                The trainee solemnly agrees to attend mandatory training daily (Mon–Fri 10:00 AM – 07:00 PM • Sat 10:00 AM – 04:00 PM). Trainees will <strong>not</strong> receive salary disbursement if they fail to certify. Upon passing and certification, the candidate officially converts to full-time confirmed Employee, and salary disbursements commence.
+                The trainee solemnly agrees to attend mandatory training daily (${AppSettings.shift.line}). Trainees will <strong>not</strong> receive salary disbursement if they fail to certify. Upon passing and certification, the candidate officially converts to full-time confirmed Employee, and salary disbursements commence.
               </p>
             </div>
 
@@ -406,9 +406,9 @@ const EmployeeDashboardView = {
                 </div>
                 <div class="text-secondary" style="font-size: 0.85rem; font-weight: 600;">Tenure Entitlement Rule</div>
                 <div style="font-size: 0.82rem; font-weight: 600; color: var(--text-main); margin-top: 4px; line-height: 1.4;" id="emp-dash-tenure-rule">
-                  &lt;6m: 0 PL • 6m–1y: 12 PL (1/mo) • &gt;1y: 18 PL (3/mo)
+                  ${AppSettings.leaveLine}
                 </div>
-                <div class="text-muted" style="font-size: 0.75rem; margin-top: 4px;" id="emp-dash-tenure-status">Standard annual quota (3 PL/mo max, 1.5/mo credit)</div>
+                <div class="text-muted" style="font-size: 0.75rem; margin-top: 4px;" id="emp-dash-tenure-status">From your joining date</div>
               </div>
 
             </div>
@@ -852,8 +852,8 @@ const EmployeeDashboardView = {
             <div style="font-weight: 700; color: var(--primary); margin-bottom: 4px;">1. Mandatory Daily Attendance & Work Schedule</div>
             <p style="margin: 0; color: var(--text-secondary);">
               The Trainee agrees to attend mandatory training on all scheduled working days:
-              <br/>- <strong>Monday to Friday:</strong> 10:00 AM to 07:00 PM IST (Full Day)
-              <br/>- <strong>Saturday:</strong> 10:00 AM to 04:00 PM IST (Half Day)
+              <br/>- <strong>Monday to Friday:</strong> ${AppSettings.shift.range} (Full Day)
+              <br/>- <strong>Saturday:</strong> ${AppSettings.shift.satRange} (Half Day)
               <br/>- <strong>Weekly Commitment:</strong> 46 hours total.
               <br/>All punches (Check-In / Check-Out) must be performed on-site within the designated 60-meter office geofence.
             </p>

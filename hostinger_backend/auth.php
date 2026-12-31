@@ -76,11 +76,13 @@ if ($action === 'forgot_password' || $action === 'send_reset_link') {
     if ($user && $recent < 3) {
         $token = bin2hex(random_bytes(32));
         db_run($pdo, "INSERT INTO password_resets (email, token, expires_at) VALUES (?,?,?)", [$email, hash('sha256', $token), date('Y-m-d H:i:s', time() + 3600)]);
-        $url = rtrim(getenv('APP_URL') ?: 'https://hrmstfw.com', '/') . '/reset-password.html?token=' . $token;
+        $site = rtrim(getenv('APP_URL') ?: (string)setting($pdo, 'company', 'appUrl'), '/');
+        $app = setting($pdo, 'company', 'shortName') . ' HRMS';
+        $url = $site . '/reset-password.html?token=' . $token;
         $name = htmlspecialchars($user['display_name'] ?: 'there');
-        $body = '<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;line-height:1.6"><h2>Reset your Diallo HRMS password</h2><p>Hello ' . $name . ',</p><p>Use the button below to choose a new password. The link works for 60 minutes.</p><p><a href="' . $url . '" style="background:#2563eb;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:bold">Reset password</a></p><p style="color:#64748b;font-size:12px">If you did not ask for this, ignore this email.</p></div>';
-        $from = getenv('NOTIFICATION_EMAIL_SENDER') ?: 'noreply@hrmstfw.com';
-        if (!@mail($email, 'Reset your Diallo HRMS password', $body, "MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\nFrom: Diallo HRMS <$from>\r\n")) error_log('[HRMS] Password reset email could not be sent');
+        $body = '<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;line-height:1.6"><h2>Reset your ' . htmlspecialchars($app) . ' password</h2><p>Hello ' . $name . ',</p><p>Use the button below to choose a new password. The link works for 60 minutes.</p><p><a href="' . $url . '" style="background:#2563eb;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:bold">Reset password</a></p><p style="color:#64748b;font-size:12px">If you did not ask for this, ignore this email.</p></div>';
+        $from = getenv('NOTIFICATION_EMAIL_SENDER') ?: 'noreply@' . preg_replace('/^www\./', '', (string)parse_url($site, PHP_URL_HOST));
+        if (!@mail($email, 'Reset your ' . $app . ' password', $body, "MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\nFrom: " . preg_replace('/[^\w .-]/u', '', $app) . " <$from>\r\n")) error_log('[HRMS] Password reset email could not be sent');
         log_audit($pdo, $user['id'], $email, 'PASSWORD_RESET_REQUESTED', 'users', $user['id']);
     }
     json_out(["success" => true, "message" => "If this email has an account, a reset link is on its way. If nothing arrives, ask HR to reset your password."]);

@@ -70,7 +70,7 @@ const notificationService = {
             list.push({
               id: 'ann_' + a.id,
               announcementId: a.id,
-              companyId: 'comp_diallo_india',
+              companyId: AppSettings.companyId,
               type: 'ANNOUNCEMENT',
               title: a.title,
               message: a.message || a.content || '',

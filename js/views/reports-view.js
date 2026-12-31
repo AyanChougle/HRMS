@@ -507,7 +507,7 @@ const ReportsView = {
     const data = this._lastDataRows || [];
     const rep = this._lastReport || { title: reportId };
     const dateStr = new Date().toISOString().slice(0, 10);
-    const filename = `Diallo_${reportId.replace(/[^a-zA-Z0-9_-]/g, "_")}_${dateStr}.${format}`;
+    const filename = `${AppSettings.shortName}_${reportId.replace(/[^a-zA-Z0-9_-]/g, "_")}_${dateStr}.${format}`;
 
     // Lazy load SheetJS library on-demand only when export is triggered
     if (typeof window.XLSX === "undefined") {

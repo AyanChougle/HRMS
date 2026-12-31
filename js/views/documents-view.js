@@ -746,15 +746,11 @@ const DocumentsView = {
     try {
       Toast.info("Uploading document securely to Hostinger Storage...");
       let downloadUrl = "#";
-      try {
         const uploadRecord = await hostingerStorageService.uploadFile(file, {
           category: categoryCode,
           employeeId,
         });
         downloadUrl = uploadRecord.fileUrl;
-      } catch (err) {
-        downloadUrl = `https://storage.diallo.com/documents/${file.name}`;
-      }
 
       await documentService.uploadDocument({
         employeeId,
@@ -877,15 +873,11 @@ const DocumentsView = {
     try {
       Toast.info("Uploading document...");
       let downloadUrl = "#";
-      try {
         const uploadRecord = await hostingerStorageService.uploadFile(file, {
           category: "COMPLIANCE",
           employeeId,
         });
         downloadUrl = uploadRecord.fileUrl;
-      } catch (err) {
-        downloadUrl = `https://storage.diallo.com/documents/${file.name}`;
-      }
 
       // Add to employeeDocuments
       await documentService.uploadDocument({
@@ -924,7 +916,7 @@ const DocumentsView = {
     ModalManager.openModal({
       id: "policy-preview-modal",
       title: `${title}`,
-      subtitle: `${category} • Diallo India Official Handbook`,
+      subtitle: `${category} • ${AppSettings.companyName} Official Handbook`,
       contentHtml: `
         <div class="card" style="padding: 16px; background: var(--bg-hover); margin-bottom: 16px; font-size: 0.85rem; border-left: 3px solid var(--primary);">
           <div style="font-weight: 700; color: var(--text-main); margin-bottom: 4px;">Executive Policy Summary</div>
@@ -933,7 +925,7 @@ const DocumentsView = {
 
         <div style="font-size: 0.85rem; line-height: 1.6; color: var(--text-main);">
           <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 8px;">1. Purpose & Scope</h4>
-          <p style="color: var(--text-secondary); margin-bottom: 14px;">This official policy applies to all full-time employees, contractors, and consultants at Diallo India. Its objective is to maintain organizational excellence, operational compliance, and workplace integrity.</p>
+          <p style="color: var(--text-secondary); margin-bottom: 14px;">This official policy applies to all full-time employees, contractors, and consultants at ${AppSettings.companyName}. Its objective is to maintain organizational excellence, operational compliance, and workplace integrity.</p>
 
           <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 8px;">2. Core Responsibilities & Standards</h4>
           <ul style="padding-left: 18px; color: var(--text-secondary); margin-bottom: 14px;">
@@ -943,7 +935,7 @@ const DocumentsView = {
           </ul>
 
           <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 8px;">3. Grievances & Inquiries</h4>
-          <p style="color: var(--text-secondary);">For queries, clarifications, or reporting exceptions, reach out to <strong>hr@diallo.com</strong> or raise a confidential helpdesk ticket under <em>HR Requests</em>.</p>
+          <p style="color: var(--text-secondary);">For queries, clarifications, or reporting exceptions, reach out to <strong>HR (${AppSettings.helpline})</strong> or raise a confidential helpdesk ticket under <em>HR Requests</em>.</p>
         </div>
       `,
       footerHtml: `
@@ -966,12 +958,12 @@ const DocumentsView = {
     ModalManager.openModal({
       id: "generate-letter-modal",
       title: `Generate Official Letter: ${templateName}`,
-      subtitle: "Issued on official Diallo India Private Limited Letterhead",
+      subtitle: `Issued on official ${AppSettings.companyName} letterhead`,
       contentHtml: `
         <div class="form-group">
           <label class="form-label required">Select Recipient Employee</label>
           <select id="gen-letter-emp" class="form-control" required>
-            ${employees.map((e) => `<option value="${e.id}" data-name="${e.fullName || e.name}" data-code="${e.employeeCode || "EMP"}" data-dept="${e.department || "Technology"}" data-desig="${e.designation || "Staff"}">${e.fullName || e.name} (${e.employeeCode || "EMP"}) • ${e.department || "General"}</option>`).join("")}
+            ${employees.map((e) => `<option value="${e.id}" data-name="${e.fullName || e.name}" data-code="${e.employeeCode || "EMP"}" data-dept="${e.department || "-"}" data-desig="${e.designation || "Staff"}">${e.fullName || e.name} (${e.employeeCode || "EMP"}) • ${e.department || "General"}</option>`).join("")}
           </select>
         </div>
 
@@ -1026,7 +1018,7 @@ const DocumentsView = {
         documentType: templateCode,
         categoryCode: "EMPLOYMENT",
         visibility: "EMPLOYEE",
-        downloadUrl: `https://storage.diallo.com/official_letters/${employeeId}_${templateCode}.pdf`,
+        downloadUrl: "",
         fileType: "PDF",
         fileSize: "0.45 MB",
         status: "ACTIVE",

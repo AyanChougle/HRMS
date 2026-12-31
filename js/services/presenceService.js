@@ -7,7 +7,7 @@ const presenceService = {
     return AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid;
   },
   companyId() {
-    return AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+    return AuthGuard.userProfile?.companyId || AppSettings.companyId;
   },
 
   async heartbeat(status = document.visibilityState === 'visible' ? 'ACTIVE' : 'HIDDEN') {

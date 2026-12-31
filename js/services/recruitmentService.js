@@ -16,7 +16,7 @@ const recruitmentService = {
   // 1. WORKFORCE & JOB REQUISITIONS
   async getRequisitions(companyId = null) {
     try {
-      const targetCompany = companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const targetCompany = companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       let snapshot;
       try {
         snapshot = await db.collection('jobRequisitions')
@@ -42,14 +42,14 @@ const recruitmentService = {
 
   async createRequisition(data) {
     try {
-      const companyId = data.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = data.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       const payload = {
         companyId,
         positionTitle: data.positionTitle,
-        departmentId: data.departmentId || 'Technology',
-        departmentName: data.departmentName || 'Technology',
+        departmentId: data.departmentId || '',
+        departmentName: data.departmentName || '',
         designation: data.designation || data.positionTitle,
-        branchId: data.branchId || 'HQ - Mumbai',
+        branchId: data.branchId || AppSettings.office,
         numberOfPositions: Number(data.numberOfPositions) || 1,
         employmentType: data.employmentType || 'FULL_TIME',
         reason: data.reason || 'Business Expansion',
@@ -116,12 +116,12 @@ const recruitmentService = {
 
   async createJob(jobData) {
     try {
-      const companyId = jobData.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = jobData.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       const payload = {
         companyId,
         title: jobData.title,
-        department: jobData.department || 'Technology',
-        location: jobData.location || 'Mumbai, Maharashtra',
+        department: jobData.department || '',
+        location: jobData.location || AppSettings.officeFull,
         employmentType: jobData.employmentType || 'FULL_TIME', // FULL_TIME, PART_TIME, CONTRACT
         workMode: jobData.workMode || 'HYBRID', // ON_SITE, REMOTE, HYBRID
         experience: jobData.experience || '2–5 Years',
@@ -164,8 +164,8 @@ const recruitmentService = {
     try {
       const payload = {
         title: jobData.title,
-        department: jobData.department || 'Technology',
-        location: jobData.location || 'Mumbai, Maharashtra',
+        department: jobData.department || '',
+        location: jobData.location || AppSettings.officeFull,
         employmentType: jobData.employmentType || 'FULL_TIME',
         workMode: jobData.workMode || 'HYBRID',
         experience: jobData.experience || '2–5 Years',
@@ -210,7 +210,7 @@ const recruitmentService = {
 
   async createCandidate(candidateData) {
     try {
-      const companyId = candidateData.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = candidateData.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       
       // Duplicate detection by email
       const existing = await db.collection('candidates')
@@ -229,7 +229,7 @@ const recruitmentService = {
         fullName: `${candidateData.firstName} ${candidateData.lastName || ''}`.trim(),
         email: candidateData.email.trim().toLowerCase(),
         phone: candidateData.phone || '',
-        location: candidateData.location || 'Mumbai',
+        location: candidateData.location || '',
         currentCompany: candidateData.currentCompany || 'Freelance / Stealthed',
         currentDesignation: candidateData.currentDesignation || 'Software Engineer',
         totalExperience: Number(candidateData.totalExperience) || 3,
@@ -285,7 +285,7 @@ const recruitmentService = {
         candidateEmail: data.candidateEmail,
         jobId: data.jobId,
         jobTitle: data.jobTitle,
-        companyId: data.companyId || 'comp_diallo_india',
+        companyId: data.companyId || AppSettings.companyId,
         currentStage: 'APPLIED', // APPLIED, SCREENING, SHORTLISTED, INTERVIEW, ASSESSMENT, SELECTED, OFFER, HIRED, REJECTED
         source: data.source || 'CAREER_PAGE',
         appliedAt: new Date().toISOString(),
@@ -429,7 +429,7 @@ const recruitmentService = {
         candidateEmail: cData.email,
         jobId,
         jobTitle,
-        companyId: cData.companyId || 'comp_diallo_india',
+        companyId: cData.companyId || AppSettings.companyId,
         source: cData.source || 'TALENT_POOL'
       });
     } catch (e) {
@@ -485,13 +485,13 @@ const recruitmentService = {
         candidateId: data.candidateId,
         candidateName: data.candidateName,
         jobTitle: data.jobTitle,
-        companyId: data.companyId || 'comp_diallo_india',
+        companyId: data.companyId || AppSettings.companyId,
         round: data.round || 'Walk-in / In-Person Interview',
         interviewType: data.interviewType || (data.meetingLink?.startsWith('http') ? 'VIDEO' : 'IN_PERSON'),
         interviewer: data.interviewer || AuthGuard.userProfile?.displayName || 'Hiring Lead',
         date: data.date,
         time: data.time || '14:00',
-        location: data.location || (data.interviewType === 'IN_PERSON' ? (data.meetingLink || 'HQ - Mumbai, Meeting Room 2') : ''),
+        location: data.location || (data.interviewType === 'IN_PERSON' ? (data.meetingLink || AppSettings.office) : ''),
         meetingLink: data.meetingLink || '',
         status: 'SCHEDULED', // SCHEDULED, COMPLETED, CANCELLED
         createdAt: new Date().toISOString()
@@ -557,7 +557,7 @@ const recruitmentService = {
   // 6. JOB OFFERS & PRE-EMPLOYMENT
   async getOffers(companyId = null) {
     try {
-      const targetCompany = companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const targetCompany = companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       let snapshot;
       try {
         snapshot = await db.collection('jobOffers')
@@ -582,7 +582,7 @@ const recruitmentService = {
 
   async createOffer(data) {
     try {
-      const companyId = data.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = data.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       const payload = {
         companyId,
         applicationId: data.applicationId,
@@ -590,8 +590,8 @@ const recruitmentService = {
         candidateName: data.candidateName,
         candidateEmail: data.candidateEmail,
         positionTitle: data.positionTitle,
-        department: data.department || 'Technology',
-        branch: data.branch || 'HQ - Mumbai',
+        department: data.department || '',
+        branch: data.branch || AppSettings.office,
         annualCtc: Number(data.annualCtc) || 1200000,
         monthlyGross: Math.round((Number(data.annualCtc) || 1200000) / 12),
         joiningDate: data.joiningDate || '',
@@ -660,7 +660,7 @@ const recruitmentService = {
   // 7. SEAMLESS HANDOVER: HIRED CANDIDATE -> EMPLOYEE & ONBOARDING (PHASE 4)
   async convertCandidateToEmployee(candidateData, offerData = {}) {
     try {
-      const companyId = offerData.companyId || candidateData.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = offerData.companyId || candidateData.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
 
       // 1. Generate Employee Code (e.g. EMP-0014)
       const code = await employeeService.getNextEmployeeCode(companyId);
@@ -670,7 +670,7 @@ const recruitmentService = {
       let email = candidateData.candidateEmail || candidateData.email || '';
       let phone = candidateData.phone || '';
       let designation = offerData.positionTitle || candidateData.jobTitle || 'Software Engineer';
-      let department = offerData.department || candidateData.department || 'Technology';
+      let department = offerData.department || candidateData.department || '';
 
       if (candidateData.candidateId) {
         try {
@@ -690,7 +690,7 @@ const recruitmentService = {
       const parts = fullName.split(' ');
       const firstName = candidateData.firstName || parts[0] || 'Staff';
       const lastName = candidateData.lastName || parts.slice(1).join(' ') || '';
-      const safeEmail = (email && email.includes('@')) ? email : `${firstName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'staff'}@diallo.in`;
+      const safeEmail = (email && email.includes('@')) ? email : `${firstName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'staff'}@${AppSettings.emailDomain}`;
 
       // 3. Create Employee Master record
       const newEmp = await employeeService.createEmployee({
@@ -700,13 +700,13 @@ const recruitmentService = {
         fullName,
         email: safeEmail,
         personalEmail: safeEmail,
-        workEmail: `${firstName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'emp'}.${(lastName || 'diallo').toLowerCase().replace(/[^a-z0-9]/g, '')}@diallo.in`,
+        workEmail: `${firstName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'emp'}.${(lastName || 'staff').toLowerCase().replace(/[^a-z0-9]/g, '')}@${AppSettings.emailDomain}`,
         phone: phone || '+91 98200 12345',
         department: department,
         designation: designation,
-        location: offerData.branch || 'HQ - Mumbai',
-        branchId: 'branch_mumbai',
-        branchName: offerData.branch || 'HQ - Mumbai',
+        location: offerData.branch || AppSettings.office,
+        branchId: '',
+        branchName: offerData.branch || AppSettings.office,
         joiningDate: offerData.joiningDate || new Date().toISOString().slice(0, 10),
         employmentStatus: 'ACTIVE',
         employmentType: 'Permanent',

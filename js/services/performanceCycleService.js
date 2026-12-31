@@ -15,7 +15,7 @@ const performanceCycleService = {
     status: 'ACTIVE' // ACTIVE, SELF_REVIEW, MANAGER_REVIEW, HR_REVIEW, COMPLETED, ARCHIVED
   },
 
-  async getCycles(companyId = 'comp_diallo_india') {
+  async getCycles(companyId = AppSettings.companyId) {
     try {
       let snapshot;
       try {
@@ -50,7 +50,7 @@ const performanceCycleService = {
     }
   },
 
-  async getActiveCycle(companyId = 'comp_diallo_india') {
+  async getActiveCycle(companyId = AppSettings.companyId) {
     const cycles = await this.getCycles(companyId);
     return cycles.find(c => c.status === 'ACTIVE' || c.status === 'SELF_REVIEW' || c.status === 'MANAGER_REVIEW') || cycles[0];
   },
@@ -68,7 +68,7 @@ const performanceCycleService = {
         selfReviewEnd: cycleData.selfReviewEnd,
         managerReviewStart: cycleData.managerReviewStart,
         managerReviewEnd: cycleData.managerReviewEnd,
-        companyId: cycleData.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india',
+        companyId: cycleData.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId,
         status: 'ACTIVE',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),

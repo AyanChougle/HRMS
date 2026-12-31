@@ -1,6 +1,6 @@
 
 const auditService = {
-  DEFAULT_COMPANY_ID: 'comp_diallo_india',
+  get DEFAULT_COMPANY_ID() { return AppSettings.companyId; },
 
   /**
    * Log an auditable event (append-only)
@@ -23,7 +23,7 @@ const auditService = {
       const payload = {
         companyId,
         actorUserId: user?.uid || 'SYSTEM',
-        actorEmail: user?.email || profile?.email || 'system@diallo.local',
+        actorEmail: user?.email || profile?.email || 'system',
         actorName: profile?.displayName || profile?.fullName || 'System User',
         actorRole: profile?.roleId || 'SYSTEM',
         action,

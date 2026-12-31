@@ -19,9 +19,9 @@ const SettingsView = {
   renderEmployeeSettings() {
     const user = AuthGuard.userProfile || {};
     const empName = user.displayName || AuthGuard.currentUser?.displayName || 'Employee';
-    const empEmail = user.email || AuthGuard.currentUser?.email || 'employee@diallo.com';
+    const empEmail = user.email || AuthGuard.currentUser?.email || '';
     const empCode = user.employeeCode || 'D-001';
-    const empDept = user.department || 'Technology';
+    const empDept = user.department || '-';
     const currentTheme = (typeof ThemeManager !== 'undefined' && ThemeManager.getCurrentTheme) ? ThemeManager.getCurrentTheme() : 'dark';
 
     // Load saved preferences from localStorage
@@ -519,7 +519,7 @@ const SettingsView = {
 
   // MODAL: PROVIDENT FUND & STATUTORY FUNDS GOVERNANCE
   async openStatutoryFundsModal() {
-    const companyId = AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+    const companyId = AuthGuard.userProfile?.companyId || AppSettings.companyId;
     let stat = {};
     try {
       stat = await payrollSettingsService.getStatutorySettings(companyId);
@@ -734,7 +734,7 @@ const SettingsView = {
   },
 
   async saveStatutoryFundsSettings() {
-    const companyId = AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+    const companyId = AuthGuard.userProfile?.companyId || AppSettings.companyId;
     
     const pfEnabled = document.getElementById('stat-pf-enable')?.checked !== false;
     const pfEmployeeRate = Number(document.getElementById('stat-pf-ee-rate')?.value) || 12;
@@ -790,8 +790,8 @@ const SettingsView = {
   },
 
   async openCodeSeriesModal() {
-    const companyId = AuthGuard.userProfile?.companyId || 'comp_diallo_india';
-    let cs = { employeeCodePrefix: 'D-', employeeCodeDigits: 3, leavePrefix: 'LV-', invoicePrefix: 'INV-' };
+    const companyId = AuthGuard.userProfile?.companyId || AppSettings.companyId;
+    let cs = { employeeCodePrefix: 'D', employeeCodeDigits: 5, leavePrefix: 'LV-', invoicePrefix: 'INV-' };
     try {
       if (typeof settingsService !== 'undefined') {
         const current = await settingsService.getCompanySettings(companyId);
@@ -833,7 +833,7 @@ const SettingsView = {
   },
 
   async saveCodeSeries() {
-    const companyId = AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+    const companyId = AuthGuard.userProfile?.companyId || AppSettings.companyId;
     const empPrefix = document.getElementById('cs-emp-prefix')?.value.trim() || 'D-';
     const empDigits = Number(document.getElementById('cs-emp-digits')?.value) || 3;
     const leavePrefix = document.getElementById('cs-leave-prefix')?.value.trim() || 'LV-';
@@ -861,13 +861,13 @@ const SettingsView = {
     ModalManager.openModal({
       id: 'email-modal',
       title: 'SMTP Server Configuration',
-      subtitle: 'Outbound email delivery settings for Diallo HRMS',
+      subtitle: 'Outbound email delivery settings',
       contentHtml: `
         <form>
           <div class="form-row">
             <div class="col-8 form-group">
               <label class="form-label">SMTP Host</label>
-              <input type="text" class="form-control" value="smtp.diallo-hrms.com" />
+              <input type="text" class="form-control" value="" />
             </div>
             <div class="col-4 form-group">
               <label class="form-label">Port</label>
@@ -875,11 +875,11 @@ const SettingsView = {
             </div>
             <div class="col-6 form-group">
               <label class="form-label">Sender Email</label>
-              <input type="email" class="form-control" value="notifications@diallo-hrms.com" />
+              <input type="email" class="form-control" value="" />
             </div>
             <div class="col-6 form-group">
               <label class="form-label">Sender Display Name</label>
-              <input type="text" class="form-control" value="Diallo HRMS System" />
+              <input type="text" class="form-control" value="${AppSettings.shortName} HRMS" />
             </div>
           </div>
         </form>

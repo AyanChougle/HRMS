@@ -1,104 +1,12 @@
 
 const trainingService = {
   // Official 7-Day Training Modules Framework
-  SEVEN_DAY_MODULES: [
-    {
-      day: 1,
-      title: 'Introduction, Trade Types, Market, What is Cryptocurrency',
-      topics: [
-        'Welcome & Company Induction',
-        'Financial Markets & Trade Types Overview',
-        'Market Terminology & Key Indicators',
-        'Introduction to Cryptocurrency & Blockchain Essentials',
-        'Day 1 Knowledge Check & Q&A'
-      ],
-      duration: '9 Hours (10:00 AM - 07:00 PM)',
-      learningObjectives: 'Understand market basics, trading types, and core cryptocurrency fundamentals.'
-    },
-    {
-      day: 2,
-      title: 'Product Training, Company Overview',
-      topics: [
-        'Diallo Organization Structure & Value Proposition',
-        'Platform Features, Tools & Trading Interfaces',
-        'Client Solutions & Service Architecture',
-        'Competitive Advantage & Industry Positioning',
-        'Day 2 Product Walkthrough & Assessment'
-      ],
-      duration: '9 Hours (10:00 AM - 07:00 PM)',
-      learningObjectives: 'Master company solutions, product suites, and operational workflows.'
-    },
-    {
-      day: 3,
-      title: 'Calculation and Rebuttals',
-      topics: [
-        'Trade Calculations, Leverage, Margin & Spread Math',
-        'Fee Structures, Profit/Loss Formulas & Risk Ratios',
-        'Customer Objection Scenarios & Practical Rebuttals',
-        'Overcoming Skepticism with Data & Facts',
-        'Calculation Speed Drills & Rebuttal Roleplay'
-      ],
-      duration: '9 Hours (10:00 AM - 07:00 PM)',
-      learningObjectives: 'Accurately perform trade calculations and confidently address common client objections.'
-    },
-    {
-      day: 4,
-      title: 'Rebuttals and Mock Call Practice',
-      topics: [
-        'Advanced Rebuttals for High-Resistance Scenarios',
-        'Call Flow, Pitching & Active Listening Standards',
-        'Live Mock Call Practice Session Part 1',
-        'Trainer Critique & Peer Feedback Matrix',
-        'Call Recording Analysis & Corrections'
-      ],
-      duration: '9 Hours (10:00 AM - 07:00 PM)',
-      learningObjectives: 'Perfect call flow articulation and handle live customer resistance effectively.'
-    },
-    {
-      day: 5,
-      title: 'Mock Call Practice',
-      topics: [
-        'Intensive Simulation Drills (Inbound & Outbound Scenarios)',
-        'Edge Case Handling & Escalation Framework',
-        'Tone, Pitch, Professional Etiquette & Rapport Building',
-        'Trainer Scorecard Evaluations (1-on-1)',
-        'Certification Readiness Review'
-      ],
-      duration: '9 Hours (10:00 AM - 07:00 PM)',
-      learningObjectives: 'Demonstrate end-to-end call competency under live simulated conditions.'
-    },
-    {
-      day: 6,
-      title: 'Certification',
-      topics: [
-        'Comprehensive Theory Examination (Market, Crypto & Product)',
-        'Calculation Test (Margin, Leverage & PnL)',
-        'Final Benchmark Mock Call Evaluation with Lead Trainer',
-        'Quality Compliance Review & Scorecard Issuance',
-        'Official Training Certificate Awarding'
-      ],
-      duration: '9 Hours (10:00 AM - 07:00 PM)',
-      learningObjectives: 'Pass statutory training assessment and receive certified trainee credential.'
-    },
-    {
-      day: 7,
-      title: 'Handover to Floor',
-      topics: [
-        'Floor Orientation & Team Introduction',
-        'Workstation Setup (Laptop, Headset, ID, CRM Credentials)',
-        'Introduction to Assigned Reporting Manager / Team Lead',
-        'Live Floor Shadowing & Buddy System Kickoff',
-        'Official Onboarding Handover Sign-off'
-      ],
-      duration: '9 Hours (10:00 AM - 07:00 PM)',
-      learningObjectives: 'Seamlessly transition from training environment to production operational floor.'
-    }
-  ],
+  get SEVEN_DAY_MODULES() { return AppSettings.fill(AppSettings.lists.trainingModules || []); },
 
   // 1. TRAINEES MANAGEMENT
   async getTrainees(filters = {}) {
     try {
-      const companyId = filters.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = filters.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       let query = db.collection('trainees').where('companyId', '==', companyId);
 
       if (filters.status && filters.status !== 'ALL') {
@@ -130,7 +38,7 @@ const trainingService = {
 
   async createTrainee(data) {
     try {
-      const companyId = data.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = data.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       const currentDay = Number(data.currentDay) || 1;
       const totalDays = 7;
       const progress = Math.round((currentDay / totalDays) * 100);
@@ -140,7 +48,7 @@ const trainingService = {
         fullName: data.fullName.trim(),
         email: data.email.trim().toLowerCase(),
         traineeCode: data.traineeCode || `TRN-${Date.now().toString().slice(-4)}`,
-        department: data.department || 'Operations',
+        department: data.department || '',
         track: data.track || '7-Day Core Training Modules',
         trainerId: data.trainerId || null,
         trainerName: data.trainerName || (typeof AuthGuard !== 'undefined' && AuthGuard?.userProfile?.displayName) || 'Corporate Trainer',
@@ -195,7 +103,7 @@ const trainingService = {
   // 2. TRAINERS & MENTORS DIRECTORY
   async getTrainers(filters = {}) {
     try {
-      const companyId = filters.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = filters.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       let query = db.collection('trainers').where('companyId', '==', companyId);
 
       const snapshot = await query.get();
@@ -208,7 +116,7 @@ const trainingService = {
 
   async createTrainer(data) {
     try {
-      const companyId = data.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = data.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       const payload = {
         companyId,
         fullName: data.fullName.trim(),
@@ -245,7 +153,7 @@ const trainingService = {
   // 3. TRAINING PROGRAMS & BATCHES
   async getPrograms(filters = {}) {
     try {
-      const companyId = filters.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = filters.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       let query = db.collection('trainingPrograms').where('companyId', '==', companyId);
 
       const snapshot = await query.get();
@@ -258,7 +166,7 @@ const trainingService = {
 
   async createProgram(data) {
     try {
-      const companyId = data.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = data.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       const payload = {
         companyId,
         title: data.title.trim(),
@@ -435,7 +343,7 @@ const trainingService = {
     }
   },
 
-  async handoverToFloor(traineeId, department = 'Operations', teamLeadName = 'Reporting Manager') {
+  async handoverToFloor(traineeId, department = '', teamLeadName = 'Reporting Manager') {
     try {
       const updates = {
         currentDay: 7,

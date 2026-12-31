@@ -4,44 +4,13 @@
 // ==============================================================================
 
 const attendanceSettingsService = {
-  // Default fallback settings (General Shift 10:00 AM – 07:00 PM IST)
-  DEFAULT_SETTINGS: {
-    timezone: 'Asia/Kolkata',
-    defaultStartTime: '10:00',
-    defaultEndTime: '19:00',
-    graceMinutes: 15, // Grace period up to 10:15 AM (late mark starts 10:15:01 AM)
-    halfDayAfterTime: '11:30', // Reporting after 11:30 AM marked as Half Day
-    halfDayAfterMinutes: 90, // 90 mins from 10:00 AM = 11:30 AM
-    lateMarksAllowed: 3, // Up to 3 late marks no deduction; 4th onwards = Half Day deduction
-    minimumHalfDayMinutes: 270, // 4.5 hours
-    minimumFullDayMinutes: 540, // 9 hours
-    overtimeAfterMinutes: 540,  // 9 hours (OT starts after 9h on shift)
-    weeklyOffDays: ['Sunday'],
-    workingDaysPerWeek: 6,
-    sandwichLeaveDeductionDays: 3,
-    unauthorizedLeaveDeductionDays: 2,
-    geofence: {
-      enabled: true,
-      address: 'Office Premises (GPS: 19.075975, 72.87738)',
-      mapsUrl: 'https://www.google.com/maps?q=19.075975,72.87738',
-      latitude: 19.075975,
-      longitude: 72.87738,
-      radiusMeters: 60
-    },
-    status: 'ACTIVE'
+  // Rules come from the settings table. Admin and HR change them on the Attendance Settings tab.
+  async getSettings() {
+    return AppSettings.attendance;
   },
 
-  // Get settings for a company
-  async getSettings(companyId = 'comp_diallo_india') {
-    return this.DEFAULT_SETTINGS;
-  },
-
-  // Update company attendance settings
-  async updateSettings(companyId = 'comp_diallo_india', newSettings) {
-    if (typeof auditService !== 'undefined') {
-      await auditService.log('ATTENDANCE_SETTING_CHANGED', 'ATTENDANCE', 'attendanceSettings', companyId, newSettings);
-    }
-    return true;
+  async updateSettings(newSettings) {
+    return AppSettings.save('attendance', newSettings);
   },
 
   // 1. HOLIDAYS CRUD (100% Hostinger MySQL)
@@ -74,7 +43,7 @@ const attendanceSettingsService = {
   },
 
   // 2. SHIFTS CRUD (100% Hostinger MySQL)
-  async getShifts(companyId = 'comp_diallo_india') {
+  async getShifts(companyId = AppSettings.companyId) {
     try {
       if (typeof apiClient !== 'undefined') {
         const res = await apiClient.get('attendance.php', { action: 'shifts' });
@@ -84,23 +53,13 @@ const attendanceSettingsService = {
             name: s.name,
             startTime: s.start_time,
             endTime: s.end_time,
-            breakMinutes: Number(s.break_minutes) || 60,
-            graceMinutes: Number(s.grace_minutes) || 15,
+            breakMinutes: Number(s.break_minutes) || 0,
+            graceMinutes: Number(s.grace_minutes) || 0,
             status: s.status || 'ACTIVE'
           }));
         }
       }
-      return [
-        {
-          id: 1,
-          name: 'General Shift',
-          startTime: '10:00',
-          endTime: '19:00',
-          breakMinutes: 60,
-          graceMinutes: 15,
-          status: 'ACTIVE'
-        }
-      ];
+      return [];
     } catch (e) {
       console.warn('[attendanceSettingsService] Could not fetch shifts from MySQL:', e);
       return [];
@@ -112,10 +71,10 @@ const attendanceSettingsService = {
       if (typeof apiClient !== 'undefined') {
         const res = await apiClient.post('attendance.php?action=create_shift', {
           name: shiftData.name,
-          startTime: shiftData.startTime || '10:00',
-          endTime: shiftData.endTime || '19:00',
-          breakMinutes: Number(shiftData.breakMinutes) || 60,
-          graceMinutes: Number(shiftData.graceMinutes) || 15
+          startTime: shiftData.startTime || AppSettings.attendance.startTime,
+          endTime: shiftData.endTime || AppSettings.attendance.endTime,
+          breakMinutes: Number(shiftData.breakMinutes ?? AppSettings.attendance.breakMinutes),
+          graceMinutes: Number(shiftData.graceMinutes ?? AppSettings.attendance.graceMinutes)
         });
         if (res && res.success) {
           return { success: true, ...shiftData };

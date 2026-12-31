@@ -403,7 +403,7 @@ const RecruitmentView = {
         try {
           const newEmp = await recruitmentService.convertCandidateToEmployee(
             { candidateId, candidateName, candidateEmail, applicationId: appId, jobTitle },
-            { positionTitle: jobTitle, department: 'Technology', branch: 'HQ - Mumbai', joiningDate: new Date().toISOString().slice(0, 10) }
+            { positionTitle: jobTitle, department: '', branch: AppSettings.office, joiningDate: new Date().toISOString().slice(0, 10) }
           );
           Toast.success(`${newEmp.fullName} hired! Created official record: ${newEmp.employeeCode} in Employees directory.`);
           Router.navigate('employees');
@@ -589,12 +589,7 @@ const RecruitmentView = {
             <div class="form-row">
               <div class="col-4 form-group">
                 <label class="form-label required">Department</label>
-                <select id="edit-job-dept" class="form-control">
-                  <option value="Technology" ${job.department === 'Technology' ? 'selected' : ''}>Technology</option>
-                  <option value="Product" ${job.department === 'Product' ? 'selected' : ''}>Product</option>
-                  <option value="Operations" ${job.department === 'Operations' ? 'selected' : ''}>Operations</option>
-                  <option value="Human Resources" ${job.department === 'Human Resources' ? 'selected' : ''}>Human Resources</option>
-                  <option value="Finance" ${job.department === 'Finance' ? 'selected' : ''}>Finance</option>
+                <select id="edit-job-dept" class="form-control">${AppSettings.departmentOptions(job.department)}
                 </select>
               </div>
               <div class="col-4 form-group">
@@ -607,7 +602,7 @@ const RecruitmentView = {
               </div>
               <div class="col-4 form-group">
                 <label class="form-label required">Location</label>
-                <input type="text" id="edit-job-loc" class="form-control" value="${job.location || 'Mumbai, Maharashtra'}" required />
+                <input type="text" id="edit-job-loc" class="form-control" value="${job.location || AppSettings.officeFull}" required />
               </div>
             </div>
 
@@ -684,7 +679,7 @@ const RecruitmentView = {
     const defaultClosing = prefill.closingDate || new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
     const titleVal = prefill.title || '';
     const openingsVal = prefill.openings || 2;
-    const deptVal = prefill.department || 'Technology';
+    const deptVal = prefill.department || '-';
 
     ModalManager.openModal({
       id: 'create-job-modal',
@@ -707,12 +702,7 @@ const RecruitmentView = {
           <div class="form-row">
             <div class="col-4 form-group">
               <label class="form-label required">Department</label>
-              <select id="job-dept" class="form-control">
-                <option value="Technology" ${deptVal === 'Technology' ? 'selected' : ''}>Technology</option>
-                <option value="Product" ${deptVal === 'Product' ? 'selected' : ''}>Product</option>
-                <option value="Operations" ${deptVal === 'Operations' ? 'selected' : ''}>Operations</option>
-                <option value="Human Resources" ${deptVal === 'Human Resources' ? 'selected' : ''}>Human Resources</option>
-                <option value="Finance" ${deptVal === 'Finance' ? 'selected' : ''}>Finance</option>
+              <select id="job-dept" class="form-control">${AppSettings.departmentOptions(deptVal)}
               </select>
             </div>
             <div class="col-4 form-group">
@@ -725,7 +715,7 @@ const RecruitmentView = {
             </div>
             <div class="col-4 form-group">
               <label class="form-label required">Location</label>
-              <input type="text" id="job-loc" class="form-control" value="Mumbai, Maharashtra" required />
+              <input type="text" id="job-loc" class="form-control" value="${AppSettings.officeFull}" required />
             </div>
           </div>
 
@@ -892,7 +882,7 @@ const RecruitmentView = {
         <div class="form-row">
           <div class="col-6 form-group">
             <label class="form-label required">Department</label>
-            <input type="text" id="req-dept" class="form-control" value="Technology" required />
+            <input type="text" id="req-dept" class="form-control" value="" required />
           </div>
           <div class="col-6 form-group">
             <label class="form-label required">Headcount Required</label>
@@ -1122,7 +1112,7 @@ const RecruitmentView = {
 
         <div id="int-location-group" class="form-group">
           <label class="form-label required">Office Location / Venue / Desk</label>
-          <input type="text" id="int-location" class="form-control" value="HQ - Mumbai, Floor 4, Meeting Room 2" placeholder="e.g. HQ - Mumbai, Reception Desk / Room 3" required />
+          <input type="text" id="int-location" class="form-control" value="${AppSettings.office}" placeholder="e.g. Reception Desk / Room 3" required />
         </div>
 
         <div id="int-link-group" class="form-group" style="display: none;">
@@ -1152,7 +1142,7 @@ const RecruitmentView = {
     let meetingLink = '';
 
     if (mode === 'IN_PERSON') {
-      location = document.getElementById('int-location')?.value.trim() || 'HQ - Mumbai, Meeting Room 2';
+      location = document.getElementById('int-location')?.value.trim() || AppSettings.office;
     } else if (mode === 'VIDEO') {
       meetingLink = document.getElementById('int-link')?.value.trim() || 'https://meet.google.com/xyz-diallo-ats';
       location = 'Google Meet';
@@ -1334,8 +1324,8 @@ const RecruitmentView = {
                   const safeName = (o.candidateName || 'Candidate').replace(/'/g, "\\'");
                   const safeTitle = (o.positionTitle || 'Position').replace(/'/g, "\\'");
                   const safeEmail = (o.candidateEmail || '').replace(/'/g, "\\'");
-                  const safeDept = (o.department || 'Technology').replace(/'/g, "\\'");
-                  const safeBranch = (o.branch || 'HQ - Mumbai').replace(/'/g, "\\'");
+                  const safeDept = (o.department || '-').replace(/'/g, "\\'");
+                  const safeBranch = (o.branch || AppSettings.office).replace(/'/g, "\\'");
                   return `
                   <tr>
                     <td class="font-bold text-main">${o.candidateName}</td>
@@ -1403,11 +1393,11 @@ const RecruitmentView = {
         <div class="form-row">
           <div class="col-6 form-group">
             <label class="form-label required">Department</label>
-            <input type="text" id="offer-dept" class="form-control" value="Technology" required />
+            <input type="text" id="offer-dept" class="form-control" value="" required />
           </div>
           <div class="col-6 form-group">
             <label class="form-label required">Branch / Office Location</label>
-            <input type="text" id="offer-loc" class="form-control" value="HQ - Mumbai" required />
+            <input type="text" id="offer-loc" class="form-control" value="${AppSettings.office}" required />
           </div>
         </div>
       `,
@@ -1458,26 +1448,26 @@ const RecruitmentView = {
     ModalManager.openModal({
       id: 'view-offer-modal',
       title: `Official Offer Letter: ${name}`,
-      subtitle: 'Diallo India Private Limited — Formal Employment Appointment',
+      subtitle: `${AppSettings.companyName} — Formal Employment Appointment`,
       size: 'lg',
       contentHtml: `
         <div style="padding: 24px; background: var(--bg-card); border: 1px solid var(--border-main); border-radius: 8px; font-family: serif; color: var(--text-main); line-height: 1.6;">
           <div style="border-bottom: 2px solid var(--primary); padding-bottom: 12px; margin-bottom: 16px;">
-            <h2 style="color: var(--primary); margin: 0;">DIALLO INDIA PRIVATE LIMITED</h2>
-            <div style="font-size: 0.8rem; color: var(--text-secondary);">Corporate Headquarters: Bandra Kurla Complex (BKC), Mumbai, Maharashtra 400051</div>
+            <h2 style="color: var(--primary); margin: 0;">${AppSettings.companyName.toUpperCase()}</h2>
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">${AppSettings.address}</div>
           </div>
 
           <p>Date: <strong>${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</strong></p>
           <p>Dear <strong>${name}</strong>,</p>
 
-          <p>We are delighted to extend this formal offer of employment for the position of <strong>${title}</strong> at Diallo India Private Limited.</p>
+          <p>We are delighted to extend this formal offer of employment for the position of <strong>${title}</strong> at ${AppSettings.companyName}.</p>
 
           <div style="padding: 16px; background: var(--bg-hover); border-radius: 6px; margin: 16px 0;">
             <div><strong>Position:</strong> ${title}</div>
             <div><strong>Annual Cost to Company (CTC):</strong> ₹${ctc.toLocaleString('en-IN')}</div>
             <div><strong>Monthly Gross:</strong> ₹${Math.round(ctc / 12).toLocaleString('en-IN')}</div>
             <div><strong>Target Joining Date:</strong> ${joiningDate}</div>
-            <div><strong>Reporting Location:</strong> HQ - Mumbai</div>
+            <div><strong>Reporting Location:</strong> ${AppSettings.office}</div>
           </div>
 
           <p>Your employment will be governed by company bylaws, statutory EPF/ESIC provisions, and the standard confidentiality and code of conduct policies.</p>
@@ -1486,7 +1476,7 @@ const RecruitmentView = {
             <div>
               <strong>Authorized Signatory</strong><br/>
               <span style="font-size: 0.85rem; color: var(--text-muted);">Human Resources Director</span><br/>
-              <em>Diallo India Private Limited</em>
+              <em>${AppSettings.companyName}</em>
             </div>
             <div>
               <button class="btn btn-secondary btn-sm" onclick="window.print()">Print Offer Letter</button>
@@ -1592,7 +1582,7 @@ const RecruitmentView = {
                     </td>
                     <td>${c.currentDesignation || '—'}</td>
                     <td><strong>${c.totalExperience || 0} Years</strong></td>
-                    <td>${c.location || 'Mumbai'}</td>
+                    <td>${c.location || ''}</td>
                     <td>${c.email}</td>
                     <td><span class="badge badge-neutral">${c.source || 'Direct'}</span></td>
                     <td>
@@ -1750,13 +1740,13 @@ const RecruitmentView = {
           </div>
           <div class="col-6 form-group">
             <label class="form-label required">Last Name</label>
-            <input type="text" id="cand-last" class="form-control" placeholder="Diallo" required />
+            <input type="text" id="cand-last" class="form-control" placeholder="Last name" required />
           </div>
         </div>
         <div class="form-row">
           <div class="col-6 form-group">
             <label class="form-label required">Email Address</label>
-            <input type="email" id="cand-email" class="form-control" placeholder="ayan@diallo.in" required />
+            <input type="email" id="cand-email" class="form-control" placeholder="name@example.com" required />
           </div>
           <div class="col-6 form-group">
             <label class="form-label required">Phone Number</label>

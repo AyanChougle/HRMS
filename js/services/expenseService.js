@@ -1,23 +1,12 @@
 
 const expenseService = {
   // Default Expense Categories
-  DEFAULT_CATEGORIES: [
-    { id: 'cat_travel', code: 'TRAVEL', name: 'Travel & Flights', maxAmount: 50000, requiresReceipt: true },
-    { id: 'cat_fuel', code: 'FUEL', name: 'Fuel & Conveyance', maxAmount: 10000, requiresReceipt: true },
-    { id: 'cat_food', code: 'FOOD', name: 'Meals & Food', maxAmount: 3000, requiresReceipt: true },
-    { id: 'cat_hotel', code: 'ACCOMMODATION', name: 'Hotel & Accommodation', maxAmount: 35000, requiresReceipt: true },
-    { id: 'cat_supplies', code: 'OFFICE_SUPPLIES', name: 'Office Supplies & Hardware', maxAmount: 15000, requiresReceipt: true },
-    { id: 'cat_internet', code: 'INTERNET', name: 'Internet & Mobile Bills', maxAmount: 4000, requiresReceipt: true },
-    { id: 'cat_client', code: 'CLIENT_MEETING', name: 'Client Entertainment', maxAmount: 12000, requiresReceipt: true },
-    { id: 'cat_training', code: 'TRAINING', name: 'Certifications & Courses', maxAmount: 25000, requiresReceipt: true },
-    { id: 'cat_medical', code: 'MEDICAL', name: 'Medical Emergency', maxAmount: 20000, requiresReceipt: true },
-    { id: 'cat_misc', code: 'MISCELLANEOUS', name: 'Miscellaneous', maxAmount: 5000, requiresReceipt: false }
-  ],
+  get DEFAULT_CATEGORIES() { return AppSettings.lists.expenseCategories || []; },
 
   // 1. GET ALL CATEGORIES
   async getCategories(companyId = null) {
     try {
-      const targetCompany = companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const targetCompany = companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       const snapshot = await db.collection('expenseCategories')
         .where('companyId', '==', targetCompany)
         .get();
@@ -45,7 +34,7 @@ const expenseService = {
   // 1B. UPDATE EXPENSE CATEGORY & POLICY RULES (ADMIN)
   async updateCategory(catIdOrCode, data) {
     try {
-      const targetCompany = AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const targetCompany = AuthGuard.userProfile?.companyId || AppSettings.companyId;
       let docId = catIdOrCode;
       if (!docId.includes('_')) {
         docId = `${targetCompany}_${catIdOrCode.toLowerCase()}`;
@@ -103,7 +92,7 @@ const expenseService = {
   // 3. CREATE / DRAFT EXPENSE CLAIM
   async createExpense(expenseData) {
     try {
-      const companyId = expenseData.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = expenseData.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       const employeeId = expenseData.employeeId || AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid || '';
       const employeeName = expenseData.employeeName || AuthGuard.userProfile?.displayName || 'Employee';
 

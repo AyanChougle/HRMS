@@ -27,7 +27,7 @@ const payslipTemplateService = {
       showQrCode: true,
       showEmployerContributions: false,
       showBankDetails: true,
-      footerNote: 'Confidential document issued by Diallo India Pvt Ltd. Keep for tax filing purposes.'
+      footerNote: 'Confidential document. Keep for tax filing purposes.'
     },
     {
       id: 'compliance',
@@ -69,7 +69,7 @@ const payslipTemplateService = {
       showQrCode: false,
       showEmployerContributions: false,
       showBankDetails: true,
-      footerNote: 'Direct all payroll queries to hr-payroll@diallo.com.'
+      footerNote: 'Direct all payroll queries to HR.'
     }
   ],
 
@@ -171,12 +171,10 @@ const payslipTemplateService = {
       periodName: 'August 2026',
       payDate: '05 September 2026',
       companySnapshot: {
-        name: 'DIALLO INDIA PRIVATE LIMITED',
-        brandName: 'Diallo %',
-        cin: 'U72900MH2026PTC123456',
-        pan: 'AAACD1234E',
-        gstin: '27AAACD1234E1Z5',
-        address: 'HQ - Mumbai, Maharashtra'
+        name: AppSettings.companyName.toUpperCase(),
+        brandName: AppSettings.shortName,
+        registration: AppSettings.registration,
+        address: AppSettings.address
       },
       employeeSnapshot: {
         fullName: 'Employee Staff',
@@ -191,7 +189,7 @@ const payslipTemplateService = {
         bankName: 'HDFC Bank Ltd',
         bankAccount: '••••••••4892',
         ifsc: 'HDFC0001234',
-        location: 'HQ - Mumbai'
+        location: AppSettings.office
       },
       attendanceSnapshot: {
         totalDays: 31,
@@ -317,7 +315,7 @@ const payslipTemplateService = {
             ${d.companySnapshot.name}
           </h2>
           <div style="font-size: 0.75rem; color: #475569; line-height: 1.4;">
-            <strong>CIN:</strong> ${d.companySnapshot.cin} | <strong>PAN:</strong> ${d.companySnapshot.pan} | <strong>GSTIN:</strong> ${d.companySnapshot.gstin}<br/>
+            ${AppSettings.registration}<br/>
             ${d.companySnapshot.address}
           </div>
           <div style="margin-top: 8px;">
@@ -439,7 +437,7 @@ const payslipTemplateService = {
               ${d.companySnapshot.name}
             </h1>
             <div style="font-size: 0.75rem; opacity: 0.9;">
-              ${d.companySnapshot.address} • CIN: ${d.companySnapshot.cin}
+              ${[AppSettings.address, AppSettings.registration].filter(Boolean).join(' • ')}
             </div>
           </div>
           <div style="text-align: right;">
@@ -538,7 +536,7 @@ const payslipTemplateService = {
             <span style="background: #059669; color: #fff; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 2px; text-transform: uppercase;">Statutory Form-16 Format</span>
             <h2 style="font-size: 1.3rem; font-weight: 800; color: #064e3b; margin: 6px 0 2px 0;">${d.companySnapshot.name}</h2>
             <div style="font-size: 0.75rem; color: #475569;">
-              <strong>CIN:</strong> ${d.companySnapshot.cin} | <strong>PAN:</strong> ${d.companySnapshot.pan} | <strong>GSTIN:</strong> ${d.companySnapshot.gstin}
+              ${AppSettings.registration}
             </div>
           </div>
           <div style="text-align: right;">
@@ -637,7 +635,7 @@ const payslipTemplateService = {
           <div>
             <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; opacity: 0.85;">Official Salary Voucher</div>
             <h1 style="font-size: 1.35rem; font-weight: 900; margin: 2px 0 4px 0; letter-spacing: -0.3px;">${d.companySnapshot.name}</h1>
-            <div style="font-size: 0.75rem; opacity: 0.9;">CIN: ${d.companySnapshot.cin} • Mumbai, India</div>
+            <div style="font-size: 0.75rem; opacity: 0.9;">${[AppSettings.registration, AppSettings.address].filter(Boolean).join(' • ')}</div>
           </div>
           <div style="text-align: right; background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(4px); padding: 8px 16px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.2);">
             <div style="font-size: 0.95rem; font-weight: 800;">${d.periodName}</div>

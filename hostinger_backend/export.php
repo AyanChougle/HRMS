@@ -240,11 +240,12 @@ if ($type === 'attendance') {
 
     $weekOff = 0; $holN = 0; $days = [];
     for ($t = strtotime($from); $t <= strtotime($to); $t = strtotime('+1 day', $t)) {
-        $d = date('Y-m-d', $t); $sun = date('w', $t) == 0;
+        $d = date('Y-m-d', $t); $sun = is_weekly_off($pdo, $d);
         $days[$d] = $sun ? 'off' : (isset($hol[$d]) ? 'holiday' : 'work');
         if ($sun) $weekOff++; elseif (isset($hol[$d])) $holN++;
     }
     $today = date('Y-m-d');
+    $fullShift = (int)setting($pdo, 'attendance', 'fullDayWorkMinutes') + (int)setting($pdo, 'attendance', 'breakMinutes');
     $rows = [];
     foreach ($people as $e) {
         $present = $half = $absent = $paid = $lwp = $ot = $extra = $payable = 0.0;
@@ -253,7 +254,7 @@ if ($type === 'attendance') {
             if ($d > $today || ($e['date_of_joining'] && $d < $e['date_of_joining'])) continue;
             $a = $att[$e['id']][$d] ?? null;
             $st = strtoupper($a['status'] ?? '');
-            if ($a && $a['gross_minutes'] > 540) $ot += round(($a['gross_minutes'] - 540) / 60, 1);
+            if ($a && $a['gross_minutes'] > $fullShift) $ot += round(($a['gross_minutes'] - $fullShift) / 60, 1);
             if ($kind !== 'work') { // weekly offs and holidays are paid. Working on one earns an extra day.
                 $payable += 1;
                 if ($a && $a['check_in']) { $x = $st === 'HALF_DAY' ? 0.5 : 1; $extra += $x; $payable += $x; }
@@ -275,7 +276,7 @@ if ($type === 'attendance') {
         $rows[] = [$e['employee_code'], $e['full_name'], $e['department'], $e['team_name'] ?: '—', $e['designation'], $label, (int)substr($from, 0, 4), $totalDays, $totalDays - $weekOff - $holN,
             $present, $absent, $half, $paid, $lwp, round($ot, 1), $holN, $weekOff, $extra, round($payable, 1), 'No'];
     }
-    send_export('Diallo_Attendance_Master_' . $from . '_to_' . $to, 'Attendance Master', ['Emp Code', 'Employee Name', 'Department', 'Team', 'Designation', 'Period / Month', 'Year', 'Total Days', 'Working Days', 'Present', 'Absent', 'Half Days', 'Paid Leave', 'LWP', 'OT Hours', 'Holidays', 'Week Off', 'Worked H/WO', 'Payable Days', 'Finalized'], $rows, [14, 25, 20, 20, 25, 22, 10, 12, 14, 10, 10, 11, 12, 10, 11, 11, 11, 13, 14, 11]);
+    send_export(setting($pdo, 'company', 'shortName') . '_Attendance_Master_' . $from . '_to_' . $to, 'Attendance Master', ['Emp Code', 'Employee Name', 'Department', 'Team', 'Designation', 'Period / Month', 'Year', 'Total Days', 'Working Days', 'Present', 'Absent', 'Half Days', 'Paid Leave', 'LWP', 'OT Hours', 'Holidays', 'Week Off', 'Worked H/WO', 'Payable Days', 'Finalized'], $rows, [14, 25, 20, 20, 25, 22, 10, 12, 14, 10, 10, 11, 12, 10, 11, 11, 11, 13, 14, 11]);
 }
 
 if ($type === 'daily_attendance' || $type === 'daily') {
@@ -285,7 +286,7 @@ if ($type === 'daily_attendance' || $type === 'daily') {
         $g = (int)$r['gross_minutes']; $b = (int)$r['total_break_minutes']; $n = max(0, $g - $b);
         $rows[] = [$r['date'], date('l', strtotime($r['date'])), $r['code'], $r['full_name'], $r['dept'], $r['team_name'] ?: '—', $r['designation'], $r['check_in'] ?: '—', $b . 'm', $r['check_out'] ?: '—', floor($g / 60) . 'h ' . sprintf('%02d', $g % 60) . 'm', floor($n / 60) . 'h ' . sprintf('%02d', $n % 60) . 'm', (int)$r['late_minutes'] . 'm', $r['status'], $r['work_mode'] ?: 'OFFICE', $r['location']];
     }
-    send_export('Diallo_Daily_Attendance_' . $from . '_to_' . $to, 'Daily Attendance', ['Date', 'Day of Week', 'Employee Code', 'Employee Name', 'Department', 'Team', 'Designation', 'Check In', 'Break Time', 'Check Out', 'Gross Hours', 'Net Worked Hours', 'Late Arrival', 'Status', 'Work Mode', 'Location'], $rows, [12, 14, 14, 24, 18, 18, 22, 12, 12, 12, 12, 16, 12, 14, 12, 30]);
+    send_export(setting($pdo, 'company', 'shortName') . '_Daily_Attendance_' . $from . '_to_' . $to, 'Daily Attendance', ['Date', 'Day of Week', 'Employee Code', 'Employee Name', 'Department', 'Team', 'Designation', 'Check In', 'Break Time', 'Check Out', 'Gross Hours', 'Net Worked Hours', 'Late Arrival', 'Status', 'Work Mode', 'Location'], $rows, [12, 14, 14, 24, 18, 18, 22, 12, 12, 12, 12, 16, 12, 14, 12, 30]);
 }
 
 if ($type === 'employees' || $type === 'people') {
@@ -293,7 +294,7 @@ if ($type === 'employees' || $type === 'people') {
     if ($st !== '' && $st !== 'All') { $scope .= " AND e.employment_status = ?"; $p[] = $st; }
     $rows = [];
     foreach (db_all($pdo, "SELECT e.* FROM employees e WHERE $scope ORDER BY e.employee_code", $p) as $e) $rows[] = [$e['employee_code'], $e['full_name'], $e['work_email'] ?: $e['email'], $e['phone'], canonical_role($e['role_id']), $e['department'], $e['designation'], $e['manager'], $e['team_lead'], $e['team_name'], $e['branch_name'], $e['employment_status'], $e['date_of_joining']];
-    send_export('Diallo_Employees_' . date('Ymd_His'), 'Employees', ['Employee Code', 'Full Name', 'Work Email', 'Phone', 'Role', 'Department', 'Designation', 'Reporting Manager', 'Team Lead', 'Team', 'Branch', 'Employment Status', 'Joining Date'], $rows, [14, 24, 28, 16, 14, 18, 22, 22, 20, 18, 24, 16, 14]);
+    send_export(setting($pdo, 'company', 'shortName') . '_Employees_' . date('Ymd_His'), 'Employees', ['Employee Code', 'Full Name', 'Work Email', 'Phone', 'Role', 'Department', 'Designation', 'Reporting Manager', 'Team Lead', 'Team', 'Branch', 'Employment Status', 'Joining Date'], $rows, [14, 24, 28, 16, 14, 18, 22, 22, 20, 18, 24, 16, 14]);
 }
 
 if ($type === 'leaves') {
@@ -301,6 +302,6 @@ if ($type === 'leaves') {
     if ($st !== '' && $st !== 'All') { $scope .= " AND l.status = ?"; $p[] = $st; }
     $rows = [];
     foreach (db_all($pdo, "SELECT l.*, e.full_name, e.employee_code AS code, e.department AS dept FROM leave_applications l JOIN employees e ON e.id = l.employee_id WHERE $scope ORDER BY l.created_at DESC", $p) as $l) $rows[] = [$l['created_at'], $l['code'], $l['full_name'], $l['dept'], $l['leave_type'], $l['start_date'], $l['end_date'], $l['days_count'], $l['is_half_day'] ? 'YES' : 'NO', $l['status'], $l['reason'], $l['approved_by_name'], $l['reviewed_at'], $l['rejection_reason']];
-    send_export('Diallo_Leaves_' . date('Ymd_His'), 'Leaves', ['Application Date', 'Employee Code', 'Employee Name', 'Department', 'Leave Type', 'Start Date', 'End Date', 'Days Count', 'Half Day', 'Status', 'Reason', 'Reviewed By', 'Reviewed At', 'Rejection Reason'], $rows, [18, 14, 22, 18, 22, 14, 14, 12, 10, 12, 28, 24, 18, 25]);
+    send_export(setting($pdo, 'company', 'shortName') . '_Leaves_' . date('Ymd_His'), 'Leaves', ['Application Date', 'Employee Code', 'Employee Name', 'Department', 'Leave Type', 'Start Date', 'End Date', 'Days Count', 'Half Day', 'Status', 'Reason', 'Reviewed By', 'Reviewed At', 'Rejection Reason'], $rows, [18, 14, 22, 18, 22, 14, 14, 12, 10, 12, 28, 24, 18, 25]);
 }
 json_out(["success" => false, "error" => "Unknown export type."], 400);

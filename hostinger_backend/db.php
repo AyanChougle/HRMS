@@ -3,7 +3,6 @@
 // Every API file includes this first. Credentials live only in the .env file.
 date_default_timezone_set('Asia/Kolkata');
 
-const COMPANY_ID = 'comp_diallo_india';
 const PL_TYPE = 'Paid Leave (PL)';
 const SHARED_CATEGORIES = ['COMPANY_POLICY', 'COMPANY', 'POLICIES', 'POLICY', 'ANNOUNCEMENT', 'ANNOUNCEMENTS', 'BRANDING'];
 
@@ -57,7 +56,8 @@ function fail_server(\Throwable $e, $where) {
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 $originHost = $origin ? parse_url($origin, PHP_URL_HOST) : '';
 $devMode = getenv('APP_ENV') === 'development';
-if (in_array($origin, ['https://hrmstfw.com', 'https://www.hrmstfw.com'], true)
+$appHost = preg_replace('/^www\./', '', (string)parse_url((string)getenv('APP_URL'), PHP_URL_HOST));
+if (($appHost !== '' && in_array($origin, ["https://$appHost", "https://www.$appHost"], true))
     || ($devMode && in_array($originHost, ['localhost', '127.0.0.1'], true))) {
     header("Access-Control-Allow-Origin: $origin");
     header("Vary: Origin");
@@ -92,6 +92,7 @@ if (getenv('DB_NAME') && getenv('DB_USER')) {
 }
 if (!$pdo) json_out(["success" => false, "error" => "The database is not reachable right now."], 500);
 
+require_once __DIR__ . '/schema.php';
 require_once __DIR__ . '/upgrade.php';
 run_upgrades($pdo);
 
@@ -144,6 +145,9 @@ function hydrate_user($pdo, $user) {
     foreach (['employee_code', 'department', 'designation', 'team_id', 'team_name', 'team_lead_id', 'team_lead', 'manager_id', 'manager', 'branch_name', 'date_of_joining'] as $f) {
         $user[$f] = $emp[$f] ?? ($user[$f] ?? null);
     }
+    $user['company_id'] = setting($pdo, 'company', 'id');
+    $user['company_name'] = setting($pdo, 'company', 'name');
+    if (!$user['branch_name']) $user['branch_name'] = setting($pdo, 'company', 'officeName');
     return $user;
 }
 
@@ -236,13 +240,15 @@ function temp_password() {
 
 function password_problem($p) { return strlen((string)$p) < 8 ? "Password must be at least 8 characters." : null; }
 
-/** Working days in a range: Sundays and holidays do not count. */
+function is_weekly_off($pdo, $date) { return in_array(date('l', strtotime($date)), (array)setting($pdo, 'attendance', 'weeklyOffDays'), true); }
+
+/** Working days in a range: weekly offs and holidays do not count. */
 function working_days($pdo, $from, $to) {
     $hol = array_flip(db_run($pdo, "SELECT DISTINCT date FROM holidays WHERE date BETWEEN ? AND ? AND status = 'ACTIVE'", [$from, $to])->fetchAll(PDO::FETCH_COLUMN));
     $out = [];
     for ($t = strtotime($from); $t <= strtotime($to); $t = strtotime('+1 day', $t)) {
         $d = date('Y-m-d', $t);
-        if (date('w', $t) != 0 && !isset($hol[$d])) $out[] = $d;
+        if (!is_weekly_off($pdo, $d) && !isset($hol[$d])) $out[] = $d;
     }
     return $out;
 }

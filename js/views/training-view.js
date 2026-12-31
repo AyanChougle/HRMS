@@ -331,10 +331,10 @@ const TrainingView = {
                     </td>
                     <td>
                       <div class="font-medium">${t.track || "7-Day Core Track"}</div>
-                      <div class="text-muted" style="font-size: 0.75rem;">${t.batchName || "Diallo Onboarding"}</div>
+                      <div class="text-muted" style="font-size: 0.75rem;">${t.batchName || "Onboarding"}</div>
                     </td>
                     <td>
-                      <span class="badge badge-primary">${t.department || "Operations"}</span>
+                      <span class="badge badge-primary">${t.department || "-"}</span>
                     </td>
                     <td>
                       <div class="flex items-center gap-2">
@@ -388,7 +388,7 @@ const TrainingView = {
                         ${
                           t.status !== "HANDED_OVER"
                             ? `
-                          <button class="btn btn-soft btn-sm" onclick="TrainingView.openHandoverModal('${t.id}', '${(t.fullName || "").replace(/'/g, "\\'")}', '${(t.department || "Operations").replace(/'/g, "\\'")}')" title="Complete Day 7 Floor Handover">
+                          <button class="btn btn-soft btn-sm" onclick="TrainingView.openHandoverModal('${t.id}', '${(t.fullName || "").replace(/'/g, "\\'")}', '${(t.department || "-").replace(/'/g, "\\'")}')" title="Complete Day 7 Floor Handover">
                             Handover
                           </button>
                         `
@@ -570,14 +570,14 @@ const TrainingView = {
         fullName: userName,
         traineeCode: "TRN-2026",
         track: "7-Day Core Training Modules",
-        department: "Operations",
+        department: "",
         trainerName: "Lead Trainer",
         currentDay: 1,
         progress: 0,
         completedModules: 0,
         totalModules: 7,
         status: "IN_TRAINING",
-        batchName: "Diallo Trainee Cohort 2026",
+        batchName: "Trainee Cohort",
         startDate: new Date().toISOString().slice(0, 10),
         targetEndDate: `${new Date().getFullYear()}-12-31`,
       };
@@ -593,8 +593,8 @@ const TrainingView = {
         fullName: myTraineeRecord.trainerName || "Assigned Lead Trainer",
         designation: "Senior Technical & Operations Trainer",
         specialization: "Financial Markets, Crypto & Operations",
-        email: "trainer@diallo.in",
-        phone: "9372868617",
+        email: "",
+        phone: AppSettings.helpline,
       };
 
     const modules =
@@ -617,7 +617,7 @@ const TrainingView = {
               </div>
               <h2 style="font-size: 1.4rem; font-weight: 800; color: var(--text-main); margin: 0 0 4px 0;">${myTraineeRecord.track || "7-Day Core Training Track"}</h2>
               <div style="font-size: 0.85rem; color: var(--text-secondary);">
-                Trainee: <strong>${myTraineeRecord.fullName}</strong> (${myTraineeRecord.traineeCode || "TRN"}) • Department: <strong>${myTraineeRecord.department || "Operations"}</strong> • Shift: <strong>10:00 AM – 07:00 PM</strong>
+                Trainee: <strong>${myTraineeRecord.fullName}</strong> (${myTraineeRecord.traineeCode || "TRN"}) • Department: <strong>${myTraineeRecord.department || "-"}</strong> • Shift: <strong>${AppSettings.shift.range}</strong>
               </div>
             </div>
             <div style="text-align: right;">
@@ -744,11 +744,11 @@ const TrainingView = {
               <div style="display: flex; flex-direction: column; gap: 8px; text-align: left; font-size: 0.82rem; background: var(--bg-hover); padding: 12px 14px; border-radius: var(--radius-sm); margin-bottom: 16px;">
                 <div class="flex items-center gap-2">
                   <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
-                  <span>Diallo % — HQ - Mumbai</span>
+                  <span>${AppSettings.shortName} — ${AppSettings.office}</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
-                  <span><strong>HR Helpline:</strong> 9372868617</span>
+                  <span><strong>HR Helpline:</strong> ${AppSettings.helpline}</span>
                 </div>
               </div>
 
@@ -881,14 +881,7 @@ const TrainingView = {
         </p>
         <div class="form-group" style="margin-bottom: 14px;">
           <label class="form-label">Assigned Production Department *</label>
-          <select id="hnd-dept" class="form-control" required>
-            <option value="Operations" ${defaultDept === "Operations" ? "selected" : ""}>Operations</option>
-            <option value="Digital Team" ${defaultDept === "Digital Team" ? "selected" : ""}>Digital Team</option>
-            <option value="Sales" ${defaultDept === "Sales" ? "selected" : ""}>Sales</option>
-            <option value="Real Estate" ${defaultDept === "Real Estate" ? "selected" : ""}>Real Estate</option>
-            <option value="Car Rental" ${defaultDept === "Car Rental" ? "selected" : ""}>Car Rental</option>
-            <option value="Compliance" ${defaultDept === "Compliance" ? "selected" : ""}>Compliance</option>
-            <option value="Human Resources" ${defaultDept === "Human Resources" ? "selected" : ""}>Human Resources</option>
+          <select id="hnd-dept" class="form-control" required>${AppSettings.departmentOptions(defaultDept)}
           </select>
         </div>
         <div class="form-group" style="margin-bottom: 16px;">
@@ -933,7 +926,7 @@ const TrainingView = {
         <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
           <div class="form-group">
             <label class="form-label">Email Address *</label>
-            <input type="email" id="trn-email" class="form-control" placeholder="e.g. tanvi.joshi@diallo.in" required />
+            <input type="email" id="trn-email" class="form-control" placeholder="e.g. name@${AppSettings.emailDomain}" required />
           </div>
           <div class="form-group">
             <label class="form-label">Trainee Code</label>
@@ -943,15 +936,7 @@ const TrainingView = {
         <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
           <div class="form-group">
             <label class="form-label">Department *</label>
-            <select id="trn-dept" class="form-control" required>
-              <option value="Operations">Operations</option>
-              <option value="Digital Team">Digital Team</option>
-              <option value="Sales">Sales</option>
-              <option value="Real Estate">Real Estate</option>
-              <option value="Car Rental">Car Rental</option>
-              <option value="Compliance">Compliance</option>
-              <option value="Training">Training</option>
-              <option value="Human Resources">Human Resources</option>
+            <select id="trn-dept" class="form-control" required>${AppSettings.departmentOptions()}
             </select>
           </div>
           <div class="form-group">
@@ -1033,7 +1018,7 @@ const TrainingView = {
         <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
           <div class="form-group">
             <label class="form-label required">Email Address</label>
-            <input type="email" id="tr-email" class="form-control" placeholder="e.g. arvind.s@diallo.in" required />
+            <input type="email" id="tr-email" class="form-control" placeholder="e.g. name@${AppSettings.emailDomain}" required />
           </div>
           <div class="form-group">
             <label class="form-label">Phone Number</label>
@@ -1561,7 +1546,7 @@ Module 4: Practical Capstone Evaluation</textarea>
           "</div>" +
           "</td>" +
           '<td><span class="badge badge-primary">' +
-          (t.department || "Operations") +
+          (t.department || "-") +
           "</span></td>" +
           "<td>" +
           '<div style="font-size:0.78rem;"><strong>' +
@@ -1718,10 +1703,10 @@ Module 4: Practical Capstone Evaluation</textarea>
             employeeCode: traineeCode,
             date: dateStr,
             status: status,
-            checkIn: status === "ABSENT" ? "-" : "10:00 AM",
+            checkIn: status === "ABSENT" ? "-" : AppSettings.shift.start,
             checkOut:
               status === "PRESENT"
-                ? "07:00 PM"
+                ? AppSettings.shift.end
                 : status === "HALF_DAY"
                   ? "02:00 PM"
                   : "-",
@@ -2074,10 +2059,10 @@ Module 4: Practical Capstone Evaluation</textarea>
       Toast.error("CSV import module failed to load. Hard refresh the page.");
       return;
     }
-    const companyId = AuthGuard.userProfile?.companyId || "comp_diallo_india";
+    const companyId = AuthGuard.userProfile?.companyId || AppSettings.companyId;
     CsvImport.open({
       title: "Import Trainees from CSV",
-      templateName: "Diallo_Trainees_Template.csv",
+      templateName: `${AppSettings.shortName}_Trainees_Template.csv`,
       columns: [
         { key: "traineeCode", label: "Trainee Code" },
         { key: "fullName", label: "Full Name", required: true },
@@ -2090,7 +2075,7 @@ Module 4: Practical Capstone Evaluation</textarea>
       sampleRow: {
         fullName: "Jane Doe",
         email: "jane.doe@company.com",
-        department: "Operations",
+        department: "",
         track: "7-Day Core Training Modules",
         batchName: "",
       },
@@ -2174,7 +2159,7 @@ Module 4: Practical Capstone Evaluation</textarea>
       link.setAttribute("href", encodedUri);
       link.setAttribute(
         "download",
-        `Diallo_Trainees_Roster_${new Date().toISOString().slice(0, 10)}.csv`,
+        `${AppSettings.shortName}_Trainees_Roster_${new Date().toISOString().slice(0, 10)}.csv`,
       );
       document.body.appendChild(link);
       link.click();

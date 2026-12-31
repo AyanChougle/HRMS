@@ -15,7 +15,7 @@ const AdminView = {
       `;
     }
 
-    const companyId = AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+    const companyId = AuthGuard.userProfile?.companyId || AppSettings.companyId;
 
     let [company, branches, departments, designations, jobLevels, shifts, holidays, policies, leaveTypes, settings, employees] = await Promise.all([
       organizationService.getCompany(companyId),
@@ -688,8 +688,8 @@ const AdminView = {
 
   // 10. SYSTEM DEFAULTS & SETTINGS TAB
   renderSettingsTab(settings) {
-    const att = settings?.attendance || {};
-    const wd = settings?.workingDays || {};
+    const att = AppSettings.attendance;
+    const off = att.weeklyOffDays || [];
 
     return `
       <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 20px;">
@@ -705,19 +705,19 @@ const AdminView = {
           <div class="card-body">
             <div class="form-group">
               <label class="form-label">Grace Period (Minutes)</label>
-              <input type="number" id="sett-grace" class="form-control" value="${att.gracePeriodMinutes ?? 15}" />
+              <input type="number" id="sett-grace" class="form-control" value="${att.graceMinutes}" />
             </div>
             <div class="form-group">
               <label class="form-label">Half-Day Threshold (Hours)</label>
-              <input type="number" id="sett-halfday" class="form-control" value="${att.halfDayThresholdHours ?? 4.5}" step="0.5" />
+              <input type="number" id="sett-halfday" class="form-control" value="${att.halfDayWorkMinutes / 60}" step="0.5" />
             </div>
             <div class="form-group">
               <label class="form-label">Full-Day Threshold (Hours)</label>
-              <input type="number" id="sett-fullday" class="form-control" value="${att.fullDayThresholdHours ?? 8.0}" step="0.5" />
+              <input type="number" id="sett-fullday" class="form-control" value="${att.fullDayWorkMinutes / 60}" step="0.5" />
             </div>
             <div class="form-group">
-              <label class="form-label">Overtime Minimum Threshold (Hours)</label>
-              <input type="number" id="sett-ot" class="form-control" value="${att.overtimeThresholdHours ?? 9.0}" step="0.5" />
+              <label class="form-label">Break Allowed (Minutes)</label>
+              <input type="number" id="sett-ot" class="form-control" value="${att.breakMinutes}" min="0" />
             </div>
           </div>
         </div>
@@ -737,7 +737,7 @@ const AdminView = {
                 <div class="flex justify-between items-center" style="padding: 6px 0; border-bottom: 1px solid var(--border-light);">
                   <span style="text-transform: capitalize; font-weight: 600;">${day}</span>
                   <label class="toggle-switch">
-                    <input type="checkbox" id="wd-${day}" ${wd[day] ? 'checked' : ''} />
+                    <input type="checkbox" id="wd-${day}" ${off.some(d => d.toLowerCase() === day) ? '' : 'checked'} />
                     <span class="toggle-slider"></span>
                   </label>
                 </div>
@@ -776,6 +776,22 @@ const AdminView = {
             </div>
           </div>
           <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label class="form-label">PAN</label>
+              <input type="text" id="cmp-pan" class="form-control" value="${c.pan || ''}" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">HR Helpline</label>
+              <input type="text" id="cmp-helpline" class="form-control" value="${c.helpline || ''}" />
+            </div>
+            <div class="form-group">
+              <label class="form-label required">Main Office Name</label>
+              <input type="text" id="cmp-office" class="form-control" value="${c.officeName || ''}" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Staff Email Domain</label>
+              <input type="text" id="cmp-domain" class="form-control" value="${c.emailDomain || ''}" />
+            </div>
             <div class="form-group">
               <label class="form-label">Work Email</label>
               <input type="email" id="cmp-email" class="form-control" value="${c.email || ''}" />
@@ -821,11 +837,15 @@ const AdminView = {
     }
 
     try {
-      await organizationService.updateCompany('comp_diallo_india', {
+      await organizationService.updateCompany(AppSettings.companyId, {
         name,
         legalName,
         registrationNumber: document.getElementById('cmp-cin')?.value || '',
         taxGstNumber: document.getElementById('cmp-gst')?.value || '',
+        pan: document.getElementById('cmp-pan')?.value || '',
+        helpline: document.getElementById('cmp-helpline')?.value || '',
+        officeName: document.getElementById('cmp-office')?.value || '',
+        emailDomain: document.getElementById('cmp-domain')?.value || '',
         email: document.getElementById('cmp-email')?.value || '',
         phone: document.getElementById('cmp-phone')?.value || '',
         address: document.getElementById('cmp-address')?.value || '',
@@ -1138,15 +1158,9 @@ const AdminView = {
 
   async saveAttendanceSettings() {
     try {
-      await settingsService.updateCompanySettings('comp_diallo_india', {
-        attendance: {
-          gracePeriodMinutes: Number(document.getElementById('sett-grace')?.value) || 15,
-          halfDayThresholdHours: Number(document.getElementById('sett-halfday')?.value) || 4.5,
-          fullDayThresholdHours: Number(document.getElementById('sett-fullday')?.value) || 8.0,
-          overtimeThresholdHours: Number(document.getElementById('sett-ot')?.value) || 9.0,
-          checkInRequired: true,
-          checkOutRequired: true
-        }
+      const val = id => Number(document.getElementById(id).value);
+      await attendanceSettingsService.updateSettings({
+        graceMinutes: val('sett-grace'), halfDayWorkMinutes: Math.round(val('sett-halfday') * 60), fullDayWorkMinutes: Math.round(val('sett-fullday') * 60), breakMinutes: val('sett-ot')
       });
       Toast.success('Attendance policy settings saved.');
     } catch (e) {
@@ -1156,13 +1170,8 @@ const AdminView = {
 
   async saveWorkingDaysSettings() {
     try {
-      const days = {};
-      ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].forEach(d => {
-        days[d] = document.getElementById(`wd-${d}`)?.checked || false;
-      });
-      await settingsService.updateCompanySettings('comp_diallo_india', {
-        workingDays: days
-      });
+      const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+      await attendanceSettingsService.updateSettings({ weeklyOffDays: names.filter(d => !document.getElementById(`wd-${d.toLowerCase()}`).checked) });
       Toast.success('Operating working days updated.');
     } catch (e) {
       Toast.error(e.message);

@@ -138,9 +138,9 @@ function create_person($pdo, $me, $input) {
             $pdo->rollBack();
             json_out(["success" => false, "error" => "Employee code $code is already in use."], 409);
         }
-        $d += ['department' => 'Operations', 'designation' => 'Associate', 'role_id' => 'EMPLOYEE', 'employment_status' => 'ACTIVE', 'status' => 'ACTIVE', 'date_of_joining' => date('Y-m-d'), 'last_name' => '', 'branch_id' => null, 'branch_name' => null, 'location' => null];
-        save_row($pdo, 'employees', array_intersect_key(['id' => $code, 'user_id' => $code, 'employee_code' => $code, 'company_id' => COMPANY_ID] + $d, table_columns($pdo, 'employees')));
-        save_row($pdo, 'users', ['uid' => $code, 'employee_code' => $code, 'email' => $d['work_email'], 'display_name' => $d['full_name'], 'role_id' => $d['role_id'], 'company_id' => COMPANY_ID, 'password_hash' => password_hash($password, PASSWORD_DEFAULT), 'must_change_password' => 1]);
+        $d += ['department' => '', 'designation' => '', 'role_id' => 'EMPLOYEE', 'employment_status' => 'ACTIVE', 'status' => 'ACTIVE', 'date_of_joining' => date('Y-m-d'), 'last_name' => '', 'branch_id' => null, 'branch_name' => null, 'location' => null];
+        save_row($pdo, 'employees', array_intersect_key(['id' => $code, 'user_id' => $code, 'employee_code' => $code, 'company_id' => setting($pdo, 'company', 'id')] + $d, table_columns($pdo, 'employees')));
+        save_row($pdo, 'users', ['uid' => $code, 'employee_code' => $code, 'email' => $d['work_email'], 'display_name' => $d['full_name'], 'role_id' => $d['role_id'], 'company_id' => setting($pdo, 'company', 'id'), 'password_hash' => password_hash($password, PASSWORD_DEFAULT), 'must_change_password' => 1]);
         sync_login($pdo, $code);
         $pdo->commit();
     } catch (\Throwable $e) {

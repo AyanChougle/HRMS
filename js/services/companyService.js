@@ -4,22 +4,13 @@
  */
 
 const companyService = {
-  DEFAULT_COMPANIES: [
-    {
-      id: 'comp_diallo_india',
-      name: 'Diallo India Private Limited',
-      code: 'DIALLO',
-      status: 'ACTIVE',
-      currency: 'INR',
-      timezone: 'Asia/Kolkata'
-    }
-  ],
+  get DEFAULT_COMPANIES() { return [AppSettings.company]; },
 
   // Get all registered companies
   async getCompanies() {
     const saved = (await db.collection('companies').get()).docs.map(d => d.data());
     const main = this.DEFAULT_COMPANIES[0];
-    return [{ ...main, ...(saved.find(c => c.id === main.id) || {}) }, ...saved.filter(c => c.id !== main.id)];
+    return [main, ...saved.filter(c => c.id !== main.id)];
   },
 
   // Get specific company
@@ -36,7 +27,8 @@ const companyService = {
 
   // Update legal entity
   async updateCompany(companyId, updateData) {
-    await db.collection('companies').doc(companyId).set(updateData, { merge: true });
+    if (companyId === AppSettings.companyId) await AppSettings.save('company', updateData);
+    else await db.collection('companies').doc(companyId).set(updateData, { merge: true });
     return true;
   },
 

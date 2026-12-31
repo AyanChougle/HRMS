@@ -7,7 +7,7 @@ const SecurityView = {
     const role = AuthGuard.userProfile?.roleId || "EMPLOYEE";
     const isSuperAdminOrAdmin =
       role === "ADMIN" || role === "COMPANY_ADMIN";
-    const companyId = AuthGuard.userProfile?.companyId || "comp_diallo_india";
+    const companyId = AuthGuard.userProfile?.companyId || AppSettings.companyId;
 
     if (!isSuperAdminOrAdmin) {
       return `

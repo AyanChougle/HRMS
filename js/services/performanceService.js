@@ -1,13 +1,7 @@
 
 const performanceService = {
   // Built-in Default Competencies Registry
-  DEFAULT_COMPETENCIES: [
-    { name: 'Technical Excellence', category: 'FUNCTIONAL', description: 'Domain competence, code/architectural quality, and engineering best practices' },
-    { name: 'Communication & Collaboration', category: 'BEHAVIORAL', description: 'Clear articulation, active listening, and constructive cross-functional teamwork' },
-    { name: 'Problem Solving & Innovation', category: 'FUNCTIONAL', description: 'Analytical troubleshooting, creative problem resolution, and process automation' },
-    { name: 'Ownership & Accountability', category: 'BEHAVIORAL', description: 'End-to-end task delivery, reliability, and meeting critical deadlines' },
-    { name: 'Customer Focus & Empathy', category: 'BUSINESS', description: 'Understanding user needs and delivering high-value business outcomes' }
-  ],
+  get DEFAULT_COMPETENCIES() { return AppSettings.lists.competencies || []; },
 
   // 1. GOAL MANAGEMENT (OKRs)
   async getGoals(filters = {}) {
@@ -28,7 +22,7 @@ const performanceService = {
   async createGoal(goalData) {
     try {
       const employeeId = goalData.employeeId || AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid;
-      const companyId = goalData.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = goalData.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
 
       // Validate weight
       const existingGoals = await this.getGoals({ employeeId, cycleId: goalData.cycleId });
@@ -121,7 +115,7 @@ const performanceService = {
   },
 
   // 2. COMPETENCIES REGISTRY
-  async getCompetencies(companyId = 'comp_diallo_india') {
+  async getCompetencies(companyId = AppSettings.companyId) {
     try {
       const snapshot = await db.collection('competencies')
         .where('companyId', '==', companyId)
@@ -184,7 +178,7 @@ const performanceService = {
         reviewId,
         cycleId,
         employeeId,
-        companyId: emp?.companyId || 'comp_diallo_india',
+        companyId: emp?.companyId || AppSettings.companyId,
         employeeSnapshot: {
           employeeCode: emp?.employeeCode || employeeId,
           fullName: emp?.fullName || emp?.name || 'Staff',
@@ -292,7 +286,7 @@ const performanceService = {
         managerId: AuthGuard.currentUser?.uid,
         managerName: AuthGuard.userProfile?.displayName || 'Manager',
         date: data.date,
-        time: data.time || '10:00 AM',
+        time: data.time || AppSettings.shift.start,
         agenda: data.agenda || 'Bi-weekly performance & coaching sync',
         notes: data.notes || '',
         status: 'SCHEDULED', // SCHEDULED, COMPLETED, CANCELLED
@@ -399,7 +393,7 @@ const performanceService = {
   },
 
   // 6. APPRAISAL RECOMMENDATIONS (INCREMENT / PROMOTION HANDOFF)
-  async getAppraisalRecommendations(companyId = 'comp_diallo_india') {
+  async getAppraisalRecommendations(companyId = AppSettings.companyId) {
     try {
       const snapshot = await db.collection('appraisalRecommendations')
         .where('companyId', '==', companyId)
@@ -416,7 +410,7 @@ const performanceService = {
       const payload = {
         employeeId: data.employeeId,
         employeeName: data.employeeName || 'Staff',
-        companyId: data.companyId || 'comp_diallo_india',
+        companyId: data.companyId || AppSettings.companyId,
         cycleId: data.cycleId || `cycle_${new Date().getFullYear()}_annual`,
         recommendedAction: data.recommendedAction || 'INCREMENT', // INCREMENT, PROMOTION, BONUS, DEVELOPMENT_PLAN
         recommendedPercentage: Number(data.recommendedPercentage) || 8,

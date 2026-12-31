@@ -1,6 +1,6 @@
 
 const securityService = {
-  DEFAULT_COMPANY_ID: 'comp_diallo_india',
+  get DEFAULT_COMPANY_ID() { return AppSettings.companyId; },
 
   // 1. SECURITY DASHBOARD HEALTH & METRICS
   async getSecurityDashboard(companyId = this.DEFAULT_COMPANY_ID) {
@@ -148,7 +148,7 @@ const securityService = {
       return employees.map(emp => ({
         id: emp.id,
         name: emp.fullName || emp.name,
-        email: emp.workEmail || emp.email || `${(emp.fullName || 'user').toLowerCase().replace(/\s+/g, '.')}@diallo.com`,
+        email: emp.workEmail || emp.email || `${(emp.fullName || 'user').toLowerCase().replace(/\s+/g, '.')}@${AppSettings.emailDomain}`,
         role: emp.role || 'EMPLOYEE',
         department: emp.department || 'General',
         designation: emp.designation || 'Staff',

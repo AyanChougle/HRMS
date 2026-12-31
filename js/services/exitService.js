@@ -21,7 +21,7 @@ const exitService = {
         employeeId: exitData.employeeId,
         employeeCode: exitData.employeeCode || '',
         employeeName: exitData.employeeName || 'Employee',
-        companyId: exitData.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india',
+        companyId: exitData.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId,
         exitType: exitData.exitType || 'RESIGNATION', // RESIGNATION, TERMINATION, RETIREMENT, CONTRACT_END, OTHER
         resignationDate: exitData.resignationDate || new Date().toISOString().slice(0, 10),
         lastWorkingDate: exitData.lastWorkingDate || '',

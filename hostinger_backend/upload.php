@@ -28,5 +28,5 @@ $cat = strtoupper(substr(trim((string)($_POST['category'] ?? 'GENERAL')), 0, 80)
 if (in_array($cat, SHARED_CATEGORIES, true) && !in_array($me['role_id'], ['ADMIN', 'HR', 'OPS', 'COMPLIANCE'], true)) $cat = 'GENERAL';
 $url = 'hostinger_backend/file.php?f=' . $name;
 db_run($pdo, "INSERT INTO documents (company_id, employee_id, employee_code, category, title, file_name, file_path, file_url, file_type, file_size, uploaded_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-    [COMPANY_ID, $emp['id'], $emp['employee_code'], $cat, substr(trim((string)($_POST['title'] ?? '')) ?: pathinfo($f['name'], PATHINFO_FILENAME), 0, 200), substr($f['name'], 0, 255), $name, $url, $ext, (int)$f['size'], $me['employee_id']]);
+    [setting($pdo, 'company', 'id'), $emp['id'], $emp['employee_code'], $cat, substr(trim((string)($_POST['title'] ?? '')) ?: pathinfo($f['name'], PATHINFO_FILENAME), 0, 200), substr($f['name'], 0, 255), $name, $url, $ext, (int)$f['size'], $me['employee_id']]);
 json_out(["success" => true, "id" => $pdo->lastInsertId(), "url" => $url, "file_name" => $f['name'], "file_size" => $f['size'], "file_type" => $ext, "message" => "File uploaded."]);

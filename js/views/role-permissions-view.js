@@ -188,7 +188,7 @@ const RolePermissionsView = {
   },
 
   async resetToDefaults() {
-    if (!confirm(`Reset visible pages for ${this.selectedRole} to the official Diallo HR policy default?`)) {
+    if (!confirm(`Reset visible pages for ${this.selectedRole} to the official HR policy default?`)) {
       return;
     }
     try {

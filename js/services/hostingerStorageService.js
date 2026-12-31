@@ -23,7 +23,7 @@ const hostingerStorageService = {
     ALLOWED_EXTENSIONS: ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'doc', 'docx', 'xls', 'xlsx']
   },
 
-  DEFAULT_COMPANY_ID: 'comp_diallo_india',
+  get DEFAULT_COMPANY_ID() { return AppSettings.companyId; },
 
   /**
    * 1. VALIDATE FILE (Size, Extension, MIME)

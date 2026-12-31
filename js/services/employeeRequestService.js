@@ -43,7 +43,7 @@ const employeeRequestService = {
   // 2. SUBMIT NEW EMPLOYEE REQUEST
   async createRequest(reqData) {
     try {
-      const companyId = reqData.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = reqData.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       const employeeId = reqData.employeeId || AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid || '';
       const employeeName = reqData.employeeName || AuthGuard.userProfile?.displayName || 'Employee';
 

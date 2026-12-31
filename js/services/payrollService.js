@@ -1,7 +1,7 @@
 
 const payrollService = {
   // 1. GET ALL PAYROLL PERIODS
-  async getPayrollPeriods(companyId = 'comp_diallo_india') {
+  async getPayrollPeriods(companyId = AppSettings.companyId) {
     try {
       let snapshot;
       try {
@@ -38,7 +38,7 @@ const payrollService = {
   // 2. CREATE PAYROLL PERIOD (DRAFT)
   async createPayrollPeriod(periodData) {
     try {
-      const companyId = periodData.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = periodData.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       const periodId = `period_${periodData.name.replace(/\s+/g, '_').toLowerCase()}`;
 
       const payload = {
@@ -77,7 +77,7 @@ const payrollService = {
       if (!period) throw new Error('Payroll period not found');
       if (period.status === 'LOCKED') throw new Error('Cannot process a LOCKED payroll period.');
 
-      const companyId = period.companyId || 'comp_diallo_india';
+      const companyId = period.companyId || AppSettings.companyId;
       const settings = await payrollSettingsService.getSettings(companyId);
       const employees = await employeeService.getEmployees({ status: 'ACTIVE' });
 
@@ -152,16 +152,16 @@ const payrollService = {
           periodName: period.name,
           employeeId: emp.id,
           companyId,
-          branchId: emp.branchId || 'branch_mumbai',
+          branchId: emp.branchId || '',
           departmentId: emp.departmentId || '',
           employeeSnapshot: {
             employeeCode: emp.employeeCode || emp.id,
             fullName: emp.fullName || emp.name,
             designation: emp.designation || 'Staff',
-            department: emp.department || 'Engineering',
+            department: emp.department || '',
             pan: emp.pan || 'ABCDE1234F',
             uan: emp.uan || '100987654321',
-            location: emp.location || 'HQ - Mumbai'
+            location: emp.location || AppSettings.office
           },
           salarySnapshot: {
             monthlyGross,

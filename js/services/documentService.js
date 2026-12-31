@@ -57,7 +57,7 @@ const documentService = {
   // 2. UPLOAD & REGISTER DOCUMENT
   async uploadDocument(data) {
     try {
-      const companyId = data.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = data.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       const employeeId = data.employeeId || AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid || '';
       const employeeCode = data.employeeCode || AuthGuard.userProfile?.employeeCode || '';
       const employeeName = data.employeeName || AuthGuard.userProfile?.displayName || 'Employee';
@@ -120,7 +120,7 @@ const documentService = {
   // 3. GET EXPIRING DOCUMENTS (FOR HR AUDIT)
   async getExpiringDocuments(companyId = null, daysThreshold = 30) {
     try {
-      const target = companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const target = companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       const docs = await this.getDocuments({ companyId: target });
       const now = new Date();
       const future = new Date(now.getTime() + daysThreshold * 86400000);
@@ -138,7 +138,7 @@ const documentService = {
   // 4. CREATE DOCUMENT REQUEST (HR -> Employee)
   async createDocumentRequest(data) {
     try {
-      const companyId = data.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = data.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       const reqId = 'dreq_' + Date.now();
       const payload = {
         id: reqId,

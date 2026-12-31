@@ -373,7 +373,7 @@ const AssetsView = {
                       <div class="text-muted" style="font-size: 0.75rem;">Assigned Custodian</div>
                     </td>
                     <td><code style="font-size: 0.8rem;">${a.serialNumber}</code></td>
-                    <td>${a.branchName || 'HQ - Mumbai'}</td>
+                    <td>${a.branchName || AppSettings.office}</td>
                     <td>
                       <button class="btn btn-primary btn-sm" onclick="AssetsView.openReturnModal('${a.id}', '${a.assetTag}', '${a.name}', '${a.currentEmployeeName || 'Employee'}')">
                         Check-in & Return
@@ -1176,7 +1176,7 @@ const AssetsView = {
         <div class="form-group">
           <label class="form-label">Delivery / Handover Preference</label>
           <select id="rh-delivery" class="form-control">
-            <option value="Office Desk Pickup">Office Desk Handover (HQ - Mumbai)</option>
+            <option value="Office Desk Pickup">Office Desk Handover (${AppSettings.office})</option>
             <option value="Home Delivery Courier">Courier to Registered Home Address</option>
           </select>
         </div>
@@ -1309,7 +1309,7 @@ const AssetsView = {
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Diallo_Asset_Register_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `${AppSettings.shortName}_Asset_Register_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     Toast.success('Exported asset inventory to CSV.');
   }

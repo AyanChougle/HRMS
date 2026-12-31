@@ -417,7 +417,7 @@ const PerformanceView = {
             <div>
               <div class="badge badge-primary" style="margin-bottom: 6px;">${new Date().getFullYear()} Annual Performance Cycle</div>
               <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--text-main); margin: 0 0 4px 0;">Official Performance Appraisal Scorecard</h2>
-              <div style="font-size: 0.8rem; color: var(--text-secondary);">Evaluated by: <strong>Team Leader & Department Head</strong> • Diallo India</div>
+              <div style="font-size: 0.8rem; color: var(--text-secondary);">Evaluated by: <strong>Team Leader & Department Head</strong> • ${AppSettings.shortName}</div>
             </div>
             <div style="text-align: right;">
               <div style="font-size: 1.8rem; font-weight: 800; color: var(--primary); line-height: 1;">${overallRating} <span style="font-size: 1rem; color: var(--text-muted); font-weight: 500;">/ 5.0</span></div>

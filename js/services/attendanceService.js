@@ -138,9 +138,8 @@ const attendanceService = {
     // Calculate lateMinutes if checkIn exists
     if (!isRegularized && r.checkIn && (r.lateMinutes === undefined || r.lateMinutes === null || r.lateMinutes === 0)) {
       const inMins = this.time12ToMinutes(r.checkIn);
-      // Shift starts at 10:00 AM (600 mins) + 15 mins grace = 615 mins (Grace window up to 10:15 AM)
-      if (inMins > 615) {
-        r.lateMinutes = inMins - 600;
+      if (inMins > AppSettings.shift.graceEndMinutes) {
+        r.lateMinutes = inMins - AppSettings.shift.startMinutes;
         r.isLate = true;
       } else {
         r.lateMinutes = 0;
@@ -165,19 +164,19 @@ const attendanceService = {
       }
 
       // Single daily shift gross minutes cannot exceed 720m (12 hours).
-      // Standard shift (10:00 AM to 07:00 PM) = 540 minutes gross.
       const totalGrossMinutes = Math.min(720, Math.max(0, sessionMinutes));
 
       const isSat = this.isSaturday(r.date);
-      const targetWorkMins = isSat ? 300 : 480; // Saturday shift target = 5h (300m) core productivity; Weekdays = 8h (480m)
-      const halfDayCutoff = isSat ? 180 : 240;   // Saturday half-day cutoff = 3h (180m); Weekday half-day cutoff = 4h (240m)
+      const rule = AppSettings.attendance;
+      const targetWorkMins = isSat ? rule.saturdayWorkMinutes : rule.fullDayWorkMinutes;
+      const halfDayCutoff = isSat ? rule.saturdayHalfDayWorkMinutes : rule.halfDayWorkMinutes;
 
       let effectiveBreakMinutes = r.totalBreakMinutes || 0;
-      if (!isSat && effectiveBreakMinutes === 0 && (r.status === 'REGULARIZED' || totalGrossMinutes >= 540)) {
-        effectiveBreakMinutes = 60;
-        r.totalBreakMinutes = 60;
-        r.totalBreakSeconds = 3600;
-        r.breakFormatted = '60m';
+      if (!isSat && effectiveBreakMinutes === 0 && (r.status === 'REGULARIZED' || totalGrossMinutes >= AppSettings.shift.grossMinutes)) {
+        effectiveBreakMinutes = AppSettings.shift.breakMinutes;
+        r.totalBreakMinutes = effectiveBreakMinutes;
+        r.totalBreakSeconds = effectiveBreakMinutes * 60;
+        r.breakFormatted = `${effectiveBreakMinutes}m`;
       }
 
       const workedMinutes = Math.max(0, totalGrossMinutes - effectiveBreakMinutes);
@@ -192,7 +191,6 @@ const attendanceService = {
       r.grossMinutes = totalGrossMinutes;
       r.grossHoursFormatted = `${grossHours}h ${String(grossMins).padStart(2, '0')}m`;
 
-      // Saturday shift = 5 hours work target (6h total with 1h break). Overtime is only beyond 5h on Sat (8h on Weekdays).
       r.overtimeMinutes = workedMinutes > targetWorkMins ? (workedMinutes - targetWorkMins) : 0;
 
       // Ensure status accurately reflects Half Day, Late mark, or On Time
@@ -224,7 +222,7 @@ const attendanceService = {
           openGrossMinutes = Math.max(0, (1440 - inMins) + currentMins);
         }
       } else {
-        openGrossMinutes = 540;
+        openGrossMinutes = AppSettings.shift.grossMinutes;
       }
       openGrossMinutes = Math.min(720, Math.max(0, openGrossMinutes));
       const effectiveBreakMinutes = r.totalBreakMinutes || Math.floor((r.totalBreakSeconds || 0) / 60);
@@ -241,7 +239,7 @@ const attendanceService = {
       r.workedHoursFormatted = `${workedHours}h ${String(workedMins).padStart(2, '0')}m`;
 
       const isSat = this.isSaturday(r.date);
-      const targetWorkMins = isSat ? 300 : 480;
+      const targetWorkMins = isSat ? AppSettings.attendance.saturdayWorkMinutes : AppSettings.attendance.fullDayWorkMinutes;
       r.overtimeMinutes = openWorkedMinutes > targetWorkMins ? (openWorkedMinutes - targetWorkMins) : 0;
     }
 
@@ -278,7 +276,7 @@ const attendanceService = {
               employeeId: r.employee_id || targetEmpId,
               employeeCode: r.employee_code || empCode,
               employeeName: r.employee_name || '',
-              department: r.department || 'Operations',
+              department: r.department || '',
               managerId: r.manager_id || '',
               manager: r.manager || '',
               date: r.date || attendanceDate,
@@ -315,7 +313,7 @@ const attendanceService = {
     const employeeId = punchData.employeeId || AuthGuard.userProfile?.employeeId || AuthGuard.userProfile?.employeeCode || AuthGuard.currentUser?.uid;
     const employeeCode = punchData.employeeCode || AuthGuard.userProfile?.employeeCode || '';
     const employeeName = punchData.employeeName || punchData.name || AuthGuard.userProfile?.displayName || 'Employee';
-    const department = punchData.department || AuthGuard.userProfile?.department || 'Operations';
+    const department = punchData.department || AuthGuard.userProfile?.department || '';
     const now = new Date();
     const checkInTimeStr = punchData.time || this.formatTime(now);
     const attendanceDate = punchData.date || this.getCompanyLocalDate();
@@ -329,7 +327,7 @@ const attendanceService = {
       time: checkInTimeStr,
       check_in: checkInTimeStr,
       work_mode: punchData.workMode || 'OFFICE',
-      location: punchData.location || 'HQ - Mumbai',
+      location: punchData.location || AppSettings.office,
       latitude: punchData.latitude || null,
       longitude: punchData.longitude || null,
       date: attendanceDate
@@ -659,8 +657,8 @@ const attendanceService = {
             date: r.date,
             originalCheckIn: r.check_in || 'Missed',
             originalCheckOut: r.check_out || 'Missed',
-            requestedCheckIn: r.check_in || '10:00 AM',
-            requestedCheckOut: r.check_out || '07:00 PM',
+            requestedCheckIn: r.check_in || AppSettings.shift.start,
+            requestedCheckOut: r.check_out || AppSettings.shift.end,
             reason: r.reason,
             status: r.status,
             requestedBy: r.employee_name,
@@ -685,13 +683,13 @@ const attendanceService = {
         employeeId: reqData.employeeId,
         employeeCode: reqData.employeeCode || AuthGuard.userProfile?.employeeCode || '',
         employeeName: reqData.employeeName || 'Employee',
-        companyId: reqData.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india',
+        companyId: reqData.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId,
         attendanceId: `${reqData.employeeId}_${reqData.requestedDate}`,
         requestedDate: reqData.requestedDate,
         originalCheckIn: reqData.originalCheckIn || 'Not Marked',
         originalCheckOut: reqData.originalCheckOut || 'Not Marked',
-        requestedCheckIn: reqData.requestedCheckIn || '10:00 AM',
-        requestedCheckOut: reqData.requestedCheckOut || '07:00 PM',
+        requestedCheckIn: reqData.requestedCheckIn || AppSettings.shift.start,
+        requestedCheckOut: reqData.requestedCheckOut || AppSettings.shift.end,
         reason: reqData.reason,
         status: 'PENDING',
         requestedBy: AuthGuard.userProfile?.displayName || 'Employee',
@@ -743,8 +741,8 @@ const attendanceService = {
   async approveRegularization(requestId, attendanceId, requestedCheckIn, requestedCheckOut) {
     try {
       const currentUserId = AuthGuard.currentUser?.uid;
-      const checkInStr = requestedCheckIn || '10:00 AM';
-      const checkOutStr = requestedCheckOut || '07:00 PM';
+      const checkInStr = requestedCheckIn || AppSettings.shift.start;
+      const checkOutStr = requestedCheckOut || AppSettings.shift.end;
       const reviewerName = AuthGuard.userProfile?.displayName || AuthGuard.userProfile?.fullName || 'Supervisor';
       const reviewerRole = AuthGuard._previewRoleId || AuthGuard.userProfile?.roleId || '';
       const fullReviewer = reviewerRole ? `${reviewerName} (${reviewerRole})` : reviewerName;
@@ -1254,7 +1252,7 @@ const attendanceService = {
   renderWeeklyRhythmHtml(rhythmData, options = {}) {
     if (!rhythmData || !Array.isArray(rhythmData.weekDays)) return '';
     const title = options.title || "This Week's Attendance Rhythm";
-    const subtitle = options.subtitle || "Monday – Saturday punctuality summary (Saturday Half Day: 10:00 AM – 04:00 PM)";
+    const subtitle = options.subtitle || `Weekly punctuality summary (${AppSettings.shift.line})`;
     const cardClass = options.cardClass || "card";
     const showAction = options.showAction !== false;
     const isInteractive = Boolean(options.clickableDays);

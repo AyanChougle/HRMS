@@ -290,8 +290,8 @@ const AuthGuard = {
       nameEls.forEach(el => { el.textContent = name; });
       roleEls.forEach(el => { el.textContent = role; });
       avatarEls.forEach(el => { el.textContent = initials; });
-      if (companyLabel) companyLabel.textContent = this.userProfile.companyName || 'Diallo India';
-      if (branchLabel) branchLabel.textContent = this.userProfile.branchName || 'Ghansoli - Navi Mumbai';
+      if (companyLabel) companyLabel.textContent = this.userProfile.companyName || AppSettings.companyName;
+      if (branchLabel) branchLabel.textContent = this.userProfile.branchName || AppSettings.office;
 
       const rawRole = this.resolveCanonicalRole(this.userProfile.roleId);
       const actualRole = this.resolveCanonicalRole(this._actualRoleId || rawRole);

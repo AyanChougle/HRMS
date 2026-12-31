@@ -121,7 +121,7 @@ const reportService = {
         <body>
           <div class="header-banner">
             <div>
-              <h1 class="header-title">DIALLO INDIA PRIVATE LIMITED</h1>
+              <h1 class="header-title">${AppSettings.companyName.toUpperCase()}</h1>
               <div class="header-subtitle">Enterprise Human Resource Management & Operations Intelligence</div>
             </div>
             <div class="header-meta">

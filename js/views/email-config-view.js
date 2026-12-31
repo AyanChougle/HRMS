@@ -107,11 +107,11 @@ const EmailConfigView = {
           <div class="form-row">
             <div class="col-6 form-group">
               <label class="form-label required">From name</label>
-              <input type="text" id="email-from-name" class="form-control" value="${config.fromName || "Diallo HR"}" placeholder="e.g. Acme HR" />
+              <input type="text" id="email-from-name" class="form-control" value="${config.fromName || AppSettings.shortName + " HR"}" placeholder="e.g. Acme HR" />
             </div>
             <div class="col-6 form-group">
               <label class="form-label required">From email</label>
-              <input type="email" id="email-from-email" class="form-control" value="${config.fromEmail || "hr@diallo.com"}" placeholder="e.g. hr@acme.com" />
+              <input type="email" id="email-from-email" class="form-control" value="${config.fromEmail || ""}" placeholder="e.g. hr@acme.com" />
             </div>
           </div>
 
@@ -133,7 +133,7 @@ const EmailConfigView = {
           <div class="form-row items-end">
             <div class="col-7 form-group">
               <label class="form-label">Send a test email to</label>
-              <input type="email" id="test-email-target" class="form-control" placeholder="you@example.com" value="${AuthGuard.currentUser?.email || "admin@diallo.com"}" />
+              <input type="email" id="test-email-target" class="form-control" placeholder="you@example.com" value="${AuthGuard.currentUser?.email || ""}" />
             </div>
             <div class="col-3 form-group">
               <label class="form-label">Send as</label>
@@ -181,13 +181,13 @@ const EmailConfigView = {
       enabled: false,
       provider: "custom",
       encryption: "587",
-      host: "smtp.diallo-hrms.com",
+      host: "",
       port: 587,
-      username: "notifications@diallo-hrms.com",
+      username: "",
       password: "••••••••••••",
-      fromName: "Diallo HRMS Operations",
-      fromEmail: "hr-notifications@diallo-hrms.com",
-      replyTo: "support@diallo-hrms.com",
+      fromName: `${AppSettings.shortName} HRMS`,
+      fromEmail: "",
+      replyTo: "",
     };
   },
 
@@ -291,19 +291,19 @@ const EmailConfigView = {
         <div class="form-group">
           <label class="form-label required">Category / Module</label>
           <select id="sender-module" class="form-control">
-            <option value="payroll">Payroll & Payslips (e.g. payroll@diallo.com)</option>
-            <option value="recruitment">Recruitment & Offers (e.g. careers@diallo.com)</option>
-            <option value="helpdesk">HR Helpdesk (e.g. hr-support@diallo.com)</option>
+            <option value="payroll">Payroll & Payslips</option>
+            <option value="recruitment">Recruitment & Offers</option>
+            <option value="helpdesk">HR Helpdesk</option>
           </select>
         </div>
         <div class="form-row">
           <div class="col-6 form-group">
             <label class="form-label required">Sender Name</label>
-            <input type="text" id="sender-name" class="form-control" placeholder="Diallo Payroll Dept" required />
+            <input type="text" id="sender-name" class="form-control" placeholder="Payroll Department" required />
           </div>
           <div class="col-6 form-group">
             <label class="form-label required">Sender Email</label>
-            <input type="email" id="sender-email" class="form-control" placeholder="payroll@diallo.com" required />
+            <input type="email" id="sender-email" class="form-control" placeholder="payroll@${AppSettings.emailDomain}" required />
           </div>
         </div>
       `,

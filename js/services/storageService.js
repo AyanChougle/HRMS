@@ -4,7 +4,7 @@ const storageService = {
   async uploadEmployeeDocument(employeeId, file, documentType = 'GENERAL') {
     try {
       if (!file) throw new Error('No file provided for upload');
-      const companyId = AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = AuthGuard.userProfile?.companyId || AppSettings.companyId;
       
       const record = await hostingerStorageService.uploadFile(file, {
         category: documentType,
@@ -35,7 +35,7 @@ const storageService = {
   async uploadProfileAvatar(employeeId, file) {
     try {
       if (!file) throw new Error('No avatar file provided');
-      const companyId = AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = AuthGuard.userProfile?.companyId || AppSettings.companyId;
 
       const record = await hostingerStorageService.uploadFile(file, {
         category: 'PROFILE_PHOTO',

@@ -6,8 +6,8 @@ $input = get_json_input();
 $action = $_GET['action'] ?? $input['action'] ?? '';
 $me = require_authenticated_user($pdo);
 
-/** Paid leave days a person earns: none under 6 months, 12 up to a year, 18 after that. */
-function entitlement($emp, $year) {
+/** Paid leave days a person earns in a year, from the leave settings and their time in the company. */
+function entitlement($pdo, $emp, $year) {
     $join = $emp['date_of_joining'] ?? null;
     if (!$join || $join === '0000-00-00') return 0.0;
     $asOf = min(new DateTime("$year-12-31"), max(new DateTime('today'), new DateTime("$year-01-01")));
@@ -15,14 +15,16 @@ function entitlement($emp, $year) {
     if ($j > $asOf) return 0.0;
     $gap = $j->diff($asOf);
     $months = $gap->y * 12 + $gap->m;
-    return $months < 6 ? 0.0 : ($months < 12 ? 12.0 : 18.0);
+    $days = 0.0;
+    foreach (setting($pdo, 'leave', 'tiers') as $tier) if ($months >= $tier['afterMonths']) $days = (float)$tier['daysPerYear'];
+    return $days;
 }
 
 /** The paid leave balance row. Made from the joining date if missing, and raised when the person earns more. Amounts set by HR are left alone. */
 function paid_balance($pdo, $emp, $year, $lock = false) {
     $find = fn() => db_row($pdo, "SELECT * FROM leave_balances WHERE employee_id = ? AND year = ? AND (leave_type LIKE '%Paid Leave%' OR leave_type = 'PL') AND leave_type NOT LIKE '%Unpaid%' ORDER BY (leave_type = ?) DESC, id LIMIT 1" . ($lock ? ' FOR UPDATE' : ''), [$emp['id'], $year, PL_TYPE]);
     $b = $find();
-    $due = entitlement($emp, $year);
+    $due = entitlement($pdo, $emp, $year);
     if (!$b) {
         db_run($pdo, "INSERT IGNORE INTO leave_balances (employee_id, leave_type, year, total_credited, used, available, source) VALUES (?,?,?,?,0,?,'AUTO')", [$emp['id'], PL_TYPE, $year, $due, $due]);
         return $find();

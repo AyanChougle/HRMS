@@ -16,7 +16,7 @@ const compensationService = {
       return {
         id: employeeId,
         employeeId,
-        companyId: emp?.companyId || 'comp_diallo_india',
+        companyId: emp?.companyId || AppSettings.companyId,
         monthlyGross,
         annualCTC,
         currency: 'INR',
@@ -36,7 +36,7 @@ const compensationService = {
   async updateCompensation(employeeId, newCompData) {
     try {
       const currentComp = await this.getEmployeeCompensation(employeeId);
-      const companyId = newCompData.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = newCompData.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
 
       // 1. Log previous compensation to history ledger
       if (currentComp) {
@@ -103,7 +103,7 @@ const compensationService = {
   },
 
   // 4. GET ALL EMPLOYEE COMPENSATIONS FOR PAYROLL ROSTER
-  async getAllCompensations(companyId = 'comp_diallo_india') {
+  async getAllCompensations(companyId = AppSettings.companyId) {
     try {
       const snapshot = await db.collection('employeeCompensations')
         .where('companyId', '==', companyId)

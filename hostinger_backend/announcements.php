@@ -111,10 +111,11 @@ try {
             INSERT INTO announcements (
                 company_id, title, content, type, priority, target_audience, target_department, author_name, author_id, expires_at
             ) VALUES (
-                'comp_diallo_india', :title, :content, :type, :priority, :audience, :dept, :author, :aid, :exp
+                :company, :title, :content, :type, :priority, :audience, :dept, :author, :aid, :exp
             )
         ");
         $stmt->execute([
+            ':company' => setting($pdo, 'company', 'id'),
             ':title' => $title,
             ':content' => $content,
             ':type' => $type,

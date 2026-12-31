@@ -246,7 +246,7 @@ const PeopleView = {
 
           <select id="filter-emp-branch" class="form-control" style="width: 170px;">
             <option value="All Branches">All Branches</option>
-            <option value="Ghansoli - Navi Mumbai" ${this.currentFilters.branchId === 'Ghansoli - Navi Mumbai' ? 'selected' : ''}>Ghansoli - Navi Mumbai</option>
+            <option value="${AppSettings.office}" ${this.currentFilters.branchId === AppSettings.office ? 'selected' : ''}>${AppSettings.office}</option>
           </select>
 
           <button class="btn btn-primary btn-sm" onclick="PeopleView.applyFilters()">Apply</button>
@@ -307,7 +307,7 @@ const PeopleView = {
                     </td>
                     <td><span class="font-medium text-main">${emp.department || 'General'}</span></td>
                     <td>${emp.designation || 'Staff'}</td>
-                    <td>${emp.branchName || emp.location || 'HQ - Mumbai'}</td>
+                    <td>${emp.branchName || emp.location || AppSettings.office}</td>
                     <td><span class="text-secondary">${emp.manager || 'Top Level'}</span></td>
                     <td>${emp.dateOfJoining || emp.joiningDate || '-'}</td>
                     <td>
@@ -449,7 +449,7 @@ const PeopleView = {
                 <div class="flex flex-col gap-2" style="font-size: 0.85rem;">
                   <div class="flex justify-between"><span>Department:</span><strong>${emp.department || 'General'}</strong></div>
                   <div class="flex justify-between"><span>Designation:</span><strong>${emp.designation || 'Staff'}</strong></div>
-                  <div class="flex justify-between"><span>Branch:</span><strong>${emp.branchName || emp.location || 'HQ - Mumbai'}</strong></div>
+                  <div class="flex justify-between"><span>Branch:</span><strong>${emp.branchName || emp.location || AppSettings.office}</strong></div>
                   <div class="flex justify-between"><span>Reporting Manager:</span><strong>${emp.manager || 'None (Top Level)'}</strong></div>
                 </div>
               </div>
@@ -488,7 +488,7 @@ const PeopleView = {
                 <div><strong>Personal Email:</strong> ${emp.personalEmail || '-'}</div>
                 <div><strong>Primary Phone:</strong> ${emp.phone || '-'}</div>
                 <div><strong>Alternate Phone:</strong> ${emp.alternatePhone || '-'}</div>
-                <div style="grid-column: span 2;"><strong>Address:</strong> ${emp.address || '-'}, ${emp.city || 'Mumbai'}, ${emp.state || 'Maharashtra'} - ${emp.postalCode || '400051'}</div>
+                <div style="grid-column: span 2;"><strong>Address:</strong> ${emp.address || '-'}, ${emp.city || ''}, ${emp.state || ''} - ${emp.postalCode || '400051'}</div>
               </div>
             </div>
           </div>
@@ -724,7 +724,7 @@ const PeopleView = {
           employeeCode: myCode || 'MGR',
           fullName: AuthGuard.userProfile.displayName || AuthGuard.userProfile.fullName || 'Manager',
           designation: AuthGuard.userProfile.designation || 'Manager',
-          department: AuthGuard.userProfile.department || 'Operations',
+          department: AuthGuard.userProfile.department || '-',
           roleId: userRole,
           managerId: null,
           manager: null,
@@ -766,7 +766,7 @@ const PeopleView = {
             </div>
             <div style="margin-bottom: 4px;">
               <span style="font-size: 0.65rem; padding: 2px 6px; border-radius: 9999px; background: var(--bg-hover, #f1f5f9); color: var(--text-secondary); display: inline-block;">
-                ${node.department || 'Operations'}
+                ${node.department || '-'}
               </span>
             </div>
             <div style="font-size: 0.68rem; color: var(--text-muted); font-family: monospace;">${node.employeeCode || ''}</div>
@@ -917,7 +917,7 @@ const PeopleView = {
         <!-- Header Controls -->
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--border-main); padding-bottom: 14px;">
           <div>
-            <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-main); margin: 0 0 4px 0;">Diallo Organization Hierarchy Tree</h3>
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-main); margin: 0 0 4px 0;">Organization Hierarchy Tree</h3>
             <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">Interactive view: zoom, pan, toggle teams, or filter by department</p>
           </div>
           
@@ -1532,7 +1532,7 @@ const PeopleView = {
                   <tr>
                     <td class="font-bold" style="font-family: monospace;">${b.code || 'BR'}</td>
                     <td class="font-semibold text-main">${b.name}</td>
-                    <td>${b.city || 'Mumbai'}, ${b.state || 'Maharashtra'}</td>
+                    <td>${b.city || ''}, ${b.state || ''}</td>
                     <td>
                       <div class="flex items-center gap-1">
                         <button class="btn btn-soft btn-sm" onclick="PeopleView.openEditBranchModal('${b.id}', '${b.code || ''}', '${b.name}', '${b.city || ''}', '${b.state || ''}')">Edit</button>
@@ -1827,13 +1827,13 @@ const PeopleView = {
       return null;
     };
     const STATUS_MAP = { ACTIVE: 'ACTIVE', CONFIRMED: 'CONFIRMED', INACTIVE: 'INACTIVE', 'ON NOTICE': 'ON_NOTICE', ON_NOTICE: 'ON_NOTICE', TERMINATED: 'TERMINATED', RESIGNED: 'RESIGNED', EXITED: 'EXITED' };
-    const companyId = AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+    const companyId = AuthGuard.userProfile?.companyId || AppSettings.companyId;
 
     const waiting = [];
     const newLogins = [];
     CsvImport.open({
       title: 'Import Employees from CSV / Excel',
-      templateName: 'Diallo_Employees_Template.csv',
+      templateName: `${AppSettings.shortName}_Employees_Template.csv`,
       columns: [
         { key: 'employeeCode', label: 'Employee Code', aliases: ['Emp Code', 'Code', 'E-ID', 'EID', 'ID', 'Employee ID', 'EmployeeID', 'Emp ID', 'EmpID', 'EmpCode'] },
         { key: 'fullName', label: 'Full Name', aliases: ['Employee Name', 'Employee', 'Name', 'Full Name', 'Staff Name'], required: true },
@@ -1847,7 +1847,7 @@ const PeopleView = {
         { key: 'phone', label: 'Phone', aliases: ['Mobile', 'Mobile No', 'Mobile Number', 'Contact No', 'Contact', 'Contact Number', 'Phone', 'Phone Number', 'Phone No'] },
         { key: 'loginPassword', label: 'Login Password', aliases: ['Password', 'Pass', 'Initial Password', 'User Password', 'User Pass', 'Initial Pass'] }
       ],
-      sampleRow: { employeeCode: '', fullName: 'Jane Doe', workEmail: 'jane.doe@company.com', department: 'Operations', designation: 'Operations Executive', branchName: 'Ghansoli - Navi Mumbai', manager: '', dateOfJoining: '2026-10-01', employmentStatus: 'ACTIVE', phone: '9876543210', loginPassword: '' },
+      sampleRow: { employeeCode: '', fullName: 'Jane Doe', workEmail: 'jane.doe@company.com', department: 'Operations', designation: 'Operations Executive', branchName: AppSettings.office, manager: '', dateOfJoining: '2026-10-01', employmentStatus: 'ACTIVE', phone: '9876543210', loginPassword: '' },
 
       // Load existing emails/codes once from Hostinger MySQL
       prepare: async () => {

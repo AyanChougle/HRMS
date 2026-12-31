@@ -55,7 +55,7 @@ const announcementService = {
   // 2. CREATE / PUBLISH ANNOUNCEMENT (WITH AUTOMATED FAN-OUT NOTIFICATIONS)
   async createAnnouncement(data) {
     try {
-      const companyId = data.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+      const companyId = data.companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId;
       const createdByName = AuthGuard.userProfile?.displayName || 'HR Broadcast';
 
       const payload = {

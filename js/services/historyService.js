@@ -5,7 +5,7 @@ const historyService = {
     try {
       const payload = {
         employeeId,
-        companyId: companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india',
+        companyId: companyId || AuthGuard.userProfile?.companyId || AppSettings.companyId,
         type, // e.g. 'DEPARTMENT_CHANGED', 'DESIGNATION_CHANGED', 'STATUS_CHANGED', 'MANAGER_CHANGED'
         description,
         oldValue: oldValue || null,

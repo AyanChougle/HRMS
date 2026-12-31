@@ -10,6 +10,8 @@ Plain HTML, CSS and JavaScript in the browser. PHP 8 and MySQL on Hostinger.
 4. Open the site. The first request upgrades the database by itself, once. If the upgrade fails, no records change and the reason is in the PHP error log.
 5. Delete these old files from the server: `update.php`, and in `hostinger_backend`: `sync_user.php`, `sync_roles.php`, `migrate_from_firebase.php`, `import.php`, `dashboard.php`.
 
+Company details, shift times, leave rules, policy texts and lists live in the `settings` table. `hostinger_backend/schema.php` holds the starting values; after the first run, change them in the app (Attendance > Attendance Settings, Administration > Company) or in the table.
+
 A brand-new, empty installation uses `hostinger_backend/schema_full.sql`. The top of that file shows how to add the first admin.
 
 ## How it works

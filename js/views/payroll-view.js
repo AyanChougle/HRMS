@@ -670,7 +670,7 @@ const PayrollView = {
     const unpaidLeaveDeductionEnabled = document.getElementById('pset-lop')?.value === 'true';
 
     try {
-      await payrollSettingsService.updateSettings('comp_diallo_india', {
+      await payrollSettingsService.updateSettings(AppSettings.companyId, {
         currency,
         workingDaysMethod,
         overtimeRateMultiplier,
@@ -755,10 +755,10 @@ const PayrollView = {
           <!-- Header -->
           <div style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 16px; border-bottom: 2px solid #2563eb; margin-bottom: 16px;">
             <div>
-              <h2 style="font-size: 1.3rem; font-weight: 800; color: #1e293b; margin: 0 0 4px 0;">DIALLO INDIA PRIVATE LIMITED</h2>
+              <h2 style="font-size: 1.3rem; font-weight: 800; color: #1e293b; margin: 0 0 4px 0;">${AppSettings.companyName.toUpperCase()}</h2>
               <div style="font-size: 0.75rem; color: #64748b;">
-                <strong>CIN:</strong> U72900MH2026PTC123456 | <strong>PAN:</strong> AAACD1234E | <strong>GSTIN:</strong> 27AAACD1234E1Z5<br/>
-                Regd Office: BKC Innovation Tower, Bandra Kurla Complex, Mumbai, Maharashtra - 400051
+                ${AppSettings.registration}${AppSettings.registration ? '<br/>' : ''}
+                Office: ${AppSettings.address}
               </div>
             </div>
             <div style="text-align: right;">

@@ -197,7 +197,7 @@ const AttendanceView = {
             </div>
             <div class="kpi-value" style="font-size: 1.35rem;">${!todayRecord?.checkIn ? 'Not Marked' : (todayRecord.status === 'HALF_DAY' ? 'Half Day' : (todayRecord.checkOut ? 'Shift Done' : (todayRecord.status === 'ON_BREAK' ? 'On Break' : (todayRecord.status === 'LATE' ? 'On Shift (Late)' : 'On Shift'))))}</div>
             <div class="kpi-label">Today's Shift Status</div>
-            <div class="kpi-subtitle">Schedule: Mon–Fri 10:00 AM – 07:00 PM • Sat 10:00 AM – 04:00 PM (Half Day)</div>
+            <div class="kpi-subtitle">Schedule: ${AppSettings.shift.line}</div>
           </div>
 
           <div class="kpi-card">
@@ -281,7 +281,7 @@ const AttendanceView = {
             </div>
             <div class="kpi-value">${summary.late}</div>
             <div class="kpi-label">Late Arrivals</div>
-            <div class="kpi-subtitle">${summary.halfDay > 0 ? `${summary.halfDay} Half Day • After 10:15 AM` : 'After 10:15 AM IST'}</div>
+            <div class="kpi-subtitle">${summary.halfDay > 0 ? `${summary.halfDay} Half Day • After ${AppSettings.shift.graceEnd}` : `After ${AppSettings.shift.graceEnd}`}</div>
           </div>
 
           <div class="kpi-card" onclick="AttendanceView.setFilterStatus('LEAVE')" style="cursor: pointer;">
@@ -498,7 +498,7 @@ const AttendanceView = {
                       </div>
                     </td>
                     <td><span class="font-medium text-main">${r.department || 'General'}</span></td>
-                    <td>${r.branchName || 'HQ - Mumbai'}</td>
+                    <td>${r.branchName || AppSettings.office}</td>
                     <td><span class="font-semibold text-main">${r.checkIn || '-'}</span></td>
                     <td><span class="badge ${r.totalBreakMinutes > 0 ? 'badge-warning' : 'badge-neutral'}">${r.breakFormatted || (r.totalBreakMinutes ? r.totalBreakMinutes + 'm' : '0m')}</span></td>
                     <td>
@@ -656,15 +656,7 @@ const AttendanceView = {
               <div class="form-group">
                 <label class="form-label">Department Filter</label>
                 <select id="export-Master-dept" class="form-control">
-                  <option value="" selected>All Departments (Full Workforce)</option>
-                  <option value="Digital">Digital Team & Marketing</option>
-                  <option value="Operations">Operations</option>
-                  <option value="Sales">Sales & Business Development</option>
-                  <option value="Training">Training & Mentorship</option>
-                  <option value="Compliance">Compliance & Legal</option>
-                  <option value="Human Resources">Human Resources (HR)</option>
-                  <option value="Information Technology">Information Technology (IT)</option>
-                  <option value="Management">Executive Management</option>
+                  <option value="" selected>All Departments (Full Workforce)</option>${AppSettings.departmentOptions()}
                 </select>
               </div>
               <div class="form-group">
@@ -834,7 +826,7 @@ const AttendanceView = {
     });
 
     const periodStr = this.myAttendanceDate || (this.myAttendanceMonth && this.myAttendanceMonth !== 'ALL' ? this.myAttendanceMonth : 'All_Time');
-    const filename = `Diallo_Attendance_${empCode || 'Self'}_${periodStr}_${new Date().toISOString().slice(0, 10)}`;
+    const filename = `${AppSettings.shortName}_Attendance_${empCode || 'Self'}_${periodStr}_${new Date().toISOString().slice(0, 10)}`;
 
     if (typeof reportService !== 'undefined' && reportService.exportToCSV) {
       reportService.exportToCSV(filename, headers, rows);
@@ -888,7 +880,7 @@ const AttendanceView = {
       ];
     });
 
-    const filename = `Diallo_Team_Attendance_${this.currentDate}`;
+    const filename = `${AppSettings.shortName}_Team_Attendance_${this.currentDate}`;
     if (typeof reportService !== 'undefined' && reportService.exportToCSV) {
       reportService.exportToCSV(filename, headers, rows);
     } else {
@@ -1051,7 +1043,7 @@ const AttendanceView = {
         <div class="card-header">
           <div>
             <div class="card-title">Today's Attendance Status (${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })})</div>
-            <div class="card-subtitle">General Shift: Mon–Fri 10:00 AM – 07:00 PM • Sat 10:00 AM – 04:00 PM (Half Day) IST (Grace Period: 15 mins)</div>
+            <div class="card-subtitle">General Shift: ${AppSettings.shift.line} IST (Grace Period: ${AppSettings.shift.graceMinutes} mins)</div>
           </div>
           <span class="badge ${todayRecord?.checkIn && !todayRecord?.checkOut ? (todayRecord?.status === 'ON_BREAK' ? 'badge-warning' : (todayRecord?.status === 'LATE' ? 'badge-warning' : 'badge-success')) : (todayRecord?.checkOut ? (todayRecord?.status === 'HALF_DAY' ? 'badge-warning' : 'badge-neutral') : 'badge-warning')}">
             <span class="badge-dot"></span> ${todayRecord?.checkIn && !todayRecord?.checkOut ? (todayRecord?.status === 'ON_BREAK' ? 'On Break (Paused)' : (todayRecord?.status === 'LATE' ? 'Checked IN (Late)' : 'Currently Checked IN')) : (todayRecord?.checkOut ? (todayRecord?.status === 'HALF_DAY' ? 'Half Day (Completed)' : 'Shift Completed') : 'Not Checked In')}
@@ -1266,7 +1258,7 @@ const AttendanceView = {
         }
       } else {
         await attendanceService.checkIn({ source: 'WEB' });
-        Toast.success('Check-in logged successfully! Shift started (10:00 AM – 07:00 PM).');
+        Toast.success(`Check-in logged successfully! Shift started (${AppSettings.shift.range}).`);
       }
       this.switchTab('my');
     } catch (e) {
@@ -1941,7 +1933,7 @@ const AttendanceView = {
             <div class="card-header">
               <div>
                 <div class="card-title">Official Company Work Shift</div>
-                <div class="card-subtitle">Mandatory single operational schedule as per Diallo HR Policy</div>
+                <div class="card-subtitle">Mandatory single operational schedule as per company HR policy</div>
               </div>
               <span class="badge badge-success" style="font-weight: 600;">Active Standard Shift</span>
             </div>
@@ -1949,27 +1941,27 @@ const AttendanceView = {
               <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.88rem;">
                 <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
                   <span class="text-muted">General Shift Timings:</span>
-                  <strong style="color: var(--primary);">Mon–Fri 10:00 AM – 07:00 PM</strong>
+                  <strong style="color: var(--primary);">Mon–Fri ${AppSettings.shift.range}</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
                   <span class="text-muted">Saturday Half Day:</span>
-                  <strong style="color: var(--text-main);">10:00 AM – 04:00 PM</strong>
+                  <strong style="color: var(--text-main);">${AppSettings.shift.satRange}</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
                   <span class="text-muted">Morning Grace Period:</span>
-                  <span class="badge badge-success">Up to 10:10 AM (10 mins)</span>
+                  <span class="badge badge-success">Up to ${AppSettings.shift.graceEnd} (${AppSettings.shift.graceMinutes} mins)</span>
                 </div>
                 <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
                   <span class="text-muted">Late Mark Recorded From:</span>
-                  <span class="badge badge-warning">10:10:01 AM onwards</span>
+                  <span class="badge badge-warning">${AppSettings.shift.lateFrom} onwards</span>
                 </div>
                 <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
                   <span class="text-muted">Half-Day Cutoff:</span>
-                  <span class="badge badge-danger">Reporting after 11:10 AM</span>
+                  <span class="badge badge-danger">Reporting after ${AppSettings.shift.halfDayAfter}</span>
                 </div>
                 <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-main);">
                   <span class="text-muted">Daily Break Quota:</span>
-                  <strong style="color: var(--text-main);">1 Hour Tracked (max 60 mins)</strong>
+                  <strong style="color: var(--text-main);">Tracked (max ${AppSettings.shift.breakMinutes} mins)</strong>
                 </div>
               </div>
             </div>
@@ -2087,16 +2079,16 @@ const AttendanceView = {
         <div class="form-row">
           <div class="col-6 form-group">
             <label class="form-label required">Start Time</label>
-            <input type="time" id="shift-start" class="form-control" value="09:00" required />
+            <input type="time" id="shift-start" class="form-control" value="${AppSettings.attendance.startTime}" required />
           </div>
           <div class="col-6 form-group">
             <label class="form-label required">End Time</label>
-            <input type="time" id="shift-end" class="form-control" value="18:00" required />
+            <input type="time" id="shift-end" class="form-control" value="${AppSettings.attendance.endTime}" required />
           </div>
         </div>
         <div class="form-group">
           <label class="form-label required">Grace Period (Minutes)</label>
-          <input type="number" id="shift-grace" class="form-control" value="15" min="0" max="60" required />
+          <input type="number" id="shift-grace" class="form-control" value="${AppSettings.attendance.graceMinutes}" min="0" max="60" required />
         </div>
       `,
       footerHtml: `
@@ -2107,79 +2099,67 @@ const AttendanceView = {
   },
 
   async saveShift() {
-    Toast.success('Shift configuration saved.');
-    ModalManager.closeModal();
-    this.switchTab('holidays');
+    const name = document.getElementById('shift-name')?.value.trim();
+    if (!name) return Toast.error('Enter a shift name.');
+    try {
+      await attendanceSettingsService.createShift({
+        name, startTime: document.getElementById('shift-start').value, endTime: document.getElementById('shift-end').value, graceMinutes: document.getElementById('shift-grace').value
+      });
+      Toast.success('Shift saved.');
+      ModalManager.closeModal();
+      this.switchTab('holidays');
+    } catch (e) {
+      Toast.error(e.message || 'The shift was not saved.');
+    }
   },
 
   // 6. ATTENDANCE SETTINGS TAB (ADMIN / HR)
   async renderSettingsTab() {
-    const settings = await attendanceSettingsService.getSettings();
-
+    const a = await attendanceSettingsService.getSettings();
+    const time = (key, label) => `<div class="col-6 form-group"><label class="form-label required" for="set-${key}">${label}</label><input type="time" id="set-${key}" data-setting="${key}" class="form-control" value="${a[key]}" required /></div>`;
+    const num = (key, label, min, max, step = 1) => `<div class="col-6 form-group"><label class="form-label required" for="set-${key}">${label}</label><input type="number" id="set-${key}" data-setting="${key}" class="form-control" value="${a[key]}" min="${min}" max="${max}" step="${step}" required /></div>`;
+    const canEdit = ['ADMIN', 'HR'].includes(AuthGuard.userRole?.id);
     return `
-      <div class="card" style="max-width: 680px; margin: 0 auto; padding: 24px;">
+      <div class="card" style="max-width: 720px; margin: 0 auto; padding: 24px;">
         <div class="card-header" style="padding: 0 0 16px 0; border-bottom: 1px solid var(--border-main); margin-bottom: 20px;">
           <div>
-            <div class="card-title">Company Attendance Rules & Thresholds</div>
-            <div class="card-subtitle">Define standard work timings, grace periods, and weekly off rules</div>
+            <div class="card-title">Attendance Rules</div>
+            <div class="card-subtitle">Used for every punch, late mark and half day from the moment you save. Past records do not change.</div>
           </div>
         </div>
-
         <form id="att-settings-form" onsubmit="event.preventDefault(); AttendanceView.saveSettings()">
-          <div class="form-row">
-            <div class="col-6 form-group">
-              <label class="form-label required">Standard Work Start Time</label>
-              <input type="time" id="set-start-time" class="form-control" value="${settings.defaultStartTime || '09:00'}" required />
-            </div>
-            <div class="col-6 form-group">
-              <label class="form-label required">Standard Work End Time</label>
-              <input type="time" id="set-end-time" class="form-control" value="${settings.defaultEndTime || '18:00'}" required />
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="col-6 form-group">
-              <label class="form-label required">Grace Period (Minutes)</label>
-              <input type="number" id="set-grace-mins" class="form-control" value="${settings.graceMinutes || 15}" min="0" max="60" required />
-            </div>
-            <div class="col-6 form-group">
-              <label class="form-label required">Overtime After (Hours)</label>
-              <input type="number" id="set-ot-hours" class="form-control" value="${(settings.overtimeAfterMinutes || 480) / 60}" min="1" max="16" required />
-            </div>
-          </div>
-
+          <fieldset ${canEdit ? '' : 'disabled'} style="border: 0; padding: 0; margin: 0;">
+          <div class="form-row">${time('startTime', 'Shift start (Mon–Fri)')}${time('endTime', 'Shift end (Mon–Fri)')}</div>
+          <div class="form-row">${time('saturdayStartTime', 'Shift start (Saturday)')}${time('saturdayEndTime', 'Shift end (Saturday)')}</div>
+          <div class="form-row">${num('graceMinutes', 'Grace period (minutes)', 0, 120)}${time('halfDayAfterTime', 'Half day if arriving after')}</div>
+          <div class="form-row">${num('fullDayWorkMinutes', 'Full day work (minutes, without break)', 60, 960)}${num('saturdayWorkMinutes', 'Saturday work (minutes, without break)', 60, 960)}</div>
+          <div class="form-row">${num('breakMinutes', 'Break allowed (minutes)', 0, 240)}${num('officeRadiusMeters', 'Office radius (metres)', 10, 100000)}</div>
+          <div class="form-row">${num('officeLatitude', 'Office latitude', -90, 90, 'any')}${num('officeLongitude', 'Office longitude', -180, 180, 'any')}</div>
           <div class="form-group">
-            <label class="form-label">Weekly Off Days</label>
-            <select id="set-weekly-off" class="form-control">
-              <option value="Sunday" selected>Sunday (Standard)</option>
-              <option value="Saturday,Sunday">Saturday & Sunday (5-Day Workweek)</option>
-            </select>
+            <span class="form-label">Weekly off days</span>
+            <div class="flex gap-3" style="flex-wrap: wrap; margin-top: 6px;">
+              ${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(d => `<label style="display: inline-flex; gap: 6px; align-items: center; font-size: 0.86rem;"><input type="checkbox" name="set-off" value="${d}" ${(a.weeklyOffDays || []).includes(d) ? 'checked' : ''} /> ${d}</label>`).join('')}
+            </div>
           </div>
-
-          <div class="flex justify-end gap-3" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-main);">
-            <button type="submit" class="btn btn-primary btn-sm">Save Attendance Policy</button>
-          </div>
+          ${canEdit ? `<div class="flex justify-end gap-3" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-main);">
+            <button type="submit" class="btn btn-primary btn-sm">Save attendance rules</button>
+          </div>` : '<p class="text-muted" style="font-size: 0.82rem;">Only an admin or HR can change these.</p>'}
+          </fieldset>
         </form>
       </div>
     `;
   },
 
   async saveSettings() {
-    const defaultStartTime = document.getElementById('set-start-time')?.value;
-    const defaultEndTime = document.getElementById('set-end-time')?.value;
-    const graceMinutes = Number(document.getElementById('set-grace-mins')?.value) || 15;
-    const otHours = Number(document.getElementById('set-ot-hours')?.value) || 8;
-
+    const values = {};
+    document.querySelectorAll('#att-settings-form [data-setting]').forEach(el => { values[el.dataset.setting] = el.type === 'number' ? Number(el.value) : el.value; });
+    values.weeklyOffDays = [...document.querySelectorAll('#att-settings-form [name="set-off"]:checked')].map(el => el.value);
     try {
-      await attendanceSettingsService.updateSettings('comp_diallo_india', {
-        defaultStartTime,
-        defaultEndTime,
-        graceMinutes,
-        overtimeAfterMinutes: otHours * 60
-      });
-      Toast.success('Attendance policy settings updated successfully!');
+      await attendanceSettingsService.updateSettings(values);
+      Toast.success('Attendance rules saved.');
+      this.switchTab('settings');
     } catch (e) {
-      Toast.error(`Failed to update settings: ${e.message}`);
+      Toast.error(e.message || 'The attendance rules were not saved.');
     }
   },
 
@@ -2242,7 +2222,7 @@ const AttendanceView = {
       if (checkIn && checkOut && checkOut !== '-') {
         grossMins = Math.max(0, outMins - inMins);
       }
-      const breakMins = grossMins >= 540 ? 60 : 0;
+      const breakMins = grossMins >= AppSettings.shift.grossMinutes ? AppSettings.shift.breakMinutes : 0;
       const netWorkedMins = Math.max(0, grossMins - breakMins);
       const otMins = netWorkedMins > 480 ? netWorkedMins - 480 : 0;
 

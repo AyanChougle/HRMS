@@ -26,3 +26,5 @@ hostinger_backend/uploads/
 backup/
 backups/
 *.zip
+hrms_clean_database*.sql
+u*_HRMS*.sql

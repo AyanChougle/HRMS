@@ -93,7 +93,7 @@ const Forms = {
           <div class="form-row">
             <div class="col-6 form-group">
               <label class="form-label required">Official Work Email</label>
-              <input type="email" id="ef-work-email" class="form-control" value="${emp?.workEmail || emp?.email || ''}" placeholder="emp.code@diallo.in" required />
+              <input type="email" id="ef-work-email" class="form-control" value="${emp?.workEmail || emp?.email || ''}" placeholder="name@${AppSettings.emailDomain}" required />
             </div>
             <div class="col-6 form-group">
               <label class="form-label">Personal Email</label>
@@ -114,7 +114,7 @@ const Forms = {
 
           <div class="form-group">
             <label class="form-label">Residential Address</label>
-            <input type="text" id="ef-address" class="form-control" value="${emp?.address || ''}" placeholder="Ghansoli, Navi Mumbai" />
+            <input type="text" id="ef-address" class="form-control" value="${emp?.address || ''}" placeholder="Home address" />
           </div>
 
         </div>
@@ -148,15 +148,7 @@ const Forms = {
             <div class="col-4 form-group">
               <label class="form-label required">Designation</label>
               <input type="text" id="ef-designation" list="desig-suggestions" class="form-control" value="${emp?.designation || 'Executive'}" placeholder="e.g. Operations Manager" required />
-              <datalist id="desig-suggestions">
-                <option value="Operations Manager"></option>
-                <option value="Process Owner"></option>
-                <option value="Compliance Officer"></option>
-                <option value="Digital Marketing Executive"></option>
-                <option value="HR Manager"></option>
-                <option value="Team Leader"></option>
-                <option value="Relationship Manager"></option>
-                <option value="Executive"></option>
+              <datalist id="desig-suggestions">${AppSettings.designationOptions()}
               </datalist>
             </div>
             <div class="col-4 form-group">
