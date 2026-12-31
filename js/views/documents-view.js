@@ -9,7 +9,7 @@ const DocumentsView = {
 
   async render() {
     const role = (AuthGuard.userProfile?.roleId || "EMPLOYEE").toUpperCase();
-    const isRestrictedRole = !["SUPER_ADMIN", "COMPANY_ADMIN", "ADMIN", "HR_MANAGER", "HR", "COMPLIANCE", "OPS"].includes(role);
+    const isRestrictedRole = !["ADMIN", "COMPANY_ADMIN", "ADMIN", "HR", "HR", "COMPLIANCE", "OPS"].includes(role);
     const currentEmpId =
       AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid;
     const currentEmpName = AuthGuard.userProfile?.displayName || "Employee";
@@ -308,7 +308,7 @@ const DocumentsView = {
   // TAB 2: DOCUMENT REQUESTS
   renderRequestsTab(requests) {
     const role = AuthGuard.userProfile?.roleId || "EMPLOYEE";
-    const isRestrictedRole = !["SUPER_ADMIN", "COMPANY_ADMIN", "HR_MANAGER", "HR"].includes(role);
+    const isRestrictedRole = !["ADMIN", "COMPANY_ADMIN", "HR", "HR"].includes(role);
 
     return `
       <div class="card">
@@ -406,7 +406,7 @@ const DocumentsView = {
   // TAB 3: EXPIRING DOCUMENTS
   renderExpiringTab(expiringDocs) {
     const role = AuthGuard.userProfile?.roleId || "EMPLOYEE";
-    const isRestrictedRole = !["SUPER_ADMIN", "COMPANY_ADMIN", "HR_MANAGER", "HR"].includes(role);
+    const isRestrictedRole = !["ADMIN", "COMPANY_ADMIN", "HR", "HR"].includes(role);
 
     return `
       <div class="card">
@@ -481,7 +481,7 @@ const DocumentsView = {
   // TAB 4: STANDARD TEMPLATES & COMPANY POLICIES
   renderTemplatesTab() {
     const role = AuthGuard.userProfile?.roleId || "EMPLOYEE";
-    const isRestrictedRole = !["SUPER_ADMIN", "COMPANY_ADMIN", "HR_MANAGER", "HR"].includes(role);
+    const isRestrictedRole = !["ADMIN", "COMPANY_ADMIN", "HR", "HR"].includes(role);
 
     if (isRestrictedRole) {
       const companyPolicies = [
@@ -637,7 +637,7 @@ const DocumentsView = {
   // MODAL 1: UPLOAD DOCUMENT
   async openUploadModal() {
     const role = AuthGuard.userProfile?.roleId || "EMPLOYEE";
-    const isRestrictedRole = !["SUPER_ADMIN", "COMPANY_ADMIN", "HR_MANAGER", "HR"].includes(role);
+    const isRestrictedRole = !["ADMIN", "COMPANY_ADMIN", "HR", "HR"].includes(role);
     const currentEmpId =
       AuthGuard.userProfile?.employeeId ||
       AuthGuard.currentUser?.uid ||
@@ -715,7 +715,7 @@ const DocumentsView = {
 
   async saveUpload() {
     const role = AuthGuard.userProfile?.roleId || "EMPLOYEE";
-    const isRestrictedRole = !["SUPER_ADMIN", "COMPANY_ADMIN", "HR_MANAGER", "HR"].includes(role);
+    const isRestrictedRole = !["ADMIN", "COMPANY_ADMIN", "HR", "HR"].includes(role);
 
     let employeeId =
       AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid;

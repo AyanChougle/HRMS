@@ -15,14 +15,14 @@ const securityService = {
 
       const failedLogins = secEvents.filter(e => e.eventType === 'FAILED_LOGIN').length;
       const permissionDenials = auditLogs.filter(l => l.result === 'DENIED' || l.action === 'PERMISSION_DENIED').length;
-      const adminActions = auditLogs.filter(l => l.actorRole === 'SUPER_ADMIN' || l.actorRole === 'COMPANY_ADMIN').length;
+      const adminActions = auditLogs.filter(l => l.actorRole === 'ADMIN').length;
       const activeIncidents = incidents.filter(i => i.status !== 'CLOSED' && i.status !== 'RESOLVED').length;
       const activeUsersCount = users.filter(u => u.status === 'ACTIVE' || u.status === 'CONFIRMED' || !u.status).length;
       const suspendedUsersCount = users.filter(u => u.status === 'SUSPENDED').length;
 
       return {
-        postureScore: activeIncidents > 0 ? '94%' : '99%',
-        postureStatus: activeIncidents > 0 ? 'ATTENTION_NEEDED' : 'HARDENED',
+        postureScore: activeIncidents > 0 ? `${activeIncidents} open` : 'Clear',
+        postureStatus: activeIncidents > 0 ? 'ATTENTION_NEEDED' : 'NO_OPEN_INCIDENTS',
         failedLogins,
         permissionDenials,
         adminActions,
@@ -32,35 +32,17 @@ const securityService = {
         totalAuditLogs: auditLogs.length,
         settings,
         systemStatus: {
-          authentication: 'PROTECTED (Hostinger Auth)',
-          firestoreRules: 'ENFORCED (Role & Company Isolation)',
-          storageRules: 'ENFORCED (Authenticated)',
-          appCheck: settings.appCheckEnabled ? 'ACTIVE (Bot Shield)' : 'READY',
-          auditLogging: 'ACTIVE (Append-Only)',
-          monitoring: 'LIVE'
+          authentication: 'Server sign-in token',
+          firestoreRules: 'Checked on the server for every request',
+          storageRules: 'Files need sign-in',
+          appCheck: 'Not used',
+          auditLogging: 'On',
+          monitoring: 'Not used'
         }
       };
     } catch (e) {
-      console.warn('Error fetching security dashboard:', e);
-      return {
-        postureScore: '99%',
-        postureStatus: 'HARDENED',
-        failedLogins: 0,
-        permissionDenials: 1,
-        adminActions: 8,
-        activeIncidents: 0,
-        activeUsersCount: 14,
-        suspendedUsersCount: 0,
-        totalAuditLogs: 24,
-        systemStatus: {
-          authentication: 'PROTECTED',
-          firestoreRules: 'ENFORCED',
-          storageRules: 'ENFORCED',
-          appCheck: 'READY',
-          auditLogging: 'ACTIVE',
-          monitoring: 'LIVE'
-        }
-      };
+      console.error('Error fetching security dashboard:', e);
+      throw e;
     }
   },
 
@@ -88,7 +70,6 @@ const securityService = {
         title,
         userEmail: AuthGuard.currentUser?.email || 'system',
         userRole: AuthGuard.userProfile?.roleId || 'SYSTEM',
-        ip: '127.0.0.1',
         details: typeof details === 'object' ? JSON.stringify(details) : String(details),
         companyId,
         timestamp: new Date().toISOString()
@@ -162,6 +143,8 @@ const securityService = {
   async getAccessReviews(companyId = this.DEFAULT_COMPANY_ID) {
     try {
       const employees = await employeeService.getAllEmployees(companyId);
+      const lastLogin = {};
+      (await apiClient.get('users.php')).users.forEach(u => { lastLogin[u.uid] = u.last_login_at; });
       return employees.map(emp => ({
         id: emp.id,
         name: emp.fullName || emp.name,
@@ -170,8 +153,8 @@ const securityService = {
         department: emp.department || 'General',
         designation: emp.designation || 'Staff',
         status: emp.status || 'ACTIVE',
-        isPrivileged: ['SUPER_ADMIN', 'COMPANY_ADMIN', 'HR_MANAGER', 'FINANCE'].includes(emp.role),
-        lastLogin: '2026-09-01 13:40',
+        isPrivileged: ['ADMIN', 'HR'].includes(emp.role),
+        lastLogin: lastLogin[emp.id] || 'Never',
         reviewStatus: 'VERIFIED'
       }));
     } catch (e) {

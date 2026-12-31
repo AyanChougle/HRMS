@@ -57,7 +57,7 @@ const recruitmentService = {
         maxExperience: Number(data.maxExperience) || 5,
         salaryMin: Number(data.salaryMin) || 600000,
         salaryMax: Number(data.salaryMax) || 1200000,
-        targetJoiningDate: data.targetJoiningDate || '2026-11-01',
+        targetJoiningDate: data.targetJoiningDate || '',
         status: 'PENDING_APPROVAL', // DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, FILLED
         requestedBy: AuthGuard.userProfile?.displayName || 'Line Manager',
         createdAt: new Date().toISOString(),
@@ -131,7 +131,7 @@ const recruitmentService = {
         requirements: jobData.requirements || 'Experience in Vanilla JS, MySQL, HTML5, CSS3, and REST APIs.',
         skills: jobData.skills ? (Array.isArray(jobData.skills) ? jobData.skills : jobData.skills.split(',').map(s => s.trim())) : ['JavaScript', 'MySQL', 'CSS3'],
         status: 'PUBLISHED', // DRAFT, PUBLISHED, PAUSED, CLOSED
-        closingDate: jobData.closingDate || '2026-12-31',
+        closingDate: jobData.closingDate || `${new Date().getFullYear()}-12-31`,
         publishedAt: new Date().toISOString(),
         createdBy: AuthGuard.userProfile?.displayName || 'HR Recruiter',
         createdAt: new Date().toISOString(),
@@ -172,7 +172,7 @@ const recruitmentService = {
         openings: Number(jobData.openings) || 1,
         salaryRange: jobData.salaryRange || '₹8,00,000 – ₹12,00,000',
         description: jobData.description || '',
-        closingDate: jobData.closingDate || '2026-12-31',
+        closingDate: jobData.closingDate || `${new Date().getFullYear()}-12-31`,
         updatedAt: new Date().toISOString()
       };
       await db.collection('jobPositions').doc(jobId).update(payload);
@@ -594,9 +594,9 @@ const recruitmentService = {
         branch: data.branch || 'HQ - Mumbai',
         annualCtc: Number(data.annualCtc) || 1200000,
         monthlyGross: Math.round((Number(data.annualCtc) || 1200000) / 12),
-        joiningDate: data.joiningDate || '2026-11-01',
+        joiningDate: data.joiningDate || '',
         offerDate: new Date().toISOString().slice(0, 10),
-        expiryDate: data.expiryDate || '2026-10-15',
+        expiryDate: data.expiryDate || '',
         status: 'PENDING_APPROVAL', // DRAFT, PENDING_APPROVAL, APPROVED, SENT, ACCEPTED, REJECTED
         createdBy: AuthGuard.userProfile?.displayName || 'HR Lead',
         createdAt: new Date().toISOString(),

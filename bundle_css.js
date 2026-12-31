@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const baseDir = 'D:/AYAN/HRMS';
+const baseDir = __dirname;
 const cssFiles = [
   'css/variables.css',
   'css/global.css',

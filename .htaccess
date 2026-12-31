@@ -7,7 +7,7 @@
 Options -Indexes
 
 # 2. Block Direct Access to Sensitive Files (.env, .git, .sql, .md, .log, .json config)
-<FilesMatch "^(\.env|\.git|\.htaccess|.*\.sql|.*\.md|.*\.log|package\.json|package-lock\.json)$">
+<FilesMatch "^(\.env.*|\.git.*|\.htaccess|.*\.(sql|md|log|zip|bat|rules)|package\.json|package-lock\.json|bundle_css\.js)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -21,8 +21,13 @@ Options -Indexes
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Route Firebase / Hostinger Auth Action URLs to branded reset-password.html
-    RewriteRule ^__/auth/action/?$ reset-password.html [L,QSA]
+    # Pass the sign-in token on to PHP
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Old files that must never run again, in case a copy is still on the server
+    # (the same list for hostinger_backend is in its own .htaccess)
+    RewriteRule ^update\.php$ - [F,L]
+    RewriteRule ^(desktop-agent|docs)/ - [F,L]
 
     # Map hostinger-backend (hyphen) to hostinger_backend (underscore) seamlessly
     RewriteRule ^hostinger-backend/(.*)$ hostinger_backend/$1 [L,QSA]

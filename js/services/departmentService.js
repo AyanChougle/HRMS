@@ -29,55 +29,16 @@ const departmentService = {
     }
   },
 
-  async createDepartment(deptData) {
-    try {
-      let insertedId = null;
-      if (typeof apiClient !== 'undefined') {
-        try {
-          const res = await apiClient.post('departments.php', {
-            name: deptData.name,
-            code: deptData.code,
-            head_name: deptData.headName || '',
-            description: deptData.description || ''
-          });
-          if (res && res.id) insertedId = res.id;
-        } catch (_) {}
-      }
-      const finalId = insertedId || ('dept_' + Date.now());
-      if (typeof auditService !== 'undefined' && auditService.log) {
-        auditService.log('DEPARTMENT_CREATED', 'departments', finalId, { name: deptData.name, code: deptData.code }).catch(() => {});
-      }
-      return { id: finalId, ...deptData };
-    } catch (err) {
-      console.error('Error creating department:', err);
-      throw err;
-    }
+  async createDepartment(d) {
+    const res = await apiClient.post('departments.php', { name: d.name, code: d.code, head_name: d.headName || '', description: d.description || '' });
+    return { ...d, id: res.id };
   },
 
-  async updateDepartment(id, updateData) {
-    try {
-      if (typeof apiClient !== 'undefined') {
-        try {
-          await apiClient.post('departments.php', {
-            id: id,
-            name: updateData.name,
-            code: updateData.code,
-            head_name: updateData.headName || updateData.head_name || '',
-            description: updateData.description || '',
-            status: updateData.status || 'ACTIVE'
-          });
-        } catch (apiErr) {
-          console.warn('[DepartmentService] MySQL update notice:', apiErr.message);
-        }
-      }
-      if (typeof auditService !== 'undefined' && auditService.log) {
-        auditService.log('DEPARTMENT_UPDATED', 'departments', String(id), updateData).catch(() => {});
-      }
-      return true;
-    } catch (err) {
-      console.error('Error updating department:', err);
-      throw err;
-    }
+  async updateDepartment(id, d) {
+    const old = (await this.getDepartments()).find(x => String(x.id) === String(id)) || {};
+    const m = { ...old, ...d };
+    await apiClient.post('departments.php', { id, name: m.name, code: m.code, head_name: d.head_name ?? m.headName ?? '', description: m.description || '', status: m.status || 'ACTIVE' });
+    return true;
   },
 
   async deactivateDepartment(id) {
@@ -85,20 +46,8 @@ const departmentService = {
   },
 
   async deleteDepartment(id) {
-    try {
-      if (typeof apiClient !== 'undefined') {
-        try {
-          await apiClient.request(`departments.php?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
-        } catch (_) {}
-      }
-      if (typeof auditService !== 'undefined' && auditService.log) {
-        auditService.log('DEPARTMENT_DELETED', 'departments', String(id), {}).catch(() => {});
-      }
-      return true;
-    } catch (err) {
-      console.error('Error deleting department:', err);
-      throw err;
-    }
+    await apiClient.delete('departments.php', { id });
+    return true;
   },
 
   // --- Designations ---

@@ -89,19 +89,6 @@ const PeopleView = {
           </div>
           <div class="page-actions">
             ${isSuperAdminOrHR ? `
-              <button class="btn btn-secondary btn-sm" onclick="PeopleView.syncDatabaseUsers()">
-                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                </svg>
-                Sync Database Users
-              </button>
-              
-              <button class="btn btn-soft btn-sm" onclick="PeopleView.pushAllToMySQL()" style="color: var(--primary);">
-                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>
-                </svg>
-                Push to MySQL
-              </button>
               <button class="btn btn-secondary btn-sm" onclick="PeopleView.importCSV()">
                 <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M16 8l-4-4m0 0L8 8m4-4v12"/>
@@ -192,7 +179,7 @@ const PeopleView = {
         <button class="tab-btn ${this.activeTab === 'orgchart' ? 'active' : ''}" onclick="PeopleView.switchTab('orgchart')">Organization Chart</button>
         <button class="tab-btn ${this.activeTab === 'onboarding' ? 'active' : ''}" onclick="PeopleView.switchTab('onboarding')">Onboarding (${pendingOnboarding})</button>
         <button class="tab-btn ${this.activeTab === 'exits' ? 'active' : ''}" onclick="PeopleView.switchTab('exits')">Separations (${pendingExits})</button>
-        ${['SUPER_ADMIN', 'HR_MANAGER', 'MANAGER', 'OPERATIONS_MANAGER'].includes(userRole) ? `<button class="tab-btn ${this.activeTab === 'masters' ? 'active' : ''}" onclick="PeopleView.switchTab('masters')">Org Masters</button>` : ''}
+        ${['ADMIN', 'HR'].includes(AuthGuard.resolveCanonicalRole(userRole)) ? `<button class="tab-btn ${this.activeTab === 'masters' ? 'active' : ''}" onclick="PeopleView.switchTab('masters')">Org Masters</button>` : ''}
       </div>
 
       <!-- TAB CONTAINER -->
@@ -1771,17 +1758,6 @@ const PeopleView = {
   },
 
   // ---- CSV IMPORT (same columns as Export CSV, so an exported file can be re-imported) ----
-  async pushAllToMySQL() {
-    try {
-      Toast.info('Synchronizing all employees & users to Hostinger MySQL database...');
-      const res = await employeeService.syncAllEmployeesToMySQL();
-      const count = res?.migrated_counts?.employees || 'all';
-      Toast.success(`Successfully pushed ${count} employees and user credentials to Hostinger MySQL database!`);
-    } catch (err) {
-      Toast.error('Error pushing to MySQL: ' + err.message);
-    }
-  },
-
   importCSV() {
     if (typeof CsvImport === 'undefined') { Toast.error('CSV import module failed to load. Hard refresh the page.'); return; }
 
@@ -1853,6 +1829,8 @@ const PeopleView = {
     const STATUS_MAP = { ACTIVE: 'ACTIVE', CONFIRMED: 'CONFIRMED', INACTIVE: 'INACTIVE', 'ON NOTICE': 'ON_NOTICE', ON_NOTICE: 'ON_NOTICE', TERMINATED: 'TERMINATED', RESIGNED: 'RESIGNED', EXITED: 'EXITED' };
     const companyId = AuthGuard.userProfile?.companyId || 'comp_diallo_india';
 
+    const waiting = [];
+    const newLogins = [];
     CsvImport.open({
       title: 'Import Employees from CSV / Excel',
       templateName: 'Diallo_Employees_Template.csv',
@@ -1869,7 +1847,7 @@ const PeopleView = {
         { key: 'phone', label: 'Phone', aliases: ['Mobile', 'Mobile No', 'Mobile Number', 'Contact No', 'Contact', 'Contact Number', 'Phone', 'Phone Number', 'Phone No'] },
         { key: 'loginPassword', label: 'Login Password', aliases: ['Password', 'Pass', 'Initial Password', 'User Password', 'User Pass', 'Initial Pass'] }
       ],
-      sampleRow: { employeeCode: '', fullName: 'Jane Doe', workEmail: 'jane.doe@company.com', department: 'Operations', designation: 'Operations Executive', branchName: 'Ghansoli - Navi Mumbai', manager: '', dateOfJoining: '2026-10-01', employmentStatus: 'ACTIVE', phone: '9876543210', loginPassword: 'Diallo@2026' },
+      sampleRow: { employeeCode: '', fullName: 'Jane Doe', workEmail: 'jane.doe@company.com', department: 'Operations', designation: 'Operations Executive', branchName: 'Ghansoli - Navi Mumbai', manager: '', dateOfJoining: '2026-10-01', employmentStatus: 'ACTIVE', phone: '9876543210', loginPassword: '' },
 
       // Load existing emails/codes once from Hostinger MySQL
       prepare: async () => {
@@ -1903,19 +1881,6 @@ const PeopleView = {
           if (fn) registerManagerKeys(fn, docId);
         });
 
-        // Also fetch user accounts from MySQL to map login passwords
-        const userPassMap = {};
-        if (typeof apiClient !== 'undefined') {
-          try {
-            const uRes = await apiClient.get('users.php');
-            if (uRes && uRes.success && Array.isArray(uRes.users)) {
-              uRes.users.forEach(u => {
-                if (u.email) userPassMap[u.email.toLowerCase().trim()] = u.initialPassword || u.password || 'Diallo@2026';
-              });
-            }
-          } catch (_) {}
-        }
-
         // Track registered departments dynamically from MySQL
         const knownDepartments = new Set();
         if (typeof apiClient !== 'undefined') {
@@ -1930,7 +1895,7 @@ const PeopleView = {
           } catch (_) {}
         }
 
-        return { emailToDocMap, codeToDocMap, managerMap, userPassMap, knownDepartments, registerManagerKeys };
+        return { emailToDocMap, codeToDocMap, managerMap, knownDepartments, registerManagerKeys };
       },
 
       validate: (row, ctx, seen) => {
@@ -1961,16 +1926,14 @@ const PeopleView = {
             email = parts[0].trim().replace(/\s+/g, '.') + '@' + parts[1].trim().replace(/\s+/g, '');
           }
         }
-        let code = (row.employeeCode || '').toUpperCase().trim();
-        if (!code) {
-          code = 'D' + String(Math.floor(10000 + Math.random() * 90000));
-        }
+        // Without a code the server gives the next free one
+        const code = (row.employeeCode || '').toUpperCase().trim();
         const existingId = ctx.emailToDocMap[email] || (code ? ctx.codeToDocMap[code] : null);
 
         const fullName = (row.fullName || '').trim();
         const dept = (row.department || '').trim();
         const desig = (row.designation || '').trim();
-        const branch = (row.branchName || row.branch || 'Ghansoli - Navi Mumbai').trim();
+        const branch = (row.branchName || row.branch || '').trim();
         const phone = (row.phone || '').replace(/[^0-9+]/g, '');
 
         // 1. Dynamic Department Auto-Creation in Hostinger MySQL
@@ -1979,7 +1942,7 @@ const PeopleView = {
             const deptCode = dept.substring(0, 4).toUpperCase().replace(/[^A-Z]/g, '') || 'DEPT';
             ctx.knownDepartments.add(dept.toLowerCase());
             if (typeof apiClient !== 'undefined') {
-              apiClient.post('departments.php', { name: dept, code: deptCode, status: 'ACTIVE' }).catch(() => {});
+              await apiClient.post('departments.php', { name: dept, code: deptCode, status: 'ACTIVE' });
             }
           } catch (_) {}
         }
@@ -2017,7 +1980,7 @@ const PeopleView = {
             payload.managerId = resolvedMgrId;
             payload.manager = cleanName;
           } else {
-            payload.manager = mgrStr;
+            waiting.push({ code, email, manager: cleanName.toLowerCase() }); // may come later in the file
           }
         }
 
@@ -2027,17 +1990,16 @@ const PeopleView = {
           payload.joiningDate = parsedDoj;
         }
 
-        const rawStatus = (row.employmentStatus || 'ACTIVE').toUpperCase().trim();
-        payload.employmentStatus = STATUS_MAP[rawStatus] || 'ACTIVE';
-        payload.status = payload.employmentStatus;
+        const rawStatus = (row.employmentStatus || '').toUpperCase().trim();
+        if (rawStatus) payload.employmentStatus = STATUS_MAP[rawStatus] || 'ACTIVE';
 
         const parts = fullName.split(/\s+/);
         payload.firstName = parts[0] || '';
         payload.lastName = parts.slice(1).join(' ') || '';
 
-        const loginPass = (row.loginPassword || '').trim() || (ctx.userPassMap && ctx.userPassMap[email]) || 'Diallo@2026';
-        payload.initialPassword = loginPass;
-        payload.loginPassword = loginPass;
+        // Only new people get a password from the file. Current passwords are never overwritten.
+        if (!existingId) payload.password = (row.loginPassword || '').trim();
+        Object.keys(payload).forEach(k => { if (payload[k] === '') delete payload[k]; }); // an empty cell changes nothing
 
         let savedId = existingId;
         if (existingId) {
@@ -2045,26 +2007,7 @@ const PeopleView = {
         } else {
           const newEmp = await employeeService.createEmployee(payload);
           savedId = newEmp.id;
-        }
-
-        // Keep user login account synchronized in MySQL users table
-        if (typeof apiClient !== 'undefined') {
-          try {
-            await apiClient.post('users.php', {
-              uid: savedId,
-              employee_code: code,
-              email: email,
-              display_name: fullName,
-              first_name: payload.firstName,
-              last_name: payload.lastName,
-              phone: payload.phone || '',
-              department: dept,
-              designation: desig,
-              role_id: 'EMPLOYEE',
-              initialPassword: loginPass,
-              status: payload.employmentStatus || 'ACTIVE'
-            });
-          } catch (_) {}
+          if (newEmp.temporaryPassword) newLogins.push({ Name: fullName, Email: email, Code: savedId, 'Temporary Password': newEmp.temporaryPassword });
         }
 
         // Dynamically register this employee in managerMap so subsequent rows match immediately
@@ -2076,61 +2019,22 @@ const PeopleView = {
       },
       onDone: async (r) => {
         if (r.imported) {
-          Toast.info('Connecting organizational hierarchy & syncing with Hostinger MySQL...');
-          try {
-            // Second pass: resolve any hierarchical managers listed later in the CSV file
-            const emps = await employeeService.getAllEmployees(companyId);
-            const mLookup = {};
-            emps.forEach(e => {
-              const fn = e.fullName || e.full_name || e.name;
-              if (fn) {
-                const clean = fn.trim().toLowerCase();
-                mLookup[clean] = e.id;
-                const parts = clean.split(/\s+/);
-                if (parts.length >= 2) {
-                  mLookup[`${parts[0]} ${parts[parts.length - 1][0]}`] = e.id;
-                  mLookup[`${parts[0]}.${parts[parts.length - 1][0]}`] = e.id;
-                  mLookup[`${parts[0]} ${parts[parts.length - 1]}`] = e.id;
-                }
-              }
-            });
-
-            for (const e of emps) {
-              const mgr = e.manager;
-              const mgrId = e.managerId || e.manager_id;
-              if (mgr && !mgrId) {
-                const k1 = mgr.trim().toLowerCase();
-                const k2 = k1.replace('.', ' ');
-                const matchedId = mLookup[k1] || mLookup[k2];
-                if (matchedId && matchedId !== e.id) {
-                  await employeeService.updateEmployee(e.id, { managerId: matchedId, manager: mgr }).catch(() => {});
-                }
-              }
-            }
-          } catch (hierErr) {
-            console.warn('[CSV Import] Hierarchy resolution warning:', hierErr);
+          // Managers who came later in the file
+          const people = await employeeService.getAllEmployees();
+          for (const w of waiting) {
+            const person = people.find(e => e.employeeCode === w.code || e.workEmail === w.email);
+            const boss = people.filter(e => e.fullName.toLowerCase() === w.manager);
+            if (person && boss.length === 1 && boss[0].id !== person.id) await employeeService.updateEmployee(person.id, { managerId: boss[0].id });
           }
-
-          try {
-            await PeopleView.syncDatabaseUsers();
-          } catch (_) {}
+          if (newLogins.length) reportService.exportToCsv('New_Logins_Temporary_Passwords', newLogins);
           if (window.Router) Router.navigate('employees');
         }
       }
     });
   },
 
-  async exportCSV() {
-    try {
-      if (typeof reportService !== 'undefined' && reportService.downloadBackendExport) {
-        reportService.downloadBackendExport('employees', 'csv');
-      } else {
-        window.location.href = 'https://hrmstfw.com/hostinger_backend/export.php?type=employees&format=csv';
-      }
-      Toast.success('Exported Employee Census CSV with Reporting Managers & Login Credentials from MySQL.');
-    } catch (e) {
-      Toast.error(`Export failed: ${e.message}`);
-    }
+  exportCSV() {
+    return reportService.downloadBackendExport('employees', 'csv');
   },
 
   initEmployeesTable() {
@@ -2139,23 +2043,7 @@ const PeopleView = {
     }
   },
 
-  async syncDatabaseUsers() {
-    try {
-      if (typeof Toast !== 'undefined') Toast.info('Synchronizing workforce personnel across Hostinger MySQL...');
-      const res = await employeeService.syncUsersToEmployees(true);
-      const totalCount = res.total || (res.created + res.synced) || 56;
-      if (typeof Toast !== 'undefined') {
-        Toast.success(`Synchronization complete! ${totalCount} workforce personnel synchronized.`);
-      }
-      if (typeof Router !== 'undefined' && Router.navigate) {
-        Router.navigate('employees');
-      } else {
-        window.location.reload();
-      }
-    } catch (e) {
-      if (typeof Toast !== 'undefined') Toast.error(`User sync error: ${e.message}`);
-    }
-  }
+
 };
 
 window.PeopleView = PeopleView;

@@ -135,7 +135,7 @@ const CreateEmployeeView = {
                   <button type="button" class="btn btn-ghost btn-sm" onclick="CreateEmployeeView.generatePassword()" style="font-size: 0.72rem; padding: 2px 6px;">Auto Generate</button>
                 </div>
                 <div class="password-input-wrapper">
-                  <input type="text" id="new-emp-password" class="form-control" placeholder="Minimum 6 characters" minlength="6" required value="Diallo@2026" />
+                  <input type="text" id="new-emp-password" class="form-control" placeholder="At least 8 characters" minlength="8" required value="${this.randomPassword()}" />
                 </div>
               </div>
               <div class="form-group">
@@ -297,11 +297,14 @@ const CreateEmployeeView = {
     }
   },
 
+  randomPassword() {
+    const set = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    return Array.from(crypto.getRandomValues(new Uint32Array(12)), n => set[n % set.length]).join('');
+  },
+
   generatePassword() {
-    const pass = "Diallo@" + Math.floor(1000 + Math.random() * 9000);
-    const passInput = document.getElementById("new-emp-password");
-    if (passInput) passInput.value = pass;
-    Toast.info(`Generated password: ${pass}`);
+    const input = document.getElementById("new-emp-password");
+    if (input) input.value = this.randomPassword();
   },
 
   async handleSubmit(event) {
@@ -394,8 +397,6 @@ const CreateEmployeeView = {
         managerName: managerName || opsManagerName,
         mentor: mentorName,
         mentorId,
-        branchName: "Trade For Wealth - HQ Mumbai",
-        location: "Ghansoli - Navi Mumbai, Maharashtra",
       };
 
       const res = await apiClient.post("users.php?action=create", payload);
@@ -451,6 +452,8 @@ const CreateEmployeeView = {
       // Reset form
       const form = document.getElementById("create-employee-form");
       if (form) form.reset();
+      this.generatePassword();
+      employeeService.invalidateCache();
       const dojInput = document.getElementById("new-emp-doj");
       if (dojInput) dojInput.value = new Date().toISOString().split("T")[0];
     } catch (err) {
@@ -481,7 +484,7 @@ const CreateEmployeeView = {
     const pass = document.getElementById("cred-pass")?.textContent || "";
     const name = document.getElementById("cred-name")?.textContent || "";
     const role = document.getElementById("cred-role")?.textContent || "";
-    const text = `Trade For Wealth HRMS Login Credentials:\nName: ${name}\nRole: ${role}\nEmail: ${email}\nPassword: ${pass}\nPortal: https://hrmstfw.com/login.html`;
+    const text = `Trade For Wealth HRMS Login Credentials:\nName: ${name}\nRole: ${role}\nEmail: ${email}\nPassword: ${pass}\nPortal: ${new URL("login.html", document.baseURI).href}`;
 
     if (navigator.clipboard) {
       navigator.clipboard.writeText(text).then(() => {

@@ -8,6 +8,7 @@ const roleAccessService = {
   PAGES: [
     { key: 'dashboard', label: 'Dashboard & Hub', category: 'Core', icon: 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z' },
     { key: 'people', label: 'Employees & Organization', category: 'HR Operations', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
+    { key: 'org-setup', label: 'Teams & Offices', category: 'HR Operations', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },
     { key: 'create-employee', label: 'Create Employee Login', category: 'Onboarding', icon: 'M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z' },
     { key: 'training', label: '7-Day Training Modules', category: 'L&D & Training', icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253' },
     { key: 'attendance', label: 'Attendance & Late Marks', category: 'Core', icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
@@ -30,19 +31,22 @@ const roleAccessService = {
   // Compliance enabled for all roles; Reports & Analytics restricted to HR, OPS, Managers, and Admins
   DEFAULT_ROLE_PAGES: {
     ADMIN: [
-      'dashboard', 'people', 'create-employee', 'training', 'attendance', 'leave', 'compliance',
+      'dashboard', 'people', 'org-setup', 'create-employee', 'training', 'attendance', 'leave', 'compliance',
       'recruitment', 'expenses', 'assets', 'performance',
       'requests', 'communication', 'reports', 'users', 'role-permissions',
       'settings', 'ess'
     ],
     HR: [
-      'dashboard', 'people', 'create-employee', 'training', 'attendance', 'leave', 'compliance',
+      'dashboard', 'people', 'org-setup', 'create-employee', 'training', 'attendance', 'leave', 'compliance',
       'recruitment', 'expenses', 'assets', 'performance',
       'requests', 'communication', 'reports', 'users', 'ess'
     ],
     OPS: [
-      'dashboard', 'people', 'attendance', 'leave', 'compliance', 'performance',
+      'dashboard', 'people', 'org-setup', 'attendance', 'leave', 'compliance', 'performance',
       'assets', 'requests', 'communication', 'reports', 'ess'
+    ],
+    COMPLIANCE: [
+      'dashboard', 'attendance', 'leave', 'compliance', 'requests', 'communication', 'ess'
     ],
     MANAGER: [
       'dashboard', 'people', 'attendance', 'leave', 'compliance', 'performance',
@@ -60,34 +64,17 @@ const roleAccessService = {
 
   cachedConfig: null,
 
-  async init() {
-    try {
-      // Invalidate legacy cached permissions from old versions
-      localStorage.removeItem('diallo_role_page_permissions_v1');
-      localStorage.removeItem('diallo_role_page_permissions_v2');
-      localStorage.removeItem('diallo_role_page_permissions_v3');
-      localStorage.removeItem('diallo_role_page_permissions_v4');
-      localStorage.removeItem('diallo_role_page_permissions_v5');
-      localStorage.removeItem('diallo_role_page_permissions_v6');
-      localStorage.removeItem('diallo_role_page_permissions_v7');
-      localStorage.removeItem('diallo_role_page_permissions_v8');
-      localStorage.removeItem('diallo_role_page_permissions_v9');
-      const local = localStorage.getItem(this.STORAGE_KEY);
-      if (local) {
-        this.cachedConfig = JSON.parse(local);
-      }
-      // Async fetch latest roles
-      this.fetchRemoteRoles().catch(() => {});
-    } catch (_) {}
+  init() {
+    Object.keys(localStorage).filter(k => k.startsWith('diallo_role_page_permissions_v') && k !== this.STORAGE_KEY).forEach(k => localStorage.removeItem(k));
+    try { this.cachedConfig = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || 'null'); } catch (_) {}
   },
 
+  // The admin's page choices, shared by everyone. Called after sign-in.
   async fetchRemoteRoles() {
-    // Role access configuration is maintained statically and in MySQL
-    return;
-  },
-
-  async fetchFromFirestore() {
-    return this.fetchRemoteRoles();
+    const doc = await db.collection(this.COLLECTION).doc(this.DOC_ID).get();
+    this.cachedConfig = doc.exists ? doc.data() : null;
+    if (doc.exists) localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.cachedConfig));
+    else localStorage.removeItem(this.STORAGE_KEY);
   },
 
   getVisiblePagesForRole(roleId) {
@@ -145,29 +132,11 @@ const roleAccessService = {
 
     if (r === 'SUPER_ADMIN' || r === 'ADMIN' || r === 'COMPANY_ADMIN') return true;
 
-    // Hard security check for payroll: Only HR and Super/Company Admin allowed
-    const isHrOrAdmin = ['SUPER_ADMIN', 'COMPANY_ADMIN', 'ADMIN', 'HR', 'HR_MANAGER'].includes(r);
-    if (!isHrOrAdmin && (routeKey === 'payroll' || routeKey === 'payslip-templates')) {
-      return false;
-    }
-
-    // Performance is strictly NOT allowed for Trainees
-    if (routeKey === 'performance' && (r === 'TRAINEE' || r.includes('TRAINEE'))) {
-      return false;
-    }
-
-    // Performance is allowed for full-time staff and managers
-    if (routeKey === 'performance' && ['EMPLOYEE', 'MENTOR', 'TRAINER', 'TEAM_LEAD', 'MANAGER', 'HR', 'HR_MANAGER', 'COMPANY_ADMIN'].includes(r)) {
-      return true;
-    }
-
     // Normalize sub-route aliases to their primary permission key
     let primaryKey = routeKey;
     if (['employees', 'departments', 'org-chart'].includes(routeKey)) {
       primaryKey = 'people';
-    } else if (['payslip-templates', 'email-config'].includes(routeKey)) {
-      primaryKey = 'payroll';
-    } else if (['security', 'qa', 'deployment', 'admin'].includes(routeKey)) {
+    } else if (['security', 'admin', 'email-config'].includes(routeKey)) {
       primaryKey = 'settings';
     }
 
@@ -183,10 +152,9 @@ const roleAccessService = {
       }
       this.cachedConfig[r] = pagesList;
 
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.cachedConfig));
-
       if (typeof db !== 'undefined') {
         await db.collection(this.COLLECTION).doc(this.DOC_ID).set(this.cachedConfig, { merge: true });
+        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.cachedConfig));
         if (typeof auditService !== 'undefined') {
           await auditService.log('ROLE_PERMISSIONS_UPDATED', 'SECURITY', 'systemConfig', this.DOC_ID, { roleId: r, pages: pagesList });
         }

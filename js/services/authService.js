@@ -55,6 +55,11 @@ const authService = {
           companyName: mUser.company_name || 'Diallo India Private Limited',
           branchName: mUser.branch_name || 'Ghansoli - Navi Mumbai',
           status: mUser.status || 'ACTIVE',
+          mustChangePassword: !!Number(mUser.must_change_password || 0),
+          dateOfJoining: mUser.date_of_joining || '',
+          branchId: mUser.branch_id || null,
+          managerId: mUser.manager_id || null,
+          manager: mUser.manager || '',
           token: resp.token || '',
           authenticatedAt: Date.now()
         };
@@ -90,13 +95,6 @@ const authService = {
     } catch (err) {
       console.error('[authService] Sign in error:', err);
       let errorMsg = err.message || 'Authentication failed. Please verify your network connection.';
-      if (errorMsg.includes('401') || errorMsg.includes('Invalid')) {
-        errorMsg = 'Invalid email or password. Please verify your credentials.';
-      } else if (errorMsg.includes('deactivated') || errorMsg.includes('blocked')) {
-        errorMsg = 'Account access blocked. Please contact your organization administrator.';
-      } else if (errorMsg.includes('throttled') || errorMsg.includes('Too many')) {
-        errorMsg = 'Too many failed login attempts. Please wait 5 minutes before trying again.';
-      }
       return { success: false, error: errorMsg };
     }
   },
@@ -127,6 +125,11 @@ const authService = {
           companyName: mUser.company_name || 'Diallo India Private Limited',
           branchName: mUser.branch_name || 'Ghansoli - Navi Mumbai',
           status: mUser.status || 'ACTIVE',
+          mustChangePassword: !!Number(mUser.must_change_password || 0),
+          dateOfJoining: mUser.date_of_joining || '',
+          branchId: mUser.branch_id || null,
+          managerId: mUser.manager_id || null,
+          manager: mUser.manager || '',
           authenticatedAt: Date.now()
         };
 
@@ -204,8 +207,7 @@ const authService = {
       if (resp && resp.success) {
         return {
           success: true,
-          message: resp.message || `Password reset link sent to ${cleanEmail}`,
-          resetUrl: resp.reset_url || null
+          message: resp.message || 'If this email has an account, a reset link is on its way.'
         };
       }
       return { success: false, error: resp?.error || 'Failed to send password reset request.' };
@@ -233,8 +235,8 @@ const authService = {
     if (!token || !newPassword) {
       return { success: false, error: 'Token and new password are required.' };
     }
-    if (newPassword.length < 6) {
-      return { success: false, error: 'Password must be at least 6 characters long.' };
+    if (newPassword.length < 8) {
+      return { success: false, error: 'Password must be at least 8 characters long.' };
     }
 
     try {
@@ -249,6 +251,10 @@ const authService = {
     } catch (err) {
       return { success: false, error: err.message || 'Password update failed.' };
     }
+  },
+
+  async changePassword(currentPassword, newPassword) {
+    return apiClient.post('auth.php?action=change_password', { current_password: currentPassword, new_password: newPassword });
   },
 
   // 7. Get Current User Object

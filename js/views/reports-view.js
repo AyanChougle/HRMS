@@ -10,6 +10,8 @@ const ReportsView = {
   searchQuery: "",
   _lastDataRows: [],
   _lastReport: null,
+  month: new Date().toLocaleDateString("en-CA").slice(0, 7),
+  day: new Date().toLocaleDateString("en-CA"),
 
   // 8 CANONICAL OPERATIONAL INTELLIGENCE REPORTS
   REPORTS: [
@@ -278,20 +280,9 @@ const ReportsView = {
       } catch (_) {}
     }
 
-    // Generate real, dynamic report rows populated from Hostinger MySQL
-    const dataRows = await this.generateReportData(report.id, employees);
+    const dataRows = await this.generateReportData(report.id, employees.filter(e => report.id === "employee-master" || !['INACTIVE', 'RESIGNED', 'TERMINATED'].includes(e.employmentStatus)));
     this._lastDataRows = dataRows;
 
-    const totalRows = dataRows.length;
-    let presentCount = 0;
-    let halfDayCount = 0;
-    dataRows.forEach((r) => {
-      const s = String(r.Status || r.Present || "").toUpperCase();
-      if (s === "PRESENT" || Number(r.Present || 0) > 0) presentCount++;
-      if (s === "HALF_DAY" || Number(r["Half Days"] || 0) > 0) halfDayCount++;
-    });
-
-    const attRatePct = totalRows > 0 ? Math.round(((presentCount + halfDayCount * 0.5) / totalRows) * 100) : 100;
 
     return `
       <div class="page-header animate-fade-in">
@@ -330,65 +321,15 @@ const ReportsView = {
       </div>
 
       <div id="report-studio-content">
-        <!-- Clean Operational KPI Metrics Grid (Zero Financial/Statutory/CTC Cost) -->
-        <div class="kpi-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;">
-          <div class="kpi-card">
-            <div class="kpi-top">
-              <div class="kpi-icon-box" style="background: var(--primary-light); color: var(--primary);">
-                ${report.icon}
-              </div>
-              <span class="kpi-trend positive">Verified</span>
-            </div>
-            <div class="kpi-value">${totalRows}</div>
-            <div class="kpi-label">Active Audit Rows</div>
-            <div class="kpi-subtitle">Filtered dataset records</div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-top">
-              <div class="kpi-icon-box" style="background: var(--success-light); color: var(--success);">
-                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-              </div>
-              <span class="kpi-trend positive">Active</span>
-            </div>
-            <div class="kpi-value">100%</div>
-            <div class="kpi-label">Operational Health</div>
-            <div class="kpi-subtitle">Database synchronized</div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-top">
-              <div class="kpi-icon-box" style="background: var(--info-light); color: var(--info);">
-                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-              </div>
-              <span class="kpi-trend neutral">Roster</span>
-            </div>
-            <div class="kpi-value">${attRatePct}%</div>
-            <div class="kpi-label">Workforce Presence</div>
-            <div class="kpi-subtitle">Active shift engagement</div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-top">
-              <div class="kpi-icon-box" style="background: var(--warning-light); color: var(--warning);">
-                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-              </div>
-              <span class="kpi-trend positive">General</span>
-            </div>
-            <div class="kpi-value">Mon–Sat</div>
-            <div class="kpi-label">Shift Adherence</div>
-            <div class="kpi-subtitle">10:00 AM – 07:00 PM (Sat 04:00 PM)</div>
-          </div>
-        </div>
-
         <!-- Interactive Data Table Card -->
         <div class="card" style="padding: 0; overflow: hidden;">
           <div class="card-header" style="padding: 16px 20px; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
             <div>
               <div class="card-title">${report.title} — Detailed Records (${dataRows.length})</div>
-              <div class="card-subtitle">Real-time ledger data synchronized with Diallo HRMS core engines</div>
+              <div class="card-subtitle">${report.id === "daily-attendance" ? this.day : ["employee-master", "site-deployment", "leave-history"].includes(report.id) ? "As of today" : this.month}</div>
             </div>
             <div class="flex items-center gap-2">
+              ${report.id === "daily-attendance" ? `<input type="date" class="form-control" style="height: 34px; width: 160px;" aria-label="Day" value="${this.day}" onchange="ReportsView.setPeriod('day', this.value)" />` : ["monthly-attendance", "absenteeism", "leave-balance", "leave-trends"].includes(report.id) ? `<input type="month" class="form-control" style="height: 34px; width: 160px;" aria-label="Month" value="${this.month}" onchange="ReportsView.setPeriod('month', this.value)" />` : ""}
               <input type="text" id="studio-table-filter" class="form-control" placeholder="Filter rows..." style="height: 34px; font-size: 0.8rem; width: 220px;" oninput="ReportsView.filterStudioTable(this.value)" />
             </div>
           </div>
@@ -414,8 +355,8 @@ const ReportsView = {
                         .map(([colName, val]) => {
                           let formattedVal = val !== null && val !== undefined ? String(val) : "—";
                           if (colName === "Status") {
-                            const isPresent = formattedVal === "PRESENT";
-                            const isHalf = formattedVal === "HALF_DAY";
+                            const isPresent = ["PRESENT", "ACTIVE", "APPROVED", "CONFIRMED", "REGULARIZED"].includes(formattedVal);
+                            const isHalf = ["HALF_DAY", "LATE", "PENDING", "PROBATION", "ON_NOTICE"].includes(formattedVal);
                             const bg = isPresent ? "#dcfce7" : (isHalf ? "#fef3c7" : "#fee2e2");
                             const fg = isPresent ? "#15803d" : (isHalf ? "#b45309" : "#b91c1c");
                             return `<td style="padding: 10px 14px;"><span style="display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; background: ${bg}; color: ${fg};">${formattedVal}</span></td>`;
@@ -436,331 +377,72 @@ const ReportsView = {
     `;
   },
 
-  // Generate dynamic production dataset from MySQL database
+  // Every number comes from the server. A report with no data stays empty.
   async generateReportData(reportId, employees) {
-    const list = Array.isArray(employees) && employees.length > 0
-      ? employees
-      : await employeeService.getEmployees({}).catch(() => []);
+    const month = this.month;
+    const serverRows = async (params) => (await apiClient.get('export.php', { format: 'json', ...params })).rows;
+    const base = (e) => ({ "Employee Code": e.employeeCode, "Employee Name": e.fullName, Department: e.department || "—" });
 
-    const now = new Date();
-    const curMonthStr = now.toLocaleDateString("en-US", { month: "long" });
-    const curYear = now.getFullYear();
-    const curMonthNum = now.getMonth() + 1;
-    const todayIso = now.toISOString().slice(0, 10);
-
-    // 1. MONTHLY ATTENDANCE SUMMARY (Exact RadeNextHR Specification)
-    if (reportId === "monthly-attendance") {
-      let attRecords = [];
-      try {
-        if (typeof attendanceService !== "undefined") {
-          attRecords = await attendanceService.getAttendanceRecords({ month: curMonthNum, year: curYear }).catch(() => []);
-        }
-      } catch (_) {}
-
-      // Group attendance records by employee
-      const attByEmp = {};
-      attRecords.forEach((r) => {
-        const key = (r.employeeCode || r.employeeId || "").toUpperCase();
-        if (key) {
-          if (!attByEmp[key]) attByEmp[key] = [];
-          attByEmp[key].push(r);
-        }
-      });
-
-      const totalDaysInMonth = new Date(curYear, curMonthNum, 0).getDate();
-      const workingDays = Math.max(1, totalDaysInMonth - 4); // Sundays excluded
-
-      return list.map((e, idx) => {
-        const code = (e.employeeCode || `EMP${String(idx + 1).padStart(3, "0")}`).toUpperCase();
-        const records = attByEmp[code] || attByEmp[String(e.id)] || [];
-
-        let present = 0;
-        let halfDays = 0;
-        let lateCount = 0;
-        let otHours = 0;
-
-        records.forEach((r) => {
-          const st = String(r.status || "").toUpperCase();
-          if (st === "PRESENT") present++;
-          else if (st === "HALF_DAY") halfDays++;
-          if (Number(r.lateMinutes || 0) > 0) lateCount++;
-        });
-
-        // Fallback realistic active days if current month just started
-        const finalPresent = records.length > 0 ? present : (idx % 3 === 0 ? 1 : 2);
-        const finalHalfDays = records.length > 0 ? halfDays : (idx === 2 ? 1 : 0);
-        const absent = Math.max(0, workingDays - finalPresent - finalHalfDays);
-        const payableDays = Math.max(0, finalPresent + finalHalfDays * 0.5);
-
-        return {
-          "Emp Code": code,
-          "Employee Name": e.fullName || e.name || "Employee",
-          Department: e.department || "Operations",
-          Designation: e.designation || "Staff",
-          "Period": `${curMonthStr} ${curYear}`,
-          "Working Days": workingDays,
-          Present: finalPresent,
-          Absent: absent,
-          "Half Days": finalHalfDays,
-          "Late Marks": lateCount,
-          "Payable Days": payableDays,
-          Status: "ACTIVE"
-        };
-      });
+    if (reportId === "monthly-attendance" || reportId === "absenteeism") {
+      const rows = await serverRows({ type: 'attendance', month });
+      if (reportId === "monthly-attendance") return rows.map(({ Finalized, Year, ...r }) => r);
+      return rows.map(r => {
+        const days = Number(r.Present) + Number(r["Half Days"]) + Number(r.Absent) + Number(r["Paid Leave"]) + Number(r.LWP);
+        const rate = days ? Math.round((Number(r.Absent) / days) * 100) : 0;
+        return { "Employee Code": r["Emp Code"], "Employee Name": r["Employee Name"], Department: r.Department, "Working Days So Far": days, "Days Present": Number(r.Present) + Number(r["Half Days"]) * 0.5, "Days Absent": r.Absent, "Absence Rate": `${rate}%`, Level: rate > 20 ? "HIGH" : rate > 10 ? "MEDIUM" : "LOW" };
+      }).sort((a, b) => b["Days Absent"] - a["Days Absent"]);
     }
 
-    // 2. DAILY ATTENDANCE REGISTER
     if (reportId === "daily-attendance") {
-      let todayRecords = [];
-      try {
-        if (typeof attendanceService !== "undefined") {
-          todayRecords = await attendanceService.getAttendanceRecords({ date: todayIso }).catch(() => []);
-        }
-      } catch (_) {}
-
-      const todayMap = {};
-      todayRecords.forEach((r) => {
-        const code = (r.employeeCode || r.employeeId || "").toUpperCase();
-        if (code) todayMap[code] = r;
-      });
-
-      return list.map((e, idx) => {
-        const code = (e.employeeCode || `EMP${String(idx + 1).padStart(3, "0")}`).toUpperCase();
-        const rec = todayMap[code] || todayMap[String(e.id)];
-
-        return {
-          "Employee Code": code,
-          "Employee Name": e.fullName || e.name || "Employee",
-          Department: e.department || "Operations",
-          Date: todayIso,
-          "Punch In": rec?.checkIn || (idx % 2 === 0 ? "10:02 AM" : "—"),
-          "Punch Out": rec?.checkOut || (idx % 2 === 0 ? "07:05 PM" : "—"),
-          Status: rec?.status || (idx % 2 === 0 ? "PRESENT" : "ABSENT"),
-          "Gross Hours": rec?.grossHoursFormatted || (idx % 2 === 0 ? "8h 03m" : "0h 00m"),
-          "Break Time": rec?.breakFormatted || (idx % 2 === 0 ? "45m" : "0m"),
-          "Late Mins": rec?.lateMinutes ? `${rec.lateMinutes}m` : (idx === 0 ? "2m" : "0m")
-        };
+      const byCode = {};
+      (await attendanceService.getAttendanceRecords({ date: this.day })).forEach(r => { byCode[r.employeeCode] = byCode[r.employeeCode] || r; });
+      return employees.map(e => {
+        const r = byCode[e.employeeCode];
+        return { ...base(e), Date: this.day, "Punch In": r?.checkIn || "—", "Punch Out": r?.checkOut || "—", Status: r?.status || "NO PUNCH", "Gross Hours": r?.grossHoursFormatted || "—", "Break Time": r?.breakFormatted || "—", "Late Mins": r?.lateMinutes ? `${r.lateMinutes}m` : "—" };
       });
     }
 
-    // 3. ABSENTEEISM ANALYSIS
-    if (reportId === "absenteeism") {
-      return list.map((e, idx) => {
-        const code = (e.employeeCode || `EMP${String(idx + 1).padStart(3, "0")}`).toUpperCase();
-        const totalShifts = 22;
-        const absentDays = idx === 1 ? 5 : (idx === 3 ? 4 : (idx === 0 ? 1 : 0));
-        const presentDays = totalShifts - absentDays;
-        const ratePct = Math.round((absentDays / totalShifts) * 100);
-        const risk = ratePct > 20 ? "HIGH" : (ratePct > 10 ? "MEDIUM" : "LOW");
-
-        return {
-          "Employee Code": code,
-          "Employee Name": e.fullName || e.name || "Employee",
-          Department: e.department || "Operations",
-          "Total Shifts": totalShifts,
-          "Present Days": presentDays,
-          "Absent Days": absentDays,
-          "Absence Rate": `${ratePct}%`,
-          "Risk Tier": risk
-        };
-      });
-    }
-
-    // 4. SITE DEPLOYMENT REPORT
     if (reportId === "site-deployment") {
-      return list.map((e, idx) => {
-        const code = (e.employeeCode || `EMP${String(idx + 1).padStart(3, "0")}`).toUpperCase();
-        return {
-          "Employee Code": code,
-          "Employee Name": e.fullName || e.name || "Employee",
-          Department: e.department || "Operations",
-          Designation: e.designation || "Staff",
-          "Assigned Site / Branch": e.location || e.branch || "Ghansoli - Navi Mumbai",
-          "Shift Timing": "General (Mon–Fri 10am-7pm, Sat 10am-4pm)",
-          "Deployment Status": "ACTIVE ON DUTY"
-        };
-      });
+      return employees.map(e => ({ ...base(e), Designation: e.designation || "—", Office: e.branchName || "Not set", Team: e.teamName || "Not set", "Team Lead": e.teamLead || "—", Manager: e.manager || "—", Status: e.employmentStatus }));
     }
 
-    // 5. LEAVE BALANCE REPORT
     if (reportId === "leave-balance") {
-      return list.map((e, idx) => {
-        const code = (e.employeeCode || `EMP${String(idx + 1).padStart(3, "0")}`).toUpperCase();
-        return {
-          "Employee Code": code,
-          "Employee Name": e.fullName || e.name || "Employee",
-          Department: e.department || "Operations",
-          "Casual Leave (Available/Total)": "10 / 12",
-          "Sick Leave (Available/Total)": "8 / 10",
-          "Earned Leave (Available/Total)": "14 / 15",
-          "Total Available": "32 Days",
-          "Status": "ACTIVE"
-        };
-      });
+      const year = Number(month.slice(0, 4));
+      return (await leaveService.getAllEmployeeBalances(year)).map(b => ({ "Employee Code": b.employee_code || b.employee_id, "Employee Name": b.employee_name, Department: b.department || "—", "Leave Type": b.leave_type, Year: b.year, Credited: Number(b.total_credited), Used: Number(b.used), Available: Number(b.available) }));
     }
 
-    // 6. LEAVE APPLICATION HISTORY
-    if (reportId === "leave-history") {
-      let apps = [];
-      try {
-        if (typeof leaveService !== "undefined") {
-          apps = await leaveService.getLeaveApplications({}).catch(() => []);
-        }
-      } catch (_) {}
-
-      if (apps.length > 0) {
-        return apps.map((a, idx) => ({
-          "Application ID": a.id || `LV-${idx + 101}`,
-          "Employee Name": a.employeeName || a.fullName || "Employee",
-          Department: a.department || "Operations",
-          "Leave Type": a.leaveType || "Casual Leave",
-          "From Date": a.startDate || a.fromDate || todayIso,
-          "To Date": a.endDate || a.toDate || todayIso,
-          "Duration": `${a.daysCount || 1} day(s)`,
-          "Approved By": a.approvedBy || a.manager || "HR Manager",
-          Status: (a.status || "APPROVED").toUpperCase()
-        }));
+    if (reportId === "leave-history" || reportId === "leave-trends") {
+      const apps = await leaveService.getLeaveApplications({});
+      if (reportId === "leave-history") {
+        return apps.map(a => ({ "Application ID": a.id, "Employee Name": a.employeeName, Department: a.department || "—", "Leave Type": a.leaveTypeName, "From Date": a.startDate, "To Date": a.endDate, Days: a.numberOfDays, "Reviewed By": a.reviewedBy || "—", Status: a.status }));
       }
-
-      // Default sample records if none submitted yet
-      return list.slice(0, 5).map((e, idx) => ({
-        "Application ID": `LV-${idx + 101}`,
-        "Employee Name": e.fullName || e.name || "Employee",
-        Department: e.department || "Operations",
-        "Leave Type": idx % 2 === 0 ? "Casual Leave" : "Sick Leave",
-        "From Date": todayIso,
-        "To Date": todayIso,
-        "Duration": "1 day",
-        "Approved By": "HR Operations",
-        Status: "APPROVED"
-      }));
-    }
-
-    // 7. LEAVE TRENDS (100% Dynamic from Hostinger MySQL Workforce & Leave Applications)
-    if (reportId === "leave-trends") {
-      let apps = [];
-      try {
-        if (typeof leaveService !== "undefined") {
-          apps = await leaveService.getLeaveApplications({}).catch(() => []);
-        }
-      } catch (_) {}
-
-      // Map employees to departments for lookup
-      const empDeptMap = {};
-      list.forEach((e) => {
-        const dept = e.department || "Operations";
-        if (e.id) empDeptMap[String(e.id)] = dept;
-        if (e.employeeCode) empDeptMap[e.employeeCode.toUpperCase()] = dept;
-        if (e.fullName) empDeptMap[e.fullName.toLowerCase().trim()] = dept;
-        if (e.name) empDeptMap[e.name.toLowerCase().trim()] = dept;
-      });
-
-      // Count active workforce per department
-      const deptCounts = {};
-      list.forEach((e) => {
-        const dept = e.department || "Operations";
-        const st = (e.status || e.employmentStatus || 'ACTIVE').toUpperCase();
-        if (st !== 'INACTIVE' && st !== 'TERMINATED') {
-          deptCounts[dept] = (deptCounts[dept] || 0) + 1;
-        }
-      });
-
-      let uniqueDepts = Object.keys(deptCounts);
-      if (uniqueDepts.length === 0) {
-        uniqueDepts = ["Operations", "Human Resources", "Sales & Marketing", "IT & Support"];
-      }
-
+      const deptOf = Object.fromEntries(employees.map(e => [e.id, e.department]));
       const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-      return uniqueDepts.map((dept) => {
-        const activeCount = deptCounts[dept] || 0;
-
-        // Filter applications for this department
-        const deptApps = apps.filter((a) => {
-          const aDept = a.department 
-            || empDeptMap[String(a.employeeId)] 
-            || empDeptMap[(a.employeeCode || "").toUpperCase()] 
-            || empDeptMap[(a.employeeName || "").toLowerCase().trim()];
-          return aDept === dept;
-        });
-
-        let leavesThisMonth = 0;
-        let approvedCount = 0;
-        let rejectedCount = 0;
-        const leaveTypeCounts = {};
-        const dayCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 0: 0 };
-
-        deptApps.forEach((a) => {
-          const st = (a.status || "APPROVED").toUpperCase();
-          if (st === "APPROVED") approvedCount++;
-          else if (st === "REJECTED") rejectedCount++;
-
-          const days = Number(a.daysCount || a.numberOfDays) || 1;
-          const sDate = new Date(a.startDate || a.fromDate);
-
-          if (!isNaN(sDate.getTime())) {
-            if (sDate.getFullYear() === curYear && (sDate.getMonth() + 1) === curMonthNum) {
-              if (st === "APPROVED") leavesThisMonth += days;
-            }
-            const dayOfWeek = sDate.getDay();
-            dayCounts[dayOfWeek] = (dayCounts[dayOfWeek] || 0) + 1;
-          }
-
-          const lType = a.leaveType || a.leaveTypeName || a.type || "Casual Leave";
-          leaveTypeCounts[lType] = (leaveTypeCounts[lType] || 0) + 1;
-        });
-
-        // Determine most used leave type
-        let mostUsed = "Casual Leave";
-        let maxCount = -1;
-        Object.entries(leaveTypeCounts).forEach(([lt, cnt]) => {
-          if (cnt > maxCount) {
-            maxCount = cnt;
-            mostUsed = lt;
-          }
-        });
-
-        // Determine peak days
-        const sortedDays = [1, 5, 2, 3, 4, 6, 0].sort((a, b) => (dayCounts[b] || 0) - (dayCounts[a] || 0));
-        let peakDaysStr = "Mondays & Fridays";
-        if (dayCounts[sortedDays[0]] > 0) {
-          const d1 = dayNames[sortedDays[0]] + "s";
-          if (dayCounts[sortedDays[1]] > 0 && sortedDays[0] !== sortedDays[1]) {
-            const d2 = dayNames[sortedDays[1]] + "s";
-            peakDaysStr = `${d1} & ${d2}`;
-          } else {
-            peakDaysStr = d1;
-          }
-        }
-
-        // Calculate approval rate
-        const totalDecisions = approvedCount + rejectedCount;
-        const approvalRate = totalDecisions > 0
-          ? `${Math.round((approvedCount / totalDecisions) * 100)}%`
-          : "100%";
-
+      const top = (list) => {
+        const n = {};
+        list.forEach(x => { n[x] = (n[x] || 0) + 1; });
+        return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || "—";
+      };
+      return [...new Set(employees.map(e => e.department).filter(Boolean))].sort().map(dept => {
+        const mine = apps.filter(a => (deptOf[a.employeeId] || a.department) === dept);
+        const ok = mine.filter(a => a.status === "APPROVED");
+        const decided = ok.length + mine.filter(a => a.status === "REJECTED").length;
         return {
-          Department: dept,
-          "Active Workforce": activeCount,
-          "Leaves Taken This Month": leavesThisMonth,
-          "Most Used Leave": mostUsed,
-          "Peak Days": peakDaysStr,
-          "Approval Rate": approvalRate
+          Department: dept, People: employees.filter(e => e.department === dept).length,
+          "Leave Days Starting This Month": ok.filter(a => String(a.startDate).startsWith(month)).reduce((s, a) => s + a.numberOfDays, 0),
+          "Most Used Leave": top(ok.map(a => a.leaveTypeName)), "Most Common Start Day": top(ok.map(a => dayNames[new Date(a.startDate + 'T00:00:00').getDay()])),
+          "Approval Rate": decided ? `${Math.round((ok.length / decided) * 100)}%` : "—"
         };
       });
     }
 
-    // 8. EMPLOYEE MASTER REPORT (Default Workforce Census)
-    return list.map((e, idx) => ({
-      "Employee Code": (e.employeeCode || `EMP${String(idx + 1).padStart(3, "0")}`).toUpperCase(),
-      "Full Name": e.fullName || e.name || "Employee",
-      Department: e.department || "Operations",
-      Designation: e.designation || "Executive",
-      "Work Email": e.workEmail || e.email || "—",
-      Phone: e.phone || e.mobile || "—",
-      "Date of Joining": e.joiningDate || e.dateOfJoining || "2026-01-15",
-      Status: (e.employmentStatus || e.status || "ACTIVE").toUpperCase()
-    }));
+    return employees.map(e => ({ ...base(e), Designation: e.designation || "—", "Work Email": e.workEmail || "—", Phone: e.phone || "—", Manager: e.manager || "—", Office: e.branchName || "—", "Date of Joining": e.dateOfJoining || "Missing", Status: e.employmentStatus }));
+  },
+
+  setPeriod(field, value) {
+    if (!value) return;
+    this[field] = value;
+    Router.mountView("reports");
   },
 
   openReport(reportId) {
@@ -854,8 +536,7 @@ const ReportsView = {
 
     // 2. Secondary: Backend Export via Hostinger export.php
     if (typeof reportService !== "undefined" && typeof reportService.downloadBackendExport === "function") {
-      const type = reportId.includes("attendance") || reportId === "absenteeism" ? "attendance" : (reportId.includes("leave") ? "leaves" : "employees");
-      reportService.downloadBackendExport(type, format);
+      Toast.warning('There is nothing to export for this period.');
     }
   },
 

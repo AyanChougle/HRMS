@@ -254,7 +254,7 @@ const hrService = {
   async getSalaryHistory(employeeId, companyId = this.DEFAULT_COMPANY_ID) {
     try {
       const role = AuthGuard.userProfile?.roleId;
-      if (role !== 'SUPER_ADMIN' && role !== 'COMPANY_ADMIN' && role !== 'HR_MANAGER' && role !== 'FINANCE') {
+      if (role !== 'ADMIN' && role !== 'HR') {
         return [];
       }
 

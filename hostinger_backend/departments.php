@@ -16,7 +16,7 @@ try {
             SELECT d.id, d.name, d.code, d.head_employee_id, d.head_name, d.description, d.status, d.created_at,
                    COUNT(e.id) AS members
             FROM departments d
-            LEFT JOIN employees e ON (e.department = d.name AND e.employment_status = 'ACTIVE')
+            LEFT JOIN employees e ON (e.department = d.name AND e.employment_status NOT IN ('INACTIVE','RESIGNED','TERMINATED'))
             WHERE d.status = 'ACTIVE'
             GROUP BY d.id, d.name, d.code, d.head_employee_id, d.head_name, d.description, d.status, d.created_at
             ORDER BY d.name ASC
@@ -104,7 +104,6 @@ try {
     }
 
 } catch (\Throwable $e) {
-    error_log("[Departments API Error] " . $e->getMessage());
-    json_out(["success" => false, "error" => $e->getMessage()], 500);
+    fail_server($e, "Departments");
 }
 ?>

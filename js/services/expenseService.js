@@ -126,9 +126,9 @@ const expenseService = {
         companyId,
         employeeId,
         employeeName,
-        employeeCode: expenseData.employeeCode || 'EMP-001',
-        department: expenseData.department || 'Technology',
-        branchName: expenseData.branchName || 'HQ - Mumbai',
+        employeeCode: expenseData.employeeCode || AuthGuard.userProfile?.employeeCode || '',
+        department: expenseData.department || AuthGuard.userProfile?.department || '',
+        branchName: expenseData.branchName || AuthGuard.userProfile?.branchName || '',
         categoryCode: expenseData.categoryCode || 'MISCELLANEOUS',
         categoryName: expenseData.categoryName || 'Miscellaneous',
         expenseDate: expenseData.expenseDate || new Date().toISOString().slice(0, 10),
@@ -205,6 +205,7 @@ const expenseService = {
       // Record in expenseApprovals history
       await db.collection('expenseApprovals').add({
         expenseId,
+        employeeId: current.employeeId,
         companyId: current.companyId,
         approverName,
         status: 'APPROVED',
@@ -235,10 +236,13 @@ const expenseService = {
         updatedAt: new Date().toISOString()
       };
 
+      const claim = (await db.collection('expenses').doc(expenseId).get()).data();
+      if (!claim) throw new Error('Expense claim not found.');
       await db.collection('expenses').doc(expenseId).update(payload);
 
       await db.collection('expenseApprovals').add({
         expenseId,
+        employeeId: claim.employeeId,
         approverName: payload.rejectedBy,
         status: 'REJECTED',
         comments: rejectionReason.trim(),

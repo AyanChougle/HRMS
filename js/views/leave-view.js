@@ -728,9 +728,10 @@ const LeaveView = {
     const sortedHolidays = [...(this._cachedHolidays || [])].sort((a, b) => (a.date || "").localeCompare(b.date || ""));
     const upcomingHolidays = sortedHolidays.filter(h => (h.date || "") >= todayIso && h.status !== 'INACTIVE');
     const nextHoliday = upcomingHolidays[0];
-    const holidays2026 = sortedHolidays.filter(h => (h.date || "").startsWith("2026"));
-    const holidays2027 = sortedHolidays.filter(h => (h.date || "").startsWith("2027"));
-    const remaining2026 = holidays2026.filter(h => (h.date || "") >= todayIso).length;
+    const nextYear = String(Number(curYear) + 1);
+    const holidaysThis = sortedHolidays.filter(h => (h.date || "").startsWith(String(curYear)));
+    const holidaysNext = sortedHolidays.filter(h => (h.date || "").startsWith(nextYear));
+    const remainingThis = holidaysThis.filter(h => (h.date || "") >= todayIso).length;
 
     let nextHolidayRel = "None";
     if (nextHoliday) {
@@ -798,17 +799,17 @@ const LeaveView = {
               <span class="badge badge-neutral" style="font-size: 0.68rem;">Remaining Holidays</span>
               <span style="color: var(--accent-attendance); display: flex;"><svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
             </div>
-            <div class="kpi-value" style="font-size: 1.15rem; margin-top: 4px;">${remaining2026} Days Left</div>
-            <div class="kpi-label">Remaining in 2026 (Nov 24 & Dec 25)</div>
+            <div class="kpi-value" style="font-size: 1.15rem; margin-top: 4px;">${remainingThis} Days Left</div>
+            <div class="kpi-label">Remaining in ${curYear}</div>
           </div>
 
           <div class="kpi-card" style="padding: 14px 16px;">
             <div class="kpi-top">
-              <span class="badge badge-neutral" style="font-size: 0.68rem;">2027 Calendar</span>
+              <span class="badge badge-neutral" style="font-size: 0.68rem;">${nextYear} Calendar</span>
               <span style="color: var(--accent-leave); display: flex;"><svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
             </div>
-            <div class="kpi-value" style="font-size: 1.15rem; margin-top: 4px;">${holidays2027.length} Holidays</div>
-            <div class="kpi-label">Statutory Paid Days-Off in 2027</div>
+            <div class="kpi-value" style="font-size: 1.15rem; margin-top: 4px;">${holidaysNext.length} Holidays</div>
+            <div class="kpi-label">Paid holidays in ${nextYear}</div>
           </div>
         </div>
 
@@ -822,8 +823,8 @@ const LeaveView = {
             <div class="calendar-toolbar-pills">
               <span class="calendar-toolbar-label">VIEW:</span>
               <button class="btn btn-sm holiday-filter-btn ${this.calendarFilter === 'upcoming' ? 'active btn-primary' : 'btn-secondary'}" data-filter="upcoming" onclick="LeaveView.setHolidayFilter('upcoming')">Upcoming (${upcomingHolidays.length})</button>
-              <button class="btn btn-sm holiday-filter-btn ${this.calendarFilter === '2026' ? 'active btn-primary' : 'btn-secondary'}" data-filter="2026" onclick="LeaveView.setHolidayFilter('2026')">Year 2026 (${holidays2026.length})</button>
-              <button class="btn btn-sm holiday-filter-btn ${this.calendarFilter === '2027' ? 'active btn-primary' : 'btn-secondary'}" data-filter="2027" onclick="LeaveView.setHolidayFilter('2027')">Year 2027 (${holidays2027.length})</button>
+              <button class="btn btn-sm holiday-filter-btn ${this.calendarFilter === String(curYear) ? 'active btn-primary' : 'btn-secondary'}" data-filter="${curYear}" onclick="LeaveView.setHolidayFilter('${curYear}')">Year ${curYear} (${holidaysThis.length})</button>
+              <button class="btn btn-sm holiday-filter-btn ${this.calendarFilter === nextYear ? 'active btn-primary' : 'btn-secondary'}" data-filter="${nextYear}" onclick="LeaveView.setHolidayFilter('${nextYear}')">Year ${nextYear} (${holidaysNext.length})</button>
               <button class="btn btn-sm holiday-filter-btn ${this.calendarFilter === 'all' ? 'active btn-primary' : 'btn-secondary'}" data-filter="all" onclick="LeaveView.setHolidayFilter('all')">All Holidays (${sortedHolidays.length})</button>
             </div>
 
@@ -867,10 +868,8 @@ const LeaveView = {
     // 1. Time Filter
     if (this.calendarFilter === 'upcoming') {
       filtered = filtered.filter(h => (h.date || '') >= todayIso && h.status !== 'INACTIVE');
-    } else if (this.calendarFilter === '2026') {
-      filtered = filtered.filter(h => (h.date || '').startsWith('2026'));
-    } else if (this.calendarFilter === '2027') {
-      filtered = filtered.filter(h => (h.date || '').startsWith('2027'));
+    } else if (/^\d{4}$/.test(this.calendarFilter)) {
+      filtered = filtered.filter(h => (h.date || '').startsWith(this.calendarFilter));
     }
 
     // 2. Type Filter
@@ -1531,7 +1530,7 @@ const LeaveView = {
           <div>
             <h3 class="font-bold text-lg" style="margin: 0; color: var(--text-primary);">Workforce Leave Balances & Paid Leave Tracker</h3>
             <p class="text-secondary text-sm" style="margin: 2px 0 0 0;">
-              Live Hostinger MySQL <code>leave_balances</code> ledger • Eligible employees, historical leaves taken (March–Present), and atomic balance tracking
+              Live Hostinger MySQL <code>leave_balances</code> ledger • Eligible employees, leaves taken and balances for ${currentYear}
             </p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
@@ -1541,12 +1540,7 @@ const LeaveView = {
               </svg>
               <span>+ Record Paid Leave</span>
             </button>
-            <button class="btn btn-secondary btn-sm" onclick="LeaveView.seedOfficialPLTracker()">
-              <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-              </svg>
-              <span>Sync 12-Employee PL Tracker</span>
-            </button>
+            <button class="btn btn-secondary btn-sm" onclick="LeaveView.openInitBalancesModal()"><span>Set up a year</span></button>
             <button class="btn btn-secondary btn-sm" onclick="LeaveView.openBulkImportModal()">
               <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/>
@@ -1572,7 +1566,7 @@ const LeaveView = {
         <div class="kpi-card">
           <div class="kpi-label">Total Leaves Taken</div>
           <div class="kpi-value text-warning" style="color: #d97706;">${totalLeavesUsed.toFixed(1)} Days</div>
-          <div class="kpi-subtitle">March to Present</div>
+          <div class="kpi-subtitle">In ${currentYear}</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Net Available Balance</div>
@@ -1590,7 +1584,7 @@ const LeaveView = {
               <span class="badge badge-primary font-bold">${eligiblePlStaff.length} Eligible</span>
             </h3>
             <div class="card-subtitle">
-              Showing only employees eligible for paid leave with their leave history (March 2026 – Present) and live balances
+              Showing only employees eligible for paid leave with their leave history in ${currentYear} and live balances
             </div>
           </div>
           <div class="flex items-center gap-2">
@@ -1606,7 +1600,7 @@ const LeaveView = {
               <tr>
                 <th style="width: 220px;">EMPLOYEE</th>
                 <th style="width: 140px;">DOJ & ENTITLEMENT</th>
-                <th>PAID LEAVES TAKEN (MARCH–OCTOBER 2026)</th>
+                <th>PAID LEAVES TAKEN IN ${currentYear}</th>
                 <th style="text-align: right; width: 110px;">USED</th>
                 <th style="text-align: right; width: 120px;">REMAINING BAL</th>
                 <th style="text-align: right; width: 140px;">ACTIONS</th>
@@ -1617,7 +1611,6 @@ const LeaveView = {
                 <tr>
                   <td colspan="6" style="text-align: center; padding: 36px 20px;">
                     <p class="text-secondary text-sm">No eligible employees found or leave tracker uninitialized.</p>
-                    <button class="btn btn-primary btn-sm" style="margin-top: 10px;" onclick="LeaveView.seedOfficialPLTracker()">Seed Official 12-Employee PL Tracker</button>
                   </td>
                 </tr>
               ` : eligiblePlStaff.map(emp => {
@@ -1718,14 +1711,11 @@ const LeaveView = {
                       </div>
                       <h4 class="font-bold text-base" style="margin-bottom: 6px;">MySQL <code>leave_balances</code> Table is Currently Empty</h4>
                       <p class="text-secondary text-sm" style="margin-bottom: 16px;">
-                        No leave balance records exist in the database yet. Click below to automatically seed the official 12-employee PL Tracker (Max 12 PL), initialize standard quotas, or log historical leaves.
+                        There are no balances for this year yet. Set up the year to give everyone the paid leave they earn from their joining date.
                       </p>
                       <div class="flex items-center justify-center gap-2 flex-wrap">
-                        <button class="btn btn-primary btn-sm" onclick="LeaveView.seedOfficialPLTracker()">
-                          <span>Seed Official 12-Employee PL Tracker</span>
-                        </button>
                         <button class="btn btn-secondary btn-sm" onclick="LeaveView.openInitBalancesModal()">
-                          <span>Initialize 12-Day Quotas</span>
+                          <span>Set up a year</span>
                         </button>
                         <button class="btn btn-secondary btn-sm" onclick="LeaveView.openRecordOldLeaveModal()">
                           <span>+ Record Old Leave</span>
@@ -1770,7 +1760,7 @@ const LeaveView = {
                   </td>
                   <td style="text-align: right;">
                     <div class="flex items-center justify-end gap-1">
-                      <button class="btn btn-sm btn-secondary" onclick="LeaveView.openAdjustBalanceModal('${b.employee_id}', '${b.employee_code || ''}', '${(b.employee_name || '').replace(/'/g, "\\'")}', '${b.leave_type}', ${b.year || currentYear}, ${b.total_credited || 12}, ${b.used || 0}, ${b.available || 12})" title="Adjust Balance">
+                      <button class="btn btn-sm btn-secondary" onclick="LeaveView.openAdjustBalanceModal('${b.employee_id}', '${b.employee_code || ''}', '${(b.employee_name || '').replace(/'/g, "\\'")}', '${b.leave_type}', ${b.year || currentYear}, ${Number(b.total_credited) || 0}, ${Number(b.used) || 0}, ${Number(b.available) || 0})" title="Adjust Balance">
                         Edit Balance
                       </button>
                       <button class="btn btn-sm btn-secondary" onclick="LeaveView.openRecordOldLeaveModal('${b.employee_id}')" title="Log Past / Old Leave">
@@ -1790,60 +1780,28 @@ const LeaveView = {
   openInitBalancesModal() {
     ModalManager.openModal({
       id: "init-balances-modal",
-      title: "Initialize 2026 Leave Quotas",
-      subtitle: "Seed standard annual leave balance ledgers in MySQL for all active employees",
+      title: "Set up paid leave for a year",
+      subtitle: "Works out everyone's paid leave from their joining date",
       contentHtml: `
-        <div style="background: rgba(59, 130, 246, 0.08); border-left: 4px solid var(--primary); padding: 12px; border-radius: 4px; margin-bottom: 16px;">
-          <p class="text-sm font-semibold" style="margin: 0; color: var(--primary);">
-            This will populate MySQL table <code>leave_balances</code> for all active workforce members.
-          </p>
-          <p class="text-xs text-secondary" style="margin: 4px 0 0 0;">
-            Existing balances will be preserved without resetting any past recorded leaves.
-          </p>
-        </div>
-
-        <div class="form-row">
-          <div class="col-6 form-group">
-            <label class="form-label required">Calendar Year</label>
-            <input type="number" id="init-bal-year" class="form-control" value="2026" min="2024" max="2030" required />
-          </div>
-          <div class="col-6 form-group">
-            <label class="form-label required">Leave Scheme</label>
-            <select id="init-bal-type" class="form-control">
-              <option value="Paid Leave (PL)" selected>Paid Leave (PL) — Official 12-Day Scheme</option>
-              <option value="Casual Leave">Casual Leave (CL)</option>
-              <option value="Sick Leave">Sick Leave (SL)</option>
-              <option value="Earned Leave">Earned Leave (EL)</option>
-            </select>
-          </div>
-        </div>
-
         <div class="form-group">
-          <label class="form-label required">Standard Annual Quota (Days)</label>
-          <input type="number" id="init-bal-days" class="form-control" value="12" min="1" max="365" step="0.5" required />
-          <div class="form-hint">Diallo standard policy allocates 12 Paid Leaves annually (1 day accrued per month, max 12).</div>
+          <label class="form-label required">Year</label>
+          <input type="number" id="init-bal-year" class="form-control" value="${new Date().getFullYear()}" min="2024" max="2100" required />
         </div>
-      `,
+        <p class="text-secondary text-sm">Under 6 months: 0 days. 6 months to 1 year: 12 days. Over 1 year: 18 days. Leave already used and balances you set by hand are kept.</p>`,
       footerHtml: `
         <button class="btn btn-secondary" onclick="ModalManager.closeModal()">Cancel</button>
-        <button class="btn btn-primary" onclick="LeaveView.submitInitBalances()">Initialize Quotas in MySQL</button>
-      `
+        <button class="btn btn-primary" onclick="LeaveView.submitInitBalances()">Set up year</button>`
     });
   },
 
   async submitInitBalances() {
-    const year = parseInt(document.getElementById('init-bal-year')?.value || '2026', 10);
-    const leaveType = document.getElementById('init-bal-type')?.value || 'Paid Leave (PL)';
-    const days = parseFloat(document.getElementById('init-bal-days')?.value || '12');
-
     try {
-      if (typeof Toast !== 'undefined') Toast.info('Seeding workforce leave balances into MySQL...');
-      const res = await leaveService.initAllBalances(year, days, leaveType);
-      if (typeof Toast !== 'undefined') Toast.success(res.message || 'Leave balances initialized successfully!');
+      const res = await leaveService.initAllBalances(parseInt(document.getElementById('init-bal-year')?.value, 10));
+      Toast.success(res.message);
       ModalManager.closeModal();
       this.switchTab('balances');
     } catch (err) {
-      if (typeof Toast !== 'undefined') Toast.error(`Initialization failed: ${err.message}`);
+      Toast.error(`Not saved: ${err.message}`);
     }
   },
 
@@ -2005,7 +1963,7 @@ const LeaveView = {
 
   async submitAdjustBalance() {
     const empId = document.getElementById('adj-emp-id')?.value;
-    const year = parseInt(document.getElementById('adj-year')?.value || '2026', 10);
+    const year = parseInt(document.getElementById('adj-year')?.value || new Date().getFullYear(), 10);
     const leaveType = document.getElementById('adj-leave-type')?.value || 'Paid Leave';
     const credited = parseFloat(document.getElementById('adj-credited')?.value || '0');
     const used = parseFloat(document.getElementById('adj-used')?.value || '0');
@@ -2037,7 +1995,7 @@ const LeaveView = {
         <div class="form-row">
           <div class="col-6 form-group">
             <label class="form-label required">Calendar Year</label>
-            <input type="number" id="bulk-year" class="form-control" value="2026" />
+            <input type="number" id="bulk-year" class="form-control" value="${new Date().getFullYear()}" />
           </div>
           <div class="col-6 form-group">
             <label class="form-label required">Leave Scheme</label>
@@ -2060,7 +2018,7 @@ const LeaveView = {
 
   async submitBulkImport() {
     const raw = document.getElementById('bulk-rows')?.value || '';
-    const year = parseInt(document.getElementById('bulk-year')?.value || '2026', 10);
+    const year = parseInt(document.getElementById('bulk-year')?.value || new Date().getFullYear(), 10);
     const leaveType = document.getElementById('bulk-type')?.value || 'Paid Leave (PL)';
 
     const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0 && !l.toLowerCase().startsWith('employee'));
@@ -2099,16 +2057,7 @@ const LeaveView = {
     }
   },
 
-  async seedOfficialPLTracker() {
-    try {
-      if (typeof Toast !== 'undefined') Toast.info('Seeding 12-employee official PL tracker into MySQL...');
-      const res = await leaveService.seedOfficialPLTracker();
-      if (typeof Toast !== 'undefined') Toast.success(res.message || 'Official PL Tracker seeded successfully!');
-      this.switchTab('balances');
-    } catch (err) {
-      if (typeof Toast !== 'undefined') Toast.error(`Seeding failed: ${err.message}`);
-    }
-  },
+
 
   filterBalancesTable(term) {
     const table = document.getElementById('leave-balances-table');

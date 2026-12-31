@@ -923,29 +923,6 @@ const ESSView = {
         AuthGuard.userProfile.displayName = fullName;
       }
 
-      // 3. Update Users record
-      if (userId && typeof db !== "undefined") {
-        try {
-          await db
-            .collection("users")
-            .doc(userId)
-            .set(
-              {
-                displayName: fullName,
-                fullName,
-                name: fullName,
-                personalEmail: personalEmail || "",
-                workEmail: workEmail || AuthGuard.currentUser?.email || "",
-                phone: phone || "",
-              },
-              { merge: true },
-            );
-            
-        } catch (dbErr) {
-          console.warn("Users collection update warning:", dbErr);      
-        }
-      }
-
       // 4. Update in-memory userProfile and sync header profile
       if (AuthGuard.userProfile) {
         AuthGuard.userProfile.displayName = fullName;

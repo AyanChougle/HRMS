@@ -634,7 +634,7 @@ const AttendanceView = {
                 <label class="form-label required">Target Year</label>
                 <select id="export-Master-year" class="form-control">
                   <option value="2025" ${curYear === 2025 ? 'selected' : ''}>2025</option>
-                  <option value="2026" ${curYear === 2026 ? 'selected' : ''}>2026</option>
+                  ${[curYear, curYear - 1, curYear - 2].map(y => `<option value="${y}">${y}</option>`).join('')}
                   <option value="2027" ${curYear === 2027 ? 'selected' : ''}>2027</option>
                 </select>
               </div>
@@ -783,22 +783,7 @@ const AttendanceView = {
       extraParams.year = year;
     }
 
-    if (typeof reportService !== 'undefined' && reportService.downloadBackendExport) {
-      reportService.downloadBackendExport(exportType, format, extraParams);
-    } else {
-      const token = localStorage.getItem('auth_token') || sessionStorage.getItem('auth_token') || '';
-      const user = (typeof AuthGuard !== 'undefined' && AuthGuard.userProfile) ? AuthGuard.userProfile : {};
-      const params = new URLSearchParams();
-      params.set('type', exportType);
-      params.set('format', format);
-      if (token) params.set('token', token);
-      if (user.roleId || user.role) params.set('role', user.roleId || user.role);
-      if (user.employeeId || user.id) params.set('current_user_id', user.employeeId || user.id);
-      if (user.employeeCode) params.set('current_user_code', user.employeeCode);
-      Object.entries(extraParams).forEach(([k, v]) => params.set(k, v));
-
-      window.location.href = `https://hrmstfw.com/hostinger_backend/export.php?${params.toString()}`;
-    }
+    reportService.downloadBackendExport(exportType, format, extraParams);
   },
 
   exportMyAttendanceCSV() {
@@ -2063,7 +2048,7 @@ const AttendanceView = {
 
   async saveHoliday() {
     const role = AuthGuard.userProfile?.roleId || 'EMPLOYEE';
-    if (role !== 'SUPER_ADMIN' && role !== 'COMPANY_ADMIN' && role !== 'HR') {
+    if (role !== 'ADMIN' && role !== 'HR') {
       Toast.error('Access restricted.');
       return;
     }
@@ -2085,7 +2070,7 @@ const AttendanceView = {
 
   openAddShiftModal() {
     const role = AuthGuard.userProfile?.roleId || 'EMPLOYEE';
-    if (role !== 'SUPER_ADMIN' && role !== 'COMPANY_ADMIN' && role !== 'HR') {
+    if (role !== 'ADMIN' && role !== 'HR') {
       Toast.error('Access restricted: Only HR and Administrators can configure shifts.');
       return;
     }

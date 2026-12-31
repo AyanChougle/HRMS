@@ -22,7 +22,7 @@ const Router = {
     },
     departments: {
       requiredPerm: 'people.view',
-      render: () => PeopleView.renderDepartments()
+      render: () => { PeopleView.activeTab = 'masters'; return PeopleView.renderHub(); }
     },
     attendance: {
       requiredPerm: 'attendance.view',
@@ -85,13 +85,9 @@ const Router = {
       requiredPerm: 'settings.manage',
       render: () => SecurityView.render()
     },
-    qa: {
-      requiredPerm: 'settings.manage',
-      render: () => QAView.render()
-    },
-    deployment: {
-      requiredPerm: 'settings.manage',
-      render: () => DeploymentView.render()
+    'org-setup': {
+      requiredPerm: 'people.view',
+      render: () => OrgSetupView.render()
     },
     users: {
       requiredPerm: 'users.manage',

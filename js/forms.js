@@ -48,7 +48,6 @@ const Forms = {
           <button type="button" class="tab-btn active" onclick="Forms.switchWizardTab('tab-personal')">1. Personal</button>
           <button type="button" class="tab-btn" onclick="Forms.switchWizardTab('tab-contact')">2. Contact</button>
           <button type="button" class="tab-btn" onclick="Forms.switchWizardTab('tab-employment')">3. Employment & Org</button>
-          <button type="button" class="tab-btn" onclick="Forms.switchWizardTab('tab-terms')">4. Probation & Terms</button>
         </div>
 
         <!-- TAB 1: PERSONAL INFORMATION -->
@@ -70,12 +69,13 @@ const Forms = {
 
           <div class="form-row">
             <div class="col-4 form-group">
-              <label class="form-label required">Date of Birth</label>
-              <input type="date" id="ef-dob" class="form-control" value="${emp?.dateOfBirth || '1995-05-15'}" required />
+              <label class="form-label">Date of Birth</label>
+              <input type="date" id="ef-dob" class="form-control" value="${emp?.dateOfBirth || ''}" />
             </div>
             <div class="col-4 form-group">
-              <label class="form-label required">Gender</label>
+              <label class="form-label">Gender</label>
               <select id="ef-gender" class="form-control">
+                <option value="" ${emp?.gender ? '' : 'selected'}>Not given</option>
                 <option value="Male" ${emp?.gender === 'Male' ? 'selected' : ''}>Male</option>
                 <option value="Female" ${emp?.gender === 'Female' ? 'selected' : ''}>Female</option>
                 <option value="Other" ${emp?.gender === 'Other' ? 'selected' : ''}>Other</option>
@@ -117,20 +117,6 @@ const Forms = {
             <input type="text" id="ef-address" class="form-control" value="${emp?.address || ''}" placeholder="Ghansoli, Navi Mumbai" />
           </div>
 
-          <div class="form-row">
-            <div class="col-4 form-group">
-              <label class="form-label">City</label>
-              <input type="text" id="ef-city" class="form-control" value="${emp?.city || 'Navi Mumbai'}" />
-            </div>
-            <div class="col-4 form-group">
-              <label class="form-label">State</label>
-              <input type="text" id="ef-state" class="form-control" value="${emp?.state || 'Maharashtra'}" />
-            </div>
-            <div class="col-4 form-group">
-              <label class="form-label">PIN Code</label>
-              <input type="text" id="ef-postal" class="form-control" value="${emp?.postalCode || '400701'}" />
-            </div>
-          </div>
         </div>
 
         <!-- TAB 3: EMPLOYMENT & ORGANIZATION -->
@@ -142,16 +128,7 @@ const Forms = {
             </div>
             <div class="col-4 form-group">
               <label class="form-label required">Date of Joining</label>
-              <input type="date" id="ef-joining-date" class="form-control" value="${emp?.dateOfJoining || emp?.joiningDate || new Date().toISOString().slice(0, 10)}" required />
-            </div>
-            <div class="col-4 form-group">
-              <label class="form-label required">Employment Type</label>
-              <select id="ef-emp-type" class="form-control">
-                <option value="Full Time" ${emp?.employmentType === 'Full Time' ? 'selected' : ''}>Full Time (Permanent)</option>
-                <option value="Contract" ${emp?.employmentType === 'Contract' ? 'selected' : ''}>Contractor</option>
-                <option value="Intern" ${emp?.employmentType === 'Intern' ? 'selected' : ''}>Intern</option>
-                <option value="Probation" ${emp?.employmentType === 'Probation' ? 'selected' : ''}>Probationer</option>
-              </select>
+              <input type="date" id="ef-joining-date" class="form-control" value="${emp ? (emp.dateOfJoining || '') : new Date().toISOString().slice(0, 10)}" required />
             </div>
           </div>
 
@@ -185,18 +162,7 @@ const Forms = {
             <div class="col-4 form-group">
               <label class="form-label required">System Role / Portal Access</label>
               <select id="ef-role" class="form-control" style="font-weight: 600; color: var(--primary);">
-                <option value="EMPLOYEE" ${(emp?.roleId || 'EMPLOYEE') === 'EMPLOYEE' ? 'selected' : ''}>Employee (Self Service)</option>
-                <option value="OPERATIONS_MANAGER" ${emp?.roleId === 'OPERATIONS_MANAGER' ? 'selected' : ''}>Operations Manager (OPS)</option>
-                <option value="MANAGER" ${emp?.roleId === 'MANAGER' ? 'selected' : ''}>Manager</option>
-                <option value="PROCESS_OWNER" ${emp?.roleId === 'PROCESS_OWNER' ? 'selected' : ''}>Process Owner</option>
-                <option value="COMPLIANCE" ${emp?.roleId === 'COMPLIANCE' ? 'selected' : ''}>Compliance Officer</option>
-                <option value="DIGITAL_MARKETING" ${emp?.roleId === 'DIGITAL_MARKETING' ? 'selected' : ''}>Digital Marketing</option>
-                <option value="HR_MANAGER" ${(emp?.roleId === 'HR_MANAGER' || emp?.roleId === 'HR') ? 'selected' : ''}>HR Manager (HRS)</option>
-                <option value="TEAM_LEAD" ${(emp?.roleId === 'TEAM_LEAD' || emp?.roleId === 'TL') ? 'selected' : ''}>Team Leader</option>
-                <option value="RELATIONSHIP_MANAGER" ${emp?.roleId === 'RELATIONSHIP_MANAGER' ? 'selected' : ''}>Relationship Manager</option>
-                <option value="MENTOR_TRAINER" ${emp?.roleId === 'MENTOR_TRAINER' ? 'selected' : ''}>Mentor / Trainer</option>
-                <option value="TRAINEE" ${emp?.roleId === 'TRAINEE' ? 'selected' : ''}>Trainee</option>
-                <option value="SUPER_ADMIN" ${emp?.roleId === 'SUPER_ADMIN' ? 'selected' : ''}>Super Admin</option>
+                ${userService.ROLES.map(r => `<option value="${r.id}" ${AuthGuard.resolveCanonicalRole(emp?.roleId) === r.id ? 'selected' : ''}>${r.name}</option>`).join('')}
               </select>
             </div>
           </div>
@@ -204,8 +170,9 @@ const Forms = {
           <div class="form-row">
             <div class="col-6 form-group">
               <label class="form-label">Branch Office</label>
-              <select id="ef-branch" class="form-control">
-                <option value="Ghansoli - Navi Mumbai" selected>Ghansoli - Navi Mumbai</option>
+              <select id="ef-branch" class="form-control" data-old="${emp?.branchId || ''}">
+                <option value="">${(emp && !emp.branchId && emp.branchName) ? emp.branchName + ' (choose an office)' : 'No office'}</option>
+                ${branches.map(b => `<option value="${b.id}" ${String(emp?.branchId) === String(b.id) ? 'selected' : ''}>${b.name}</option>`).join('')}
               </select>
             </div>
             <div class="col-6 form-group">
@@ -220,25 +187,6 @@ const Forms = {
           </div>
         </div>
 
-        <!-- TAB 4: PROBATION & TERMS -->
-        <div id="tab-terms" class="wizard-tab-pane" style="display: none;">
-          <div class="form-row">
-            <div class="col-6 form-group">
-              <label class="form-label">Probation Status</label>
-              <select id="ef-probation-status" class="form-control">
-                <option value="Active" ${emp?.probationStatus === 'Active' ? 'selected' : ''}>Active Probation</option>
-                <option value="Completed" ${emp?.probationStatus === 'Completed' || !emp ? 'selected' : ''}>Confirmed / Completed</option>
-                <option value="Extended" ${emp?.probationStatus === 'Extended' ? 'selected' : ''}>Extended</option>
-              </select>
-            </div>
-            <div class="col-6 form-group">
-              <label class="form-label">Notice Period (Days)</label>
-              <input type="number" id="ef-notice-days" class="form-control" value="${emp?.noticePeriodDays || 30}" min="0" max="180" />
-            </div>
-          </div>
-
-          
-        </div>
       </form>
     `;
 
@@ -294,28 +242,24 @@ const Forms = {
       lastName,
       fullName: `${firstName} ${middleName ? middleName + ' ' : ''}${lastName}`.trim(),
       dateOfBirth: document.getElementById('ef-dob')?.value || '',
-      gender: document.getElementById('ef-gender')?.value || 'Male',
+      gender: document.getElementById('ef-gender')?.value || '',
       pan: (document.getElementById('ef-pan')?.value || '').trim().toUpperCase(),
       workEmail,
       personalEmail: (document.getElementById('ef-personal-email')?.value || '').trim(),
       phone,
       alternatePhone: (document.getElementById('ef-alt-phone')?.value || '').trim(),
       address: (document.getElementById('ef-address')?.value || '').trim(),
-      city: (document.getElementById('ef-city')?.value || '').trim(),
-      state: (document.getElementById('ef-state')?.value || '').trim(),
-      postalCode: (document.getElementById('ef-postal')?.value || '').trim(),
-      dateOfJoining: document.getElementById('ef-joining-date')?.value || new Date().toISOString().slice(0, 10),
-      employmentType: document.getElementById('ef-emp-type')?.value || 'Full Time',
+      dateOfJoining: document.getElementById('ef-joining-date')?.value || '',
       department: document.getElementById('ef-dept')?.value || 'General',
       designation: (document.getElementById('ef-designation')?.value || '').trim(),
       roleId: document.getElementById('ef-role')?.value || 'EMPLOYEE',
-      branchName: document.getElementById('ef-branch')?.value || 'Ghansoli - Navi Mumbai',
-      location: document.getElementById('ef-branch')?.value || 'Ghansoli - Navi Mumbai',
+      branchId: document.getElementById('ef-branch')?.value || '',
       managerId: document.getElementById('ef-manager')?.value || '',
-      manager: document.getElementById('ef-manager')?.selectedOptions?.[0]?.text || '',
-      probationStatus: document.getElementById('ef-probation-status')?.value || 'Completed',
-      noticePeriodDays: Number(document.getElementById('ef-notice-days')?.value) || 30
+      manager: document.getElementById('ef-manager')?.selectedOptions?.[0]?.text || ''
     };
+
+    const office = document.getElementById('ef-branch');
+    if (employeeId && office && office.value === office.dataset.old) delete payload.branchId; // not changed
 
     // Remove any undefined properties before submitting to Database
     Object.keys(payload).forEach(k => {
@@ -327,8 +271,12 @@ const Forms = {
         await employeeService.updateEmployee(employeeId, payload);
         Toast.success(`Updated details for ${payload.fullName}`);
       } else {
-        await employeeService.createEmployee(payload);
-        Toast.success(`Onboarded ${payload.fullName} (${payload.employeeCode}) successfully!`);
+        const made = await employeeService.createEmployee(payload);
+        Toast.success(`${payload.fullName} (${made.id}) was added.`);
+        ModalManager.closeModal();
+        if (window.Router) Router.mountView('employees');
+        UsersView.showTemporaryPassword(payload.fullName, workEmail, made.temporaryPassword);
+        return;
       }
 
       ModalManager.closeModal();

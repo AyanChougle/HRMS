@@ -86,34 +86,7 @@ const organizationService = {
         .where('companyId', '==', companyId)
         .get();
       
-      let list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      if (list.length === 0) {
-        // Seed default branches
-        const defaults = [
-          {
-            name: 'Ghansoli - Navi Mumbai',
-            code: 'GNS-01',
-            address: 'Ghansoli, Navi Mumbai',
-            city: 'Navi Mumbai',
-            state: 'Maharashtra',
-            country: 'India',
-            postalCode: '400701',
-            phone: '+91 22 93728 68617',
-            email: 'ghansoli@diallo-hrms.com',
-            timezone: 'Asia/Kolkata',
-            status: 'ACTIVE',
-            companyId
-          }
-        ];
-        for (const b of defaults) {
-          const docRef = await db.collection('branches').add({
-            ...b,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-          });
-          list.push({ id: docRef.id, ...b });
-        }
-      }
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       return list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
     } catch (err) {
       console.error('Error fetching branches:', err);
@@ -191,24 +164,7 @@ const organizationService = {
         .where('companyId', '==', companyId)
         .get();
       
-      let list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      if (list.length === 0) {
-        const defaults = [
-          { name: 'Engineering', code: 'ENG', description: 'Software Architecture & Development', parentDepartmentId: '', status: 'ACTIVE', companyId },
-          { name: 'Human Resources', code: 'HR', description: 'Talent Acquisition, Payroll & People Ops', parentDepartmentId: '', status: 'ACTIVE', companyId },
-          { name: 'Finance & Accounts', code: 'FIN', description: 'Treasury, Invoicing & Tax Compliance', parentDepartmentId: '', status: 'ACTIVE', companyId },
-          { name: 'Sales & Marketing', code: 'SALES', description: 'Enterprise Accounts & Growth', parentDepartmentId: '', status: 'ACTIVE', companyId },
-          { name: 'Operations & IT', code: 'OPS', description: 'Infrastructure, Security & Admin', parentDepartmentId: '', status: 'ACTIVE', companyId }
-        ];
-        for (const d of defaults) {
-          const docRef = await db.collection('departments').add({
-            ...d,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-          });
-          list.push({ id: docRef.id, ...d });
-        }
-      }
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       return list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
     } catch (err) {
       console.error('Error fetching departments:', err);
@@ -395,23 +351,7 @@ const organizationService = {
         .where('companyId', '==', companyId)
         .get();
       
-      let list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      if (list.length === 0) {
-        const defaults = [
-          { name: 'General Day Shift', code: 'GEN', startTime: '09:00', endTime: '18:00', breakDuration: 60, gracePeriod: 15, workingHours: 8, isOvernight: false, status: 'ACTIVE', companyId },
-          { name: 'Morning Early Shift', code: 'MORN', startTime: '06:00', endTime: '15:00', breakDuration: 60, gracePeriod: 15, workingHours: 8, isOvernight: false, status: 'ACTIVE', companyId },
-          { name: 'Afternoon Shift', code: 'AFTN', startTime: '14:00', endTime: '23:00', breakDuration: 60, gracePeriod: 15, workingHours: 8, isOvernight: false, status: 'ACTIVE', companyId },
-          { name: 'Night / Overnight Shift', code: 'NIGHT', startTime: '22:00', endTime: '07:00', breakDuration: 60, gracePeriod: 15, workingHours: 8, isOvernight: true, status: 'ACTIVE', companyId }
-        ];
-        for (const s of defaults) {
-          const docRef = await db.collection('shifts').add({
-            ...s,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-          });
-          list.push({ id: docRef.id, ...s });
-        }
-      }
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       return list;
     } catch (err) {
       console.error('Error fetching shifts:', err);
@@ -492,25 +432,7 @@ const organizationService = {
         .where('companyId', '==', companyId)
         .get();
       
-      let list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      if (list.length === 0) {
-        const defaults = [
-          { name: 'Republic Day', date: `${year}-01-26`, type: 'PUBLIC', branchIds: ['ALL'], description: 'National Holiday', status: 'ACTIVE', companyId },
-          { name: 'Holi', date: `${year}-03-25`, type: 'PUBLIC', branchIds: ['ALL'], description: 'Festival of Colors', status: 'ACTIVE', companyId },
-          { name: 'Independence Day', date: `${year}-08-15`, type: 'PUBLIC', branchIds: ['ALL'], description: 'National Holiday', status: 'ACTIVE', companyId },
-          { name: 'Gandhi Jayanti', date: `${year}-10-02`, type: 'PUBLIC', branchIds: ['ALL'], description: 'National Holiday', status: 'ACTIVE', companyId },
-          { name: 'Diwali (Laxmi Pujan)', date: `${year}-11-01`, type: 'PUBLIC', branchIds: ['ALL'], description: 'Festival of Lights', status: 'ACTIVE', companyId },
-          { name: 'Christmas Day', date: `${year}-12-25`, type: 'PUBLIC', branchIds: ['ALL'], description: 'Christmas', status: 'ACTIVE', companyId },
-          { name: 'Maharashtra Day', date: `${year}-05-01`, type: 'REGIONAL', branchIds: ['BOM-01'], description: 'State Holiday for Mumbai Branch', status: 'ACTIVE', companyId }
-        ];
-        for (const h of defaults) {
-          const docRef = await db.collection('holidays').add({
-            ...h,
-            createdAt: new Date().toISOString()
-          });
-          list.push({ id: docRef.id, ...h });
-        }
-      }
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       return list.sort((a, b) => a.date.localeCompare(b.date));
     } catch (err) {
       console.error('Error fetching holidays:', err);

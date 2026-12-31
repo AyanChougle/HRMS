@@ -901,7 +901,7 @@ const RecruitmentView = {
         </div>
         <div class="form-group">
           <label class="form-label required">Target Joining Date</label>
-          <input type="date" id="req-date" class="form-control" value="2026-11-01" required />
+          <input type="date" id="req-date" class="form-control" value="" required />
         </div>
       `,
       footerHtml: `
@@ -1397,7 +1397,7 @@ const RecruitmentView = {
           </div>
           <div class="col-6 form-group">
             <label class="form-label required">Target Joining Date</label>
-            <input type="date" id="offer-join" class="form-control" value="2026-11-01" required />
+            <input type="date" id="offer-join" class="form-control" value="" required />
           </div>
         </div>
         <div class="form-row">

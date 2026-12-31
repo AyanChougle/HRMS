@@ -659,8 +659,8 @@ const attendanceService = {
             date: r.date,
             originalCheckIn: r.check_in || 'Missed',
             originalCheckOut: r.check_out || 'Missed',
-            requestedCheckIn: r.check_in || '09:00 AM',
-            requestedCheckOut: r.check_out || '06:00 PM',
+            requestedCheckIn: r.check_in || '10:00 AM',
+            requestedCheckOut: r.check_out || '07:00 PM',
             reason: r.reason,
             status: r.status,
             requestedBy: r.employee_name,
@@ -690,8 +690,8 @@ const attendanceService = {
         requestedDate: reqData.requestedDate,
         originalCheckIn: reqData.originalCheckIn || 'Not Marked',
         originalCheckOut: reqData.originalCheckOut || 'Not Marked',
-        requestedCheckIn: reqData.requestedCheckIn || '09:00 AM',
-        requestedCheckOut: reqData.requestedCheckOut || '06:00 PM',
+        requestedCheckIn: reqData.requestedCheckIn || '10:00 AM',
+        requestedCheckOut: reqData.requestedCheckOut || '07:00 PM',
         reason: reqData.reason,
         status: 'PENDING',
         requestedBy: AuthGuard.userProfile?.displayName || 'Employee',
@@ -703,7 +703,7 @@ const attendanceService = {
       // 1. Authoritative Save to MySQL
       let newId = null;
       if (typeof apiClient !== 'undefined') {
-        try {
+        {
           const resp = await apiClient.post('attendance.php?action=request_regularization', {
             employeeId: payload.employeeId,
             employeeCode: payload.employeeCode,
@@ -714,12 +714,10 @@ const attendanceService = {
             reason: payload.reason
           });
           if (resp && resp.id) newId = resp.id;
-        } catch (apiErr) {
-          console.warn('[attendanceService] MySQL regularization submit warning:', apiErr);
         }
       }
 
-      const finalId = newId || ('reg_' + Date.now());
+      const finalId = newId;
 
       // Register in approvalRequests queue
       try {
@@ -730,7 +728,7 @@ const attendanceService = {
           detail: `${payload.requestedDate}: ${payload.requestedCheckIn} – ${payload.requestedCheckOut} (${payload.reason})`,
           status: 'PENDING',
           companyId: payload.companyId,
-          metadata: { regularizationId: finalId, attendanceId: payload.attendanceId }
+          metadata: { regularizationId: finalId, employeeId: payload.employeeId }
         });
       } catch (_) {}
 
@@ -745,8 +743,8 @@ const attendanceService = {
   async approveRegularization(requestId, attendanceId, requestedCheckIn, requestedCheckOut) {
     try {
       const currentUserId = AuthGuard.currentUser?.uid;
-      const checkInStr = requestedCheckIn || '09:00 AM';
-      const checkOutStr = requestedCheckOut || '06:00 PM';
+      const checkInStr = requestedCheckIn || '10:00 AM';
+      const checkOutStr = requestedCheckOut || '07:00 PM';
       const reviewerName = AuthGuard.userProfile?.displayName || AuthGuard.userProfile?.fullName || 'Supervisor';
       const reviewerRole = AuthGuard._previewRoleId || AuthGuard.userProfile?.roleId || '';
       const fullReviewer = reviewerRole ? `${reviewerName} (${reviewerRole})` : reviewerName;
@@ -915,6 +913,8 @@ const attendanceService = {
         }
       });
 
+      const worked = docs.map(d => Number(d.gross_minutes || 0) - Number(d.total_break_minutes || 0)).filter(m => m > 0);
+      const avgMin = worked.length ? Math.round(worked.reduce((a, b) => a + b, 0) / worked.length) : 0;
       return {
         totalEmployees,
         present,
@@ -924,7 +924,7 @@ const attendanceService = {
         onLeave,
         wfh,
         absent: Math.max(0, totalEmployees - present - onLeave),
-        avgWorkHours: present > 0 ? '8h 45m' : '0h 00m'
+        avgWorkHours: worked.length ? `${Math.floor(avgMin / 60)}h ${String(avgMin % 60).padStart(2, '0')}m` : '0h 00m'
       };
     } catch (err) {
       console.error('Error computing attendance summary:', err);
@@ -1353,11 +1353,6 @@ const attendanceService = {
         data: [0, 0, 0, 0, 0, 0, 0]
       };
     }
-  },
-
-  // Attendance sync utility (100% Hostinger MySQL)
-  async syncAllFirestoreToMySQL() {
-    return { success: true, count: 0, message: 'Hostinger MySQL attendance records active.' };
   }
 };
 

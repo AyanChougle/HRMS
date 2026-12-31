@@ -24,6 +24,9 @@ const App = {
     try {
       const user = await AuthGuard.init({ isPublicPage: false });
       if (!user) return; // User was redirected to login.html
+      if (AuthGuard.userProfile?.mustChangePassword) await this.askNewPassword();
+      await roleAccessService.fetchRemoteRoles().catch(e => console.warn('Page settings not loaded:', e.message));
+      moveOldBrowserData().catch(e => console.warn('Old data was not moved:', e.message));
 
       // Start Live Presence Heartbeat for authenticated user
       if (typeof presenceService !== 'undefined' && presenceService.start) {
@@ -45,13 +48,41 @@ const App = {
     this.bindBranchSwitcher().catch(() => {});
     this.bindNotifications().catch(() => {});
 
-    // 6. Safe Background Seeding & Test Record Cleanup
-    if (typeof seedService !== 'undefined' && seedService.bootstrapIfEmpty) {
-      seedService.bootstrapIfEmpty().catch(err => console.warn('Seed warning:', err));
-    }
 
 
     console.log('[App] Diallo HRMS Enterprise Application Initialized.');
+  },
+
+  // After a temporary password, the person picks their own before anything else opens
+  askNewPassword() {
+    return new Promise((done) => {
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:var(--bg-app,#f8fafc);display:flex;align-items:center;justify-content:center;padding:16px;';
+      box.innerHTML = `
+        <form class="card" style="width:100%;max-width:400px;padding:24px;">
+          <h2 style="font-size:1.2rem;font-weight:700;margin-bottom:4px;">Choose your own password</h2>
+          <p class="text-muted" style="font-size:0.85rem;margin-bottom:16px;">You signed in with a temporary password.</p>
+          <div class="form-group"><label class="form-label" for="np-old">Temporary password</label><input id="np-old" class="form-control" type="password" autocomplete="current-password" required /></div>
+          <div class="form-group"><label class="form-label" for="np-new">New password (at least 8 characters)</label><input id="np-new" class="form-control" type="password" minlength="8" autocomplete="new-password" required /></div>
+          <div class="form-group"><label class="form-label" for="np-again">New password again</label><input id="np-again" class="form-control" type="password" minlength="8" autocomplete="new-password" required /></div>
+          <div id="np-error" role="alert" style="color:var(--danger);font-size:0.85rem;min-height:20px;"></div>
+          <div class="flex justify-between gap-2"><button type="button" class="btn btn-secondary btn-sm" id="np-out">Sign out</button><button class="btn btn-primary btn-sm">Save password</button></div>
+        </form>`;
+      document.body.appendChild(box);
+      const val = (id) => box.querySelector(id).value;
+      box.querySelector('#np-out').onclick = () => AuthGuard.logout();
+      box.querySelector('form').onsubmit = async (e) => {
+        e.preventDefault();
+        const err = box.querySelector('#np-error');
+        if (val('#np-new') !== val('#np-again')) { err.textContent = 'The two new passwords are different.'; return; }
+        try {
+          await authService.changePassword(val('#np-old'), val('#np-new'));
+          box.remove();
+          Toast.success('Your password is saved.');
+          done();
+        } catch (x) { err.textContent = x.message; }
+      };
+    });
   },
 
   // Translate vertical wheel scroll to horizontal scrolling on tab navigations
@@ -175,9 +206,6 @@ const App = {
           <button class="dropdown-item" onclick="ModalManager.closeModal(); Router.navigate('leave');">
             <span>Leave Quota & Applications</span>
           </button>
-          <button class="dropdown-item" onclick="ModalManager.closeModal(); Router.navigate('payroll');">
-            <span>Payroll Processing & Salaries</span>
-          </button>
           <button class="dropdown-item" onclick="ModalManager.closeModal(); Router.navigate('ess');">
             <span>Employee Self-Service (ESS)</span>
           </button>
@@ -270,9 +298,8 @@ const App = {
     }
 
     if (branches.length === 0) {
-      branches = [
-        { id: 'b1', name: 'Ghansoli - Navi Mumbai', city: 'Ghansoli, Navi Mumbai', timezone: 'IST (UTC+5:30)' }
-      ];
+      popover.innerHTML = '<div class="dropdown-header">No offices yet</div>';
+      return;
     }
 
     const currentBranch = AuthGuard.userProfile?.branchName || branches[0].name;

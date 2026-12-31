@@ -17,34 +17,12 @@ if (empty($action) && isset($input['action'])) {
 }
 
 try {
-    // Auto-heal announcements table if needed
-    $pdo->exec("
-        CREATE TABLE IF NOT EXISTS announcements (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            company_id VARCHAR(100) DEFAULT 'comp_diallo_india',
-            title VARCHAR(255) NOT NULL,
-            content TEXT NOT NULL,
-            type VARCHAR(50) DEFAULT 'GENERAL',
-            priority VARCHAR(50) DEFAULT 'NORMAL',
-            target_audience VARCHAR(100) DEFAULT 'ALL',
-            target_department VARCHAR(100) DEFAULT NULL,
-            author_name VARCHAR(150) DEFAULT NULL,
-            author_id VARCHAR(100) DEFAULT NULL,
-            expires_at DATE DEFAULT NULL,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            INDEX idx_ann_type (type),
-            INDEX idx_ann_priority (priority),
-            INDEX idx_ann_created (created_at)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-    ");
-
     $currentUser = get_current_user_or_null($pdo);
     if (!$currentUser) {
         json_out(["success" => false, "error" => "Authentication required."], 401);
     }
     $userRole = canonical_role($currentUser['role_id']);
-    $userUid = $currentUser['uid'] ?? $currentUser['id'] ?? '';
+    $userUid = $currentUser['employee_id'];
     $userDept = $currentUser['department'] ?? '';
 
     // -------------------------------------------------------------------------
@@ -59,7 +37,7 @@ try {
 
         // Department & Audience scoping for non-privileged staff
         if (!in_array($userRole, ['ADMIN', 'HR', 'OPS', 'SUPER_ADMIN', 'COMPANY_ADMIN'])) {
-            $sql .= " AND (target_audience = 'ALL' OR target_audience IS NULL OR target_department = :dept OR target_department = 'All')";
+            $sql .= " AND (target_department IS NULL OR target_department IN ('', 'All', 'All Departments') OR target_department = :dept)";
             $params[':dept'] = $userDept;
         }
 
@@ -73,6 +51,7 @@ try {
             $params[':p'] = $priority;
         }
 
+        $sql .= " AND (expires_at IS NULL OR expires_at >= CURDATE())";
         $sql .= " ORDER BY (priority = 'URGENT') DESC, created_at DESC";
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
@@ -84,6 +63,27 @@ try {
             "announcements" => $announcements
         ]);
     }
+
+    // -------------------------------------------------------------------------
+    // DELETE: Delete Announcement (ADMIN, HR, OPS)
+    // -------------------------------------------------------------------------
+    if ($method === 'DELETE' || ($method === 'POST' && $action === 'delete')) {
+        $isPrivileged = in_array($userRole, ['ADMIN', 'HR', 'OPS', 'SUPER_ADMIN', 'COMPANY_ADMIN']);
+        if (!$isPrivileged) {
+            json_out(["success" => false, "error" => "Unauthorized."], 403);
+        }
+
+        $id = intval($_GET['id'] ?? $input['id'] ?? 0);
+        if (!$id) {
+            json_out(["success" => false, "error" => "Announcement ID is required."], 400);
+        }
+
+        $stmt = $pdo->prepare("DELETE FROM announcements WHERE id = :id");
+        $stmt->execute([':id' => $id]);
+
+        json_out(["success" => true, "message" => "Announcement deleted successfully."]);
+    }
+
 
     // -------------------------------------------------------------------------
     // POST: Broadcast / Create Announcement (ADMIN, HR, OPS)
@@ -100,7 +100,7 @@ try {
         $priority = trim($input['priority'] ?? 'NORMAL');
         $targetAudience = trim($input['target_audience'] ?? $input['targetAudience'] ?? 'ALL');
         $targetDept = trim($input['target_department'] ?? $input['targetDepartment'] ?? 'All');
-        $authorName = trim($input['author_name'] ?? $input['authorName'] ?? ($currentUser['display_name'] ?? 'HR Admin'));
+        $authorName = $currentUser['display_name'] ?: 'HR';
         $expiresAt = !empty($input['expires_at']) ? $input['expires_at'] : null;
 
         if (empty($title) || empty($content)) {
@@ -135,27 +135,6 @@ try {
         ], 201);
     }
 
-    // -------------------------------------------------------------------------
-    // DELETE: Delete Announcement (ADMIN, HR, OPS)
-    // -------------------------------------------------------------------------
-    if ($method === 'DELETE' || ($method === 'POST' && $action === 'delete')) {
-        $isPrivileged = in_array($userRole, ['ADMIN', 'HR', 'OPS', 'SUPER_ADMIN', 'COMPANY_ADMIN']);
-        if (!$isPrivileged) {
-            json_out(["success" => false, "error" => "Unauthorized."], 403);
-        }
-
-        $id = intval($_GET['id'] ?? $input['id'] ?? 0);
-        if (!$id) {
-            json_out(["success" => false, "error" => "Announcement ID is required."], 400);
-        }
-
-        $stmt = $pdo->prepare("DELETE FROM announcements WHERE id = :id");
-        $stmt->execute([':id' => $id]);
-
-        json_out(["success" => true, "message" => "Announcement deleted successfully."]);
-    }
-
 } catch (\Throwable $e) {
-    error_log("[Announcements API Error] " . $e->getMessage());
-    json_out(["success" => false, "error" => $e->getMessage()], 500);
+    fail_server($e, "Announcements");
 }

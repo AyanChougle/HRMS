@@ -23,9 +23,14 @@ const notificationService = {
     return 'diallo_read_announcements_' + empId;
   },
 
-  _getSystemNotifKey() {
-    const empId = AuthGuard.userProfile?.employeeId || AuthGuard.userProfile?.id || AuthGuard.currentUser?.uid || 'guest';
-    return 'diallo_system_notifs_' + empId;
+  // Notifications sent to the signed-in person
+  async getMine() {
+    try {
+      return (await db.collection('notifications').get()).docs.map(d => d.data());
+    } catch (e) {
+      console.warn('Notifications not loaded:', e.message);
+      return [];
+    }
   },
 
   getReadAnnouncementIds() {
@@ -84,12 +89,7 @@ const notificationService = {
         console.warn('[notificationService] Announcements bridging warning:', err);
       }
 
-      // B. Load In-App Activity Notifications from Local Storage
-      try {
-        const sysRaw = localStorage.getItem(this._getSystemNotifKey());
-        const sysList = sysRaw ? JSON.parse(sysRaw) : [];
-        sysList.forEach(s => list.push(s));
-      } catch (_) {}
+      list.push(...await this.getMine());
 
       // Newest first
       list.sort((a, b) => {
@@ -119,12 +119,7 @@ const notificationService = {
         unreadAnnCount = announcements.filter(a => !readAnnouncements.has(String(a.id))).length;
       }
 
-      let unreadSysCount = 0;
-      try {
-        const sysRaw = localStorage.getItem(this._getSystemNotifKey());
-        const sysList = sysRaw ? JSON.parse(sysRaw) : [];
-        unreadSysCount = sysList.filter(s => !s.read).length;
-      } catch (_) {}
+      const unreadSysCount = (await this.getMine()).filter(n => !n.read).length;
 
       const totalUnread = unreadAnnCount + unreadSysCount;
       this.updateNavBadge(totalUnread);
@@ -145,10 +140,10 @@ const notificationService = {
     // Immediate check
     this.refreshBadgeCount();
 
-    // Regular interval poll every 20 seconds so notices light up live
+    // Regular interval poll every minute so notices light up live
     this._pollInterval = setInterval(() => {
       this.refreshBadgeCount();
-    }, 20000);
+    }, 60000);
   },
 
   updateNavBadge(count) {
@@ -188,34 +183,16 @@ const notificationService = {
   // 4. CREATE CENTRAL IN-APP NOTIFICATION
   async createNotification(data) {
     try {
-      const companyId = data.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
-      const employeeId = data.employeeId || AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid || 'all';
-
+      const employeeId = data.employeeId;
+      if (!employeeId || employeeId === 'all') return null;
       const payload = {
-        id: 'notif_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-        companyId,
-        employeeId,
-        recipientUserId: data.recipientUserId || null,
-        type: data.type || 'SYSTEM_ALERT',
-        title: data.title || 'System Notification',
-        message: data.message || '',
-        priority: data.priority || 'NORMAL',
-        relatedModule: data.relatedModule || 'general',
-        relatedId: data.relatedId || null,
-        read: false,
-        readAt: null,
-        createdAt: new Date().toISOString()
+        employeeId, type: data.type || 'SYSTEM_ALERT', title: data.title || 'Notification', message: data.message || '', priority: data.priority || 'NORMAL',
+        relatedModule: data.relatedModule || 'general', relatedId: data.relatedId || null, read: false, createdAt: new Date().toISOString()
       };
-
-      const key = this._getSystemNotifKey();
-      const list = JSON.parse(localStorage.getItem(key) || '[]');
-      list.unshift(payload);
-      localStorage.setItem(key, JSON.stringify(list.slice(0, 100)));
-
-      this.refreshBadgeCount();
+      await db.collection('notifications').add(payload);
       return payload;
     } catch (e) {
-      console.warn('Notification creation error:', e);
+      console.warn('Notification not sent:', e.message);
       return null;
     }
   },
@@ -228,14 +205,7 @@ const notificationService = {
         return this.markAnnouncementAsRead(annId);
       }
 
-      const key = this._getSystemNotifKey();
-      const list = JSON.parse(localStorage.getItem(key) || '[]');
-      const item = list.find(n => n.id === notificationId);
-      if (item) {
-        item.read = true;
-        item.readAt = new Date().toISOString();
-        localStorage.setItem(key, JSON.stringify(list));
-      }
+      await db.collection('notifications').doc(notificationId).update({ read: true, readAt: new Date().toISOString() });
       this.refreshBadgeCount();
       return true;
     } catch (e) {
@@ -255,10 +225,7 @@ const notificationService = {
       }
 
       // Mark all system notifications as read
-      const key = this._getSystemNotifKey();
-      const list = JSON.parse(localStorage.getItem(key) || '[]');
-      list.forEach(n => { n.read = true; n.readAt = new Date().toISOString(); });
-      localStorage.setItem(key, JSON.stringify(list));
+      for (const n of (await this.getMine()).filter(x => !x.read)) await db.collection('notifications').doc(n.id).update({ read: true });
 
       this.updateNavBadge(0);
       return true;

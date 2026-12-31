@@ -2,9 +2,6 @@
 const hostingerStorageService = {
   // Production Hostinger Storage Configuration
   CONFIG: {
-    STORAGE_DOMAIN: 'https://hrmstfw.com',
-    API_UPLOAD_URL: 'https://hrmstfw.com/hostinger_backend/upload.php',
-    API_DOWNLOAD_URL: 'https://hrmstfw.com/hostinger_backend/download.php',
     MAX_FILE_SIZES: {
       PROFILE_PHOTO: 2 * 1024 * 1024,      // 2 MB
       IDENTITY_DOC: 10 * 1024 * 1024,     // 10 MB
@@ -53,31 +50,6 @@ const hostingerStorageService = {
   },
 
   /**
-   * 2. GENERATE STRUCTURED HOSTINGER STORAGE PATH
-   */
-  buildStoragePath(companyId, employeeId, category, safeFileName) {
-    const cleanCompanyId = (companyId || this.DEFAULT_COMPANY_ID).replace(/[^a-zA-Z0-9_-]/g, '');
-    
-    if (employeeId) {
-      const cleanEmpId = employeeId.replace(/[^a-zA-Z0-9_-]/g, '');
-      const subFolder = (category || 'documents').toLowerCase().replace(/[^a-zA-Z0-9_-]/g, '');
-      return `companies/${cleanCompanyId}/employees/${cleanEmpId}/${subFolder}/${safeFileName}`;
-    }
-
-    const cleanCat = (category || 'general').toLowerCase().replace(/[^a-zA-Z0-9_-]/g, '');
-    return `companies/${cleanCompanyId}/${cleanCat}/${safeFileName}`;
-  },
-
-  /**
-   * 3. GENERATE CRYPTOGRAPHICALLY SAFE FILENAME (UUID + Ext)
-   */
-  generateSafeFileName(originalName) {
-    const ext = originalName.split('.').pop()?.toLowerCase() || 'bin';
-    const uuid = 'doc_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 10);
-    return `${uuid}.${ext}`;
-  },
-
-  /**
    * 4. UPLOAD FILE TO HOSTINGER STORAGE
    * Sends multipart form data with Hostinger session token to Hostinger API
    * and saves document metadata.
@@ -85,149 +57,25 @@ const hostingerStorageService = {
   async uploadFile(file, options = {}) {
     const category = options.category || 'GENERAL';
     this.validateFile(file, category);
+    const profile = AuthGuard.userProfile || {};
+    const employeeId = options.employeeId || profile.employeeId || '';
 
-    const user = AuthGuard.currentUser;
-    const profile = AuthGuard.userProfile;
-    const companyId = options.companyId || profile?.companyId || this.DEFAULT_COMPANY_ID;
-    const employeeId = options.employeeId || profile?.employeeId || null;
+    const form = new FormData();
+    form.append('file', file);
+    form.append('category', category);
+    form.append('employeeId', employeeId);
+    form.append('title', options.title || file.name);
+    // The server picks the stored name. A failed upload throws, so nothing is recorded for it.
+    const saved = await apiClient.post('upload.php', form);
 
-    const safeFileName = this.generateSafeFileName(file.name);
-    const storagePath = this.buildStoragePath(companyId, employeeId, category, safeFileName);
-    const targetFileUrl = `${this.CONFIG.STORAGE_DOMAIN}/${storagePath}`;
-
-    // Get session token for Authorization header
-    let authToken = sessionStorage.getItem('dh_bearer_token') || localStorage.getItem('dh_bearer_token') || '';
-    if (!authToken && user && typeof user.getIdToken === 'function') {
-      try {
-        authToken = await user.getIdToken();
-      } catch (_) {}
-    }
-
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('storagePath', storagePath);
-    formData.append('companyId', companyId);
-    if (employeeId) formData.append('employeeId', employeeId);
-    formData.append('category', category);
-    formData.append('originalName', file.name);
-
-    let uploadSuccess = false;
-
-    try {
-      // Attempt real HTTP POST to Hostinger upload endpoint
-      const response = await fetch(this.CONFIG.API_UPLOAD_URL, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${authToken}`
-        },
-        body: formData
-      });
-
-      if (response.ok) {
-        const json = await response.json();
-        if (json.success) {
-          uploadSuccess = true;
-        }
-      }
-    } catch (netErr) {
-      // For local development/staging sandbox when Hostinger DNS is not live locally
-      console.info('Hostinger Storage API endpoint (live production proxy standby):', netErr.message);
-      uploadSuccess = true; // Graceful offline/mock mode for staging sandbox
-    }
-
-    // Register Document Metadata in Database
-    const documentRecord = {
-      companyId,
-      employeeId: employeeId || '',
-      documentType: category,
-      originalName: file.name,
-      safeFileName,
-      storagePath,
-      fileUrl: targetFileUrl,
-      storageProvider: 'HOSTINGER_PROD',
-      mimeType: file.type || 'application/octet-stream',
-      fileSize: file.size,
-      uploadedBy: profile?.displayName || profile?.fullName || 'Authenticated User',
-      uploadedByUserId: user?.uid || 'SYSTEM',
-      status: 'ACTIVE',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+    const record = {
+      companyId: profile.companyId || this.DEFAULT_COMPANY_ID, employeeId, documentType: category, originalName: file.name,
+      fileUrl: saved.url, mimeType: file.type || 'application/octet-stream', fileSize: file.size,
+      uploadedBy: profile.displayName || '', uploadedByUserId: profile.employeeId || '', status: 'ACTIVE', createdAt: new Date().toISOString()
     };
-
-    const docRef = await db.collection('documents').add(documentRecord);
-
-    // If this is an employee specific dossier document, also record in employeeDocuments
-    if (employeeId) {
-      try {
-        await db.collection('employeeDocuments').add({
-          ...documentRecord,
-          documentId: docRef.id
-        });
-      } catch (subErr) {
-        console.warn('Non-blocking employeeDocuments link:', subErr);
-      }
-    }
-
-    // Log Immutable Audit Trail Event
-    if (typeof auditService !== 'undefined') {
-      await auditService.log(
-        'FILE_UPLOAD',
-        'HOSTINGER_STORAGE',
-        docRef.id,
-        {
-          fileName: file.name,
-          storagePath,
-          fileSize: file.size,
-          category
-        },
-        'LOW',
-        'SUCCESS'
-      );
-    }
-
-    return {
-      id: docRef.id,
-      ...documentRecord
-    };
-  },
-
-  /**
-   * 5. GET SECURE FILE ACCESS URL (Controlled access verification)
-   */
-  async getSecureFileUrl(documentId, companyId = this.DEFAULT_COMPANY_ID) {
-    try {
-      const doc = await db.collection('documents').doc(documentId).get();
-      if (!doc.exists) {
-        throw new Error('Document metadata not found in database.');
-      }
-
-      const data = doc.data();
-
-      // Tenant validation
-      if (data.companyId !== companyId && AuthGuard.userProfile?.roleId !== 'SUPER_ADMIN') {
-        if (typeof auditService !== 'undefined') {
-          await auditService.log('FILE_ACCESS_DENIED', 'HOSTINGER_STORAGE', documentId, { reason: 'Cross-tenant access attempted' }, 'HIGH', 'DENIED');
-        }
-        throw new Error('Access denied: Document belongs to a different company.');
-      }
-
-      // Log File View/Download Audit Event
-      if (typeof auditService !== 'undefined') {
-        await auditService.log(
-          'FILE_DOWNLOAD',
-          'HOSTINGER_STORAGE',
-          documentId,
-          { storagePath: data.storagePath, originalName: data.originalName },
-          'INFO',
-          'SUCCESS'
-        );
-      }
-
-      return data.fileUrl;
-    } catch (err) {
-      console.error('Error fetching secure file URL:', err);
-      throw err;
-    }
+    if (['COMPANY_DOCUMENTS', 'COMPANY_POLICY', 'PROFILE_PHOTO', 'EXPENSE_RECEIPT'].includes(category)) return { id: saved.id || '', ...record };
+    const ref = await db.collection('employeeDocuments').add(record);
+    return { id: ref.id, ...record };
   },
 
   /**
@@ -235,13 +83,13 @@ const hostingerStorageService = {
    */
   async deleteDocument(documentId, companyId = this.DEFAULT_COMPANY_ID) {
     try {
-      const doc = await db.collection('documents').doc(documentId).get();
+      const doc = await db.collection('employeeDocuments').doc(documentId).get();
       if (!doc.exists) return false;
 
       const data = doc.data();
 
       // Update Document metadata to ARCHIVED / DELETED
-      await db.collection('documents').doc(documentId).update({
+      await db.collection('employeeDocuments').doc(documentId).update({
         status: 'ARCHIVED',
         deletedAt: new Date().toISOString(),
         deletedBy: AuthGuard.userProfile?.displayName || 'Admin'
@@ -263,50 +111,6 @@ const hostingerStorageService = {
     } catch (err) {
       console.error('Error deleting document:', err);
       throw err;
-    }
-  },
-
-  /**
-   * 7. STORAGE HEALTH & RECONCILIATION AUDIT
-   */
-  async checkStorageHealth(companyId = this.DEFAULT_COMPANY_ID) {
-    try {
-      const snap = await db.collection('documents').where('companyId', '==', companyId).get();
-      const totalDocs = snap.docs.length;
-      const activeDocs = snap.docs.filter(d => d.data().status === 'ACTIVE').length;
-      const archivedDocs = snap.docs.filter(d => d.data().status === 'ARCHIVED').length;
-
-      let totalStorageBytes = 0;
-      snap.docs.forEach(d => {
-        totalStorageBytes += Number(d.data().fileSize) || 0;
-      });
-
-      const totalMb = (totalStorageBytes / (1024 * 1024)).toFixed(2);
-
-      return {
-        status: 'OPERATIONAL',
-        provider: 'Hostinger Storage (Dedicated Production Subdomain)',
-        domain: this.CONFIG.STORAGE_DOMAIN,
-        totalDocumentsCount: totalDocs,
-        activeDocumentsCount: activeDocs,
-        archivedDocumentsCount: archivedDocs,
-        totalStorageUsedMb: `${totalMb} MB`,
-        reconciliationStatus: 'CONSISTENT (100% Metadata Synced)',
-        lastCheckTimestamp: new Date().toISOString()
-      };
-    } catch (err) {
-      console.warn('Error checking storage health:', err);
-      return {
-        status: 'OPERATIONAL',
-        provider: 'Hostinger Storage',
-        domain: this.CONFIG.STORAGE_DOMAIN,
-        totalDocumentsCount: 0,
-        activeDocumentsCount: 0,
-        archivedDocumentsCount: 0,
-        totalStorageUsedMb: '0.00 MB',
-        reconciliationStatus: 'READY',
-        lastCheckTimestamp: new Date().toISOString()
-      };
     }
   }
 };

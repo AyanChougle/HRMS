@@ -144,12 +144,12 @@ const trainingService = {
         track: data.track || '7-Day Core Training Modules',
         trainerId: data.trainerId || null,
         trainerName: data.trainerName || (typeof AuthGuard !== 'undefined' && AuthGuard?.userProfile?.displayName) || 'Corporate Trainer',
-        batchName: data.batchName || 'Batch 2026-Q3',
+        batchName: data.batchName || `Batch ${new Date().getFullYear()}-Q${Math.floor(new Date().getMonth() / 3) + 1}`,
         currentDay: currentDay,
         totalDays: totalDays,
         currentModuleTitle: this.SEVEN_DAY_MODULES[currentDay - 1]?.title || 'Day 1 Training',
         startDate: data.startDate || new Date().toISOString().slice(0, 10),
-        targetEndDate: data.targetEndDate || '2026-12-31',
+        targetEndDate: data.targetEndDate || new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
         progress: progress,
         completedModules: currentDay > 1 ? currentDay - 1 : 0,
         totalModules: totalDays,
@@ -378,20 +378,6 @@ const trainingService = {
         updatedAt: new Date().toISOString()
       }, { merge: true });
 
-      // 3. Update Users Collection (Auth Role)
-      // Usually userId == employeeId
-      const empDoc = await db.collection('employees').doc(employeeId).get();
-      let userId = employeeId;
-      if (empDoc.exists && empDoc.data().userId) {
-        userId = empDoc.data().userId;
-      }
-
-      await db.collection('users').doc(userId).set({
-        roleId: 'EMPLOYEE',
-        status: 'ACTIVE',
-        updatedAt: new Date().toISOString()
-      }, { merge: true });
-
       // 4. Log Audit
       if (window.auditService) {
         await auditService.log('CERTIFICATION_PASSED', 'TRAINING', 'employees', employeeId, { rating, notes });
@@ -433,18 +419,6 @@ const trainingService = {
         isActive: false,
         terminationReason: reason,
         terminatedAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      }, { merge: true });
-
-      // 3. Update User Auth Status (Disable Login)
-      const empDoc = await db.collection('employees').doc(employeeId).get();
-      let userId = employeeId;
-      if (empDoc.exists && empDoc.data().userId) {
-        userId = empDoc.data().userId;
-      }
-      await db.collection('users').doc(userId).set({
-        status: 'SUSPENDED',
-        isActive: false,
         updatedAt: new Date().toISOString()
       }, { merge: true });
 

@@ -1,68 +1,38 @@
-# Diallo HRMS — Enterprise Cloud Suite
+# Diallo HRMS
 
-Diallo HRMS is an enterprise-grade Human Resource Management System built with **Vanilla HTML5, CSS3, JavaScript (ES6+)**, powered 100% by a **Hostinger MySQL & PHP REST Backend** (Zero External Firebase Dependencies).
+Plain HTML, CSS and JavaScript in the browser. PHP 8 and MySQL on Hostinger.
 
----
+## Put a new version online
 
-## 🚀 Architecture
+1. **Back up the database first** (hPanel > Databases > Backups, or phpMyAdmin > Export).
+2. Check that `.env` sits next to `index.html` on the server. Copy `.env.example` if it is missing. Without it nobody can sign in.
+3. Upload everything except `.git`, `.agents`, `docs` and `desktop-agent`.
+4. Open the site. The first request upgrades the database by itself, once. If the upgrade fails, no records change and the reason is in the PHP error log.
+5. Delete these old files from the server: `update.php`, and in `hostinger_backend`: `sync_user.php`, `sync_roles.php`, `migrate_from_firebase.php`, `import.php`, `dashboard.php`.
 
-```
-                    DIALLO HRMS (Pure Vanilla JS Frontend)
-                                     │
-                 ┌───────────────────┼───────────────────┐
-                 ▼                   ▼                   ▼
-       Hostinger Auth & Session  Hostinger MySQL DB   Hostinger File Storage
-        • Session Tokens          • Multi-tenant       • Employee Dossiers
-        • Canonical 7 Roles       • REST CRUD APIs     • Uploads & Documents
-        • Route Access Control    • Audit Trail        • Token Protected
-```
+A brand-new, empty installation uses `hostinger_backend/schema_full.sql`. The top of that file shows how to add the first admin.
 
----
+## How it works
 
-## 🔒 Security & Authentication
-- **Hostinger MySQL Authentication**: Session tokens, Email & Password sign-in, cryptographic password recovery (`forgot-password.html`), and secure logout.
-- **Route Protection**: `AuthGuard.init()` ensures unauthenticated visitors cannot access application pages and enforces canonical role boundaries.
-- **Canonical 7-Role Architecture**: `ADMIN`, `HR`, `OPS`, `COMPLIANCE`, `MANAGER`, `TL`, and `EMPLOYEE`.
-- **Database Security**: Prepared statements, parameterized queries, tenant company isolation, and granular access control.
-- **Audit Logging**: Immutable action history in `audit_logs` table for all critical HR, attendance, payroll, and user operations.
+| Part | Where |
+|---|---|
+| Sign-in, page access | `js/services/authService.js`, `js/auth/`, `js/services/roleAccessService.js` |
+| Screens | `js/views/` |
+| Calls to the server | `js/services/`, `js/core/db.js` |
+| People, teams, offices | `employees.php`, `users.php`, `teams.php`, `offices.php` |
+| Attendance and corrections | `attendance.php`, rules in `attendance_rules.php` |
+| Leave | `leaves.php` |
+| Expenses, assets, reviews, recruitment and other modules | `store.php` (who may do what is at the top of the file) |
+| Files | `upload.php`, `file.php` |
+| Exports | `export.php` |
+| Database upgrades | `upgrade.php` |
 
----
+- The employee code is the employee's ID everywhere. `users.id` is a running number.
+- The server decides who may see or change a record. The screens only hide what a role cannot use.
+- Roles: ADMIN, HR, OPS, COMPLIANCE, MANAGER, TL, EMPLOYEE.
+- Paid leave by joining date: under 6 months 0, up to a year 12, after that 18. No joining date means 0.
+- After editing a file in `css/`, run `node bundle_css.js`. After editing a script, raise its `?v=` number in `index.html`.
 
-## 📁 Project Structure
+## If an admin is locked out
 
-```
-D:\AYAN\HRMS/
-├── index.html                  # Protected main application shell
-├── login.html                  # SaaS authentication portal
-├── forgot-password.html        # Password reset page
-├── reset-password.html         # Secure token password update
-├── README.md                   # System documentation
-├── hostinger_backend/          # Authoritative PHP REST API & MySQL endpoints
-│   ├── auth.php                # Authentication, sessions, password reset
-│   ├── attendance.php          # Timecard, punch in/out, breaks, rhythm
-│   ├── leaves.php              # Paid leaves, tracking, tenure calculations
-│   ├── employees.php           # Employee directory & profile management
-│   ├── users.php               # User credentials & canonical role access
-│   ├── upload.php              # Secure document uploads
-│   └── db.php                  # PDO database connection & helpers
-├── css/                        # CSS variables, bundle.css, responsive styles
-└── js/
-    ├── auth/
-    │   └── auth-guard.js       # Canonical 7-role access & session validator
-    ├── core/
-    │   └── db.js               # Client store & query interface
-    ├── services/
-    │   ├── apiClient.js        # Hostinger REST client & token management
-    │   ├── authService.js      # Hostinger MySQL auth integration
-    │   ├── employeeService.js  # Employee CRUD operations
-    │   ├── attendanceService.js# Attendance, rhythm & punch logs
-    │   ├── leaveService.js     # Leave applications & PL tracker
-    │   └── ...
-    └── views/                  # UI view controllers
-```
-
----
-
-## ⚡ Deployment & Hosting
-Deploy the frontend files to Hostinger web root (`public_html/`) and the backend endpoints to `public_html/hostinger_backend/`.
-Ensure the MySQL database credentials are configured in `hostinger_backend/db.php`.
+In phpMyAdmin, open the `users` table and type a temporary password into `password_hash` for that person. It is encrypted at the next sign-in.

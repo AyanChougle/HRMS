@@ -4,7 +4,7 @@ const ComplianceView = {
 
   async render() {
     const rawRole = (AuthGuard._previewRoleId || AuthGuard.userProfile?.roleId || 'EMPLOYEE').toString().toUpperCase().trim();
-    const isHRorAdmin = rawRole === 'SUPER_ADMIN' || rawRole === 'COMPANY_ADMIN' || rawRole === 'HR_MANAGER' || rawRole === 'HR';
+    const isHRorAdmin = rawRole === 'ADMIN' || rawRole === 'COMPANY_ADMIN' || rawRole === 'HR' || rawRole === 'HR';
     const companyId = AuthGuard.userProfile?.companyId || 'comp_diallo_india';
     const currentEmployeeId = AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid;
 

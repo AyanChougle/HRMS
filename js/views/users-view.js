@@ -9,49 +9,14 @@ const UsersView = {
   async render() {
     let users = [];
     try {
-      // 1. Fetch dynamically from Hostinger MySQL API
-      if (typeof apiClient !== 'undefined') {
-        const res = await apiClient.get('users.php').catch(() => null);
-        if (res && res.success && Array.isArray(res.users) && res.users.length > 0) {
-          users = res.users.map(u => ({
-            id: u.uid || u.id,
-            uid: u.uid || u.id,
-            displayName: u.display_name || u.displayName || 'Unnamed User',
-            email: u.email || '—',
-            employeeCode: u.employee_code || u.employeeCode || '—',
-            roleId: u.role_id || u.roleId || 'EMPLOYEE',
-            department: u.department || 'Operations',
-            designation: u.designation || 'Associate',
-            branchName: u.branch_name || 'Ghansoli - Navi Mumbai, Maharashtra',
-            status: (u.status || 'ACTIVE').toUpperCase(),
-            initialPassword: u.initial_password || u.initialPassword || u.password || 'TradeForWealth@2026',
-            lastLoginAt: u.last_login_at || null,
-            createdAt: u.created_at || null
-          }));
-        } else {
-          // Fallback to employees endpoint if users query was empty
-          const empRes = await apiClient.get('employees.php').catch(() => null);
-          if (empRes && empRes.success && Array.isArray(empRes.employees) && empRes.employees.length > 0) {
-            users = empRes.employees.map(e => ({
-              id: e.user_id || e.id,
-              uid: e.user_id || e.id,
-              displayName: e.full_name || e.fullName || 'Unnamed Employee',
-              email: e.email || e.work_email || '—',
-              employeeCode: e.employee_code || e.employeeCode || '—',
-              roleId: e.role_id || e.roleId || 'EMPLOYEE',
-              department: e.department || 'Operations',
-              designation: e.designation || 'Associate',
-              branchName: e.branch_name || 'Ghansoli - Navi Mumbai, Maharashtra',
-              status: (e.employment_status || e.status || 'ACTIVE').toUpperCase(),
-              initialPassword: e.initial_password || 'TradeForWealth@2026',
-              lastLoginAt: null,
-              createdAt: e.created_at || null
-            }));
-          }
-        }
-      }
+      users = (await apiClient.get('users.php')).users.map(u => ({
+        id: u.uid, uid: u.uid, displayName: u.display_name || 'Unnamed User', email: u.email || '—', employeeCode: u.employee_code || '—', phone: u.phone || '',
+        roleId: u.role_id || 'EMPLOYEE', department: u.department || '', designation: u.designation || '', branchName: u.branch_name || '',
+        status: (u.status || 'ACTIVE').toUpperCase(), lastLoginAt: u.last_login_at || null, createdAt: u.created_at || null
+      }));
     } catch (e) {
-      console.warn("Could not fetch users list:", e);
+      console.error("Could not fetch users list:", e);
+      Toast.error(`Users could not be loaded: ${e.message}`);
     }
 
     this.currentUsers = users;
@@ -294,12 +259,6 @@ const UsersView = {
                 </svg>
                 <span>Export Logins CSV</span>
               </button>
-              <button class="btn btn-secondary btn-sm" onclick="UsersView.syncAllToHostinger()">
-                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                </svg>
-                <span>Sync All to Hostinger DB</span>
-              </button>
               <button class="btn btn-primary btn-sm" onclick="Router.navigate('create-employee')">
                 <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
@@ -403,7 +362,7 @@ const UsersView = {
                   <th style="width: 22%;">Department & Role</th>
                   <th style="width: 11%;">System Role</th>
                   <th style="width: 10%;">Status</th>
-                  <th style="width: 12%;">Password</th>
+                  <th style="width: 12%;">Last sign-in</th>
                   <th style="width: 10%; text-align: right;">Actions</th>
                 </tr>
               </thead>
@@ -477,20 +436,7 @@ const UsersView = {
           </span>
         </td>
         <td>
-          <div class="user-pwd-box">
-            <span id="pwd-text-${u.uid || u.id}" class="user-pwd-label" data-raw="${u.initialPassword || u.password || 'TradeForWealth@2026'}">••••••••</span>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="UsersView.togglePasswordVisibility('${u.uid || u.id}')" title="Show/Hide Password" style="padding: 2px 3px; border: none; height: auto;">
-              <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-              </svg>
-            </button>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="UsersView.copyText('${u.initialPassword || u.password || 'TradeForWealth@2026'}')" title="Copy Password" style="padding: 2px 3px; border: none; height: auto;">
-              <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
-              </svg>
-            </button>
-          </div>
+          <span style="font-size: 0.76rem; color: var(--text-muted);">${u.lastLoginAt ? new Date(u.lastLoginAt.replace(' ', 'T')).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Never'}</span>
         </td>
         <td style="text-align: right;">
           <div class="user-actions-cluster">
@@ -498,7 +444,7 @@ const UsersView = {
               <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
               <span>Edit</span>
             </button>
-            <button class="btn btn-ghost btn-sm" onclick="UsersView.triggerPasswordReset('${u.email}', '${u.displayName}')" title="Send Password Reset Email" style="padding: 3px 6px; border: 1px solid var(--border-main); border-radius: var(--radius-sm);">
+            <button class="btn btn-ghost btn-sm" onclick="UsersView.triggerPasswordReset('${u.uid}', '${u.displayName}')" title="Give a new temporary password" style="padding: 3px 6px; border: 1px solid var(--border-main); border-radius: var(--radius-sm);">
               <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>
             </button>
             <button class="btn btn-ghost btn-sm" onclick="UsersView.toggleStatus('${u.uid || u.id}', '${u.displayName}', '${u.status}')" title="${u.status === 'ACTIVE' ? 'Suspend Account' : 'Activate Account'}" style="padding: 3px 8px; font-size: 0.74rem; font-weight: 600; border-radius: var(--radius-sm); border: 1px solid ${u.status === 'ACTIVE' ? 'rgba(220, 38, 38, 0.25)' : 'rgba(22, 163, 74, 0.25)'}; background: ${u.status === 'ACTIVE' ? 'rgba(220, 38, 38, 0.05)' : 'rgba(22, 163, 74, 0.05)'}; color: ${u.status === 'ACTIVE' ? '#dc2626' : '#16a34a'};">
@@ -549,7 +495,7 @@ const UsersView = {
     if (countSpan) countSpan.textContent = filtered.length;
   },
 
-  openEditModal(uid) {
+  async openEditModal(uid) {
     const user = this.currentUsers.find(u => (u.uid === uid || u.id === uid));
     if (!user) { Toast.error('User profile not found.'); return; }
 
@@ -563,9 +509,7 @@ const UsersView = {
       { id: 'EMPLOYEE', name: 'Employee' }
     ];
 
-    const departments = [
-      'Digital Team', 'Operations', 'Sales', 'Real Estate', 'Car Rental', 'Compliance', 'Training', 'Human Resources'
-    ];
+    const departments = [...new Set([user.department, ...(await departmentService.getDepartments()).map(d => d.name)].filter(Boolean))];
 
     ModalManager.openModal({
       id: 'edit-user-modal',
@@ -620,22 +564,13 @@ const UsersView = {
             </div>
           </div>
 
-          <div class="form-group mb-3">
-            <label class="form-label">Login / Initial Password</label>
-            <div class="flex items-center gap-2">
-              <input type="text" id="edit-usr-password" class="form-control font-mono" value="${user.initialPassword || user.password || 'Diallo@2026'}" />
-              <button type="button" class="btn btn-secondary btn-sm" onclick="UsersView.copyText(document.getElementById('edit-usr-password').value)" title="Copy Password">Copy</button>
-            </div>
-            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 3px;">Assigned login credential. Update here or send a reset link below.</div>
-          </div>
-
           <div style="background: var(--bg-hover); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-light); margin-top: 8px;">
             <div class="flex items-center justify-between">
               <div>
                 <strong style="font-size: 0.82rem;">Need to reset password?</strong>
-                <div style="font-size: 0.74rem; color: var(--text-muted);">Send a password reset link directly to ${user.email}</div>
+                <div style="font-size: 0.74rem; color: var(--text-muted);">You get a temporary password to share. They choose their own at the next sign-in.</div>
               </div>
-              <button type="button" class="btn btn-soft btn-sm" onclick="UsersView.triggerPasswordReset('${user.email}', '${user.displayName}')">Send Reset Link</button>
+              <button type="button" class="btn btn-soft btn-sm" onclick="UsersView.triggerPasswordReset('${user.uid}', '${user.displayName}')">New temporary password</button>
             </div>
           </div>
         </form>
@@ -654,7 +589,6 @@ const UsersView = {
     const designation = document.getElementById('edit-usr-desig')?.value.trim();
     const phone = document.getElementById('edit-usr-phone')?.value.trim();
     const status = document.getElementById('edit-usr-status')?.value;
-    const initialPassword = document.getElementById('edit-usr-password')?.value.trim();
 
     if (!name || !roleId) {
       Toast.error('Please enter name and select a role.');
@@ -662,36 +596,8 @@ const UsersView = {
     }
 
     try {
-      Toast.info('Updating user profile and role across Hostinger and database...');
-
-      // 1. Post to Hostinger MySQL backend
-      if (typeof apiClient !== 'undefined') {
-        await apiClient.post('users.php', {
-          uid,
-          display_name: name,
-          role_id: roleId,
-          department,
-          designation,
-          phone,
-          status,
-          initialPassword: initialPassword || undefined
-        }).catch(err => console.warn('Hostinger MySQL user update:', err));
-      }
-
-      // 2. Cross-sync to local userService
-      if (typeof userService !== 'undefined' && typeof userService.updateUserAndRole === 'function') {
-        await userService.updateUserAndRole(uid, {
-          displayName: name,
-          roleId,
-          department,
-          designation,
-          phone,
-          status,
-          initialPassword: initialPassword || undefined
-        });
-      }
-
-      Toast.success(`Successfully updated ${name}'s role to ${roleId}!`);
+      await userService.updateUserAndRole(uid, { displayName: name, roleId, department, designation, phone, status });
+      Toast.success(`${name} was updated.`);
       ModalManager.closeModal();
       Router.mountView('users');
     } catch (err) {
@@ -699,99 +605,60 @@ const UsersView = {
     }
   },
 
-  async triggerPasswordReset(email, name) {
-    if (!email || email === '—') {
-      Toast.error('User does not have a valid email address.');
-      return;
-    }
-
-    if (!confirm(`Send password reset email to ${name || 'user'} (${email})?`)) return;
-
+  async triggerPasswordReset(uid, name) {
+    if (!confirm(`Give ${name} a new temporary password? Their old password stops working and they are signed out.`)) return;
     try {
-      // 1. Send Hostinger Password Reset Email
-      if (typeof userService !== 'undefined' && typeof userService.sendPasswordReset === 'function') {
-        await userService.sendPasswordReset(email);
-        Toast.success(`Password reset link successfully sent to ${email}!`);
-        return;
-      }
-
-      // 2. Fallback to Hostinger backend auth reset
-      if (typeof apiClient !== 'undefined') {
-        const res = await apiClient.post('auth.php?action=reset_password', { email });
-        if (res && res.temporary_password) {
-          alert(`Temporary password generated for ${email}:\n\n${res.temporary_password}\n\nPlease share this with the user.`);
-          Toast.success('Temporary password generated.');
-        }
-      }
+      const pass = await userService.resetPassword(uid);
+      ModalManager.closeModal();
+      this.showTemporaryPassword(name, this.currentUsers.find(u => u.uid === uid)?.email || '', pass);
     } catch (err) {
-      Toast.error(`Could not send password reset: ${err.message}`);
+      Toast.error(`Password was not changed: ${err.message}`);
     }
+  },
+
+  // Shown once. The server keeps only an encrypted copy.
+  showTemporaryPassword(name, email, pass) {
+    if (!pass) return;
+    ModalManager.openModal({
+      id: 'temp-password-modal',
+      title: `Temporary password for ${name}`,
+      subtitle: 'Copy it now. It cannot be shown again.',
+      contentHtml: `
+        <div class="form-group"><label class="form-label">Login email</label><input class="form-control" readonly value="${email}" /></div>
+        <div class="form-group"><label class="form-label">Temporary password</label><input class="form-control font-mono" id="temp-password-value" readonly value="${pass}" /></div>
+        <p class="text-muted" style="font-size: 0.8rem;">They will be asked to choose their own password when they sign in.</p>`,
+      footerHtml: `<button class="btn btn-secondary btn-sm" data-modal-close>Close</button>
+        <button class="btn btn-primary btn-sm" onclick="UsersView.copyText(document.getElementById('temp-password-value').value)">Copy password</button>`
+    });
   },
 
   async toggleStatus(uid, name, currentStatus) {
     const nextStatus = currentStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
-    if (!confirm(`Are you sure you want to change ${name}'s status to ${nextStatus}?`)) return;
-
+    if (!confirm(`Change ${name}'s status to ${nextStatus}?`)) return;
     try {
-      if (typeof apiClient !== 'undefined') {
-        await apiClient.post('users.php', { uid, status: nextStatus }).catch(() => {});
-      }
-      if (typeof userService !== 'undefined') {
-        await userService.updateUserProfile(uid, { status: nextStatus });
-      }
-      Toast.success(`Set ${name}'s account status to ${nextStatus}.`);
+      await userService.updateUserProfile(uid, { status: nextStatus });
+      Toast.success(`${name} is now ${nextStatus}.`);
       Router.mountView('users');
     } catch (err) {
       Toast.error(`Status change failed: ${err.message}`);
     }
   },
 
-  async syncAllToHostinger() {
-    try {
-      Toast.info('Synchronizing user logins & employee master records in Hostinger MySQL...');
 
-      if (typeof apiClient !== 'undefined') {
-        const res = await apiClient.post('sync_roles.php', {}).catch(() => null);
-        if (res && res.success) {
-          Toast.success(`Successfully synchronized ${res.synced || res.count || 'all'} accounts in Hostinger MySQL!`);
-          Router.mountView('users');
-          return;
-        }
-      }
-      Toast.success('Hostinger MySQL sync completed.');
-      Router.mountView('users');
-    } catch (err) {
-      Toast.error(`Sync notice: ${err.message}`);
-      Router.mountView('users');
-    }
-  },
 
   copyText(txt) {
     if (!txt || txt === '—') return;
     navigator.clipboard?.writeText(txt).then(() => {
-      Toast.info(`Copied to clipboard: ${txt}`);
+      Toast.info('Copied.');
     }).catch(() => {});
   },
 
-  togglePasswordVisibility(uid) {
-    const el = document.getElementById(`pwd-text-${uid}`);
-    if (!el) return;
-    const raw = el.getAttribute('data-raw') || 'Diallo@2026';
-    if (el.textContent === '••••••••') {
-      el.textContent = raw;
-      el.style.color = 'var(--primary)';
-      el.style.fontWeight = '700';
-    } else {
-      el.textContent = '••••••••';
-      el.style.color = '';
-      el.style.fontWeight = 'normal';
-    }
-  },
+
 
   async exportCSV() {
     try {
-      const users = this.cachedUsers || await userService.getUsers();
-      const headers = ['UID', 'Employee Code', 'Full Name', 'Official Email', 'Role', 'Department', 'Designation', 'Status', 'Login Password'];
+      const users = this.currentUsers.length ? this.currentUsers : await userService.getUsers();
+      const headers = ['UID', 'Employee Code', 'Full Name', 'Official Email', 'Role', 'Department', 'Designation', 'Status'];
       const rows = users.map(u => [
         `"${u.uid || u.id || ''}"`,
         `"${u.employeeCode || ''}"`,
@@ -800,8 +667,7 @@ const UsersView = {
         `"${u.roleId || 'EMPLOYEE'}"`,
         `"${u.department || ''}"`,
         `"${u.designation || ''}"`,
-        `"${u.status || 'ACTIVE'}"`,
-        `"${u.initialPassword || u.password || 'Diallo@2026'}"`
+        `"${u.status || 'ACTIVE'}"`
       ]);
 
       const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
@@ -813,7 +679,7 @@ const UsersView = {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      Toast.success('Exported Authorized User Logins CSV with Passwords.');
+      Toast.success('Exported the user list.');
     } catch (e) {
       Toast.error(`Export failed: ${e.message}`);
     }
@@ -821,6 +687,7 @@ const UsersView = {
 
   importCSV() {
     const companyId = AuthGuard.userProfile?.companyId || 'comp_diallo_india';
+    const newLogins = [];
     CsvImport.open({
       title: 'Import User Accounts & Logins from CSV',
       templateName: 'Diallo_Logins_Template.csv',
@@ -841,7 +708,7 @@ const UsersView = {
         roleId: 'EMPLOYEE',
         department: 'Operations',
         designation: 'Operations Executive',
-        loginPassword: 'Diallo@2026',
+        loginPassword: '',
         status: 'ACTIVE'
       },
       prepare: async () => {
@@ -882,15 +749,14 @@ const UsersView = {
           }
         }
         const code = (row.employeeCode || '').toUpperCase().trim();
-        const pass = (row.loginPassword || '').trim() || 'Diallo@2026';
+        const pass = (row.loginPassword || '').trim();
         const role = (row.roleId || '').toUpperCase().trim() || 'EMPLOYEE';
         const parts = (row.fullName || '').split(/\s+/);
         const firstName = parts[0] || '';
         const lastName = parts.slice(1).join(' ') || '';
 
-        // Authoritative Save directly to Hostinger MySQL
-        if (typeof apiClient !== 'undefined') {
-          await apiClient.post('users.php?action=create', {
+        {
+          const made = await apiClient.post('users.php?action=create', {
             email,
             password: pass,
             display_name: row.fullName,
@@ -902,14 +768,12 @@ const UsersView = {
             designation: row.designation || 'Associate',
             status: (row.status || 'ACTIVE').toUpperCase()
           });
+          if (made.user.temporary_password) newLogins.push({ Name: row.fullName, Email: email, Code: made.user.employee_code, 'Temporary Password': made.user.temporary_password });
         }
       },
       onDone: async (r) => {
         if (r.imported) {
-          Toast.info('Synchronizing imported login accounts with Hostinger MySQL...');
-          try {
-            await UsersView.syncAllToHostinger();
-          } catch (_) {}
+          if (newLogins.length) reportService.exportToCsv('New_Logins_Temporary_Passwords', newLogins);
           if (window.Router) {
             Router.mountView('users');
           }

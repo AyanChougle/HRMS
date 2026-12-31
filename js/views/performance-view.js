@@ -30,7 +30,7 @@ const PerformanceView = {
       [activeCycle, goals, myReview, recommendations] = await Promise.all([
         performanceCycleService.getActiveCycle(),
         performanceService.getGoals({ employeeId }),
-        performanceService.getReviewForEmployee(employeeId, 'cycle_2026_annual'),
+        performanceService.getReviewForEmployee(employeeId, `cycle_${new Date().getFullYear()}_annual`),
         performanceService.getAppraisalRecommendations()
       ]);
     } catch (e) {
@@ -80,7 +80,7 @@ const PerformanceView = {
             <div>
               <div class="flex items-center gap-2">
                 <span class="badge badge-primary font-bold">ANNUAL APPRAISAL CYCLE</span>
-                <span class="font-bold text-main" style="font-size: 1.1rem;">${activeCycle?.name || '2026 Annual Performance Review'}</span>
+                <span class="font-bold text-main" style="font-size: 1.1rem;">${activeCycle?.name || `${new Date().getFullYear()} Annual Performance Review`}</span>
               </div>
               <div style="font-size: 0.825rem; color: var(--text-secondary); margin-top: 4px;">
                 ${isEmployeeOnly ? 'Evaluated by: <strong>Team Leader & Department Head</strong> • Evaluation Weighting: <strong>60% Objectives / 40% Competencies</strong>' : 'Self-Review Period: <strong>Sep 1 – Sep 15</strong> • Manager Review: <strong>Sep 16 – Sep 30</strong> • Weighting: <strong>60% Goals / 40% Competencies</strong>'}
@@ -415,7 +415,7 @@ const PerformanceView = {
           <!-- Scorecard Header -->
           <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-main); padding-bottom: 18px; margin-bottom: 22px; flex-wrap: wrap; gap: 14px;">
             <div>
-              <div class="badge badge-primary" style="margin-bottom: 6px;">2026 Annual Performance Cycle</div>
+              <div class="badge badge-primary" style="margin-bottom: 6px;">${new Date().getFullYear()} Annual Performance Cycle</div>
               <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--text-main); margin: 0 0 4px 0;">Official Performance Appraisal Scorecard</h2>
               <div style="font-size: 0.8rem; color: var(--text-secondary);">Evaluated by: <strong>Team Leader & Department Head</strong> • Diallo India</div>
             </div>
@@ -733,7 +733,7 @@ const PerformanceView = {
     if (!feedback) return;
 
     try {
-      const reviewId = `cycle_2026_annual_${employeeId}`;
+      const reviewId = `cycle_${new Date().getFullYear()}_annual_${employeeId}`;
       await performanceService.submitManagerReview(reviewId, { feedback, improvementAreas, competencyRatings });
       Toast.success(`Manager review for ${name} submitted!`);
       ModalManager.closeModal();
@@ -959,7 +959,7 @@ const PerformanceView = {
         </div>
         <div class="form-group">
           <label class="form-label required">Target Completion Date</label>
-          <input type="date" id="dev-date" class="form-control" value="2026-12-31" required />
+          <input type="date" id="dev-date" class="form-control" value="${new Date().getFullYear()}-12-31" required />
         </div>
       `,
       footerHtml: `

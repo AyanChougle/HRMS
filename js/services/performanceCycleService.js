@@ -2,16 +2,16 @@
 const performanceCycleService = {
   // Built-in Default Annual Cycle
   DEFAULT_CYCLE: {
-    name: '2026 Annual Performance Review',
+    name: `${new Date().getFullYear()} Annual Performance Review`,
     type: 'ANNUAL',
-    startDate: '2026-01-01',
-    endDate: '2026-12-31',
-    goalStartDate: '2026-01-01',
-    goalEndDate: '2026-03-31',
-    selfReviewStart: '2026-09-01',
-    selfReviewEnd: '2026-09-15',
-    managerReviewStart: '2026-09-16',
-    managerReviewEnd: '2026-09-30',
+    startDate: `${new Date().getFullYear()}-01-01`,
+    endDate: `${new Date().getFullYear()}-12-31`,
+    goalStartDate: `${new Date().getFullYear()}-01-01`,
+    goalEndDate: `${new Date().getFullYear()}-03-31`,
+    selfReviewStart: `${new Date().getFullYear()}-09-01`,
+    selfReviewEnd: `${new Date().getFullYear()}-09-15`,
+    managerReviewStart: `${new Date().getFullYear()}-09-16`,
+    managerReviewEnd: `${new Date().getFullYear()}-09-30`,
     status: 'ACTIVE' // ACTIVE, SELF_REVIEW, MANAGER_REVIEW, HR_REVIEW, COMPLETED, ARCHIVED
   },
 
@@ -46,7 +46,7 @@ const performanceCycleService = {
       return [{ id: docRef.id, ...payload }];
     } catch (e) {
       console.warn('Error fetching performance cycles, using fallback:', e);
-      return [{ id: 'cycle_2026_annual', ...this.DEFAULT_CYCLE }];
+      return [{ id: `cycle_${new Date().getFullYear()}_annual`, ...this.DEFAULT_CYCLE }];
     }
   },
 

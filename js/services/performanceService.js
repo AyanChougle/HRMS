@@ -42,7 +42,7 @@ const performanceService = {
       const payload = {
         employeeId,
         companyId,
-        cycleId: goalData.cycleId || 'cycle_2026_annual',
+        cycleId: goalData.cycleId || `cycle_${new Date().getFullYear()}_annual`,
         title: goalData.title,
         description: goalData.description || '',
         category: goalData.category || 'BUSINESS', // BUSINESS, FINANCIAL, CUSTOMER, OPERATIONAL, LEARNING, TEAM
@@ -51,7 +51,7 @@ const performanceService = {
         target: goalData.target || '100%',
         measurementUnit: goalData.measurementUnit || '%',
         startDate: goalData.startDate || new Date().toISOString().slice(0, 10),
-        dueDate: goalData.dueDate || '2026-12-31',
+        dueDate: goalData.dueDate || `${new Date().getFullYear()}-12-31`,
         progress: 0,
         status: 'NOT_STARTED', // NOT_STARTED, IN_PROGRESS, AT_RISK, COMPLETED
         createdBy: AuthGuard.userProfile?.displayName || 'User',
@@ -176,7 +176,7 @@ const performanceService = {
   async submitSelfReview(data) {
     try {
       const employeeId = data.employeeId || AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid;
-      const cycleId = data.cycleId || 'cycle_2026_annual';
+      const cycleId = data.cycleId || `cycle_${new Date().getFullYear()}_annual`;
       const reviewId = `${cycleId}_${employeeId}`;
       const emp = await employeeService.getEmployee(employeeId);
 
@@ -355,7 +355,7 @@ const performanceService = {
         currentSkill: data.currentSkill || '',
         targetSkill: data.targetSkill || '',
         actionItem: data.actionItem || 'Certification / Mentoring',
-        targetDate: data.targetDate || '2026-12-31',
+        targetDate: data.targetDate || `${new Date().getFullYear()}-12-31`,
         status: 'IN_PROGRESS', // IN_PROGRESS, COMPLETED
         createdAt: new Date().toISOString()
       };
@@ -384,7 +384,7 @@ const performanceService = {
         employeeName: data.employeeName || 'Staff',
         managerName: AuthGuard.userProfile?.displayName || 'Manager',
         startDate: data.startDate || new Date().toISOString().slice(0, 10),
-        endDate: data.endDate || '2026-10-31',
+        endDate: data.endDate || '',
         reason: data.reason,
         objectives: data.objectives,
         status: 'ACTIVE', // ACTIVE, COMPLETED, CLOSED
@@ -417,7 +417,7 @@ const performanceService = {
         employeeId: data.employeeId,
         employeeName: data.employeeName || 'Staff',
         companyId: data.companyId || 'comp_diallo_india',
-        cycleId: data.cycleId || 'cycle_2026_annual',
+        cycleId: data.cycleId || `cycle_${new Date().getFullYear()}_annual`,
         recommendedAction: data.recommendedAction || 'INCREMENT', // INCREMENT, PROMOTION, BONUS, DEVELOPMENT_PLAN
         recommendedPercentage: Number(data.recommendedPercentage) || 8,
         reason: data.reason || 'Outstanding annual performance score',

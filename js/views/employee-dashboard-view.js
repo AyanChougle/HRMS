@@ -466,7 +466,7 @@ const EmployeeDashboardView = {
           <div class="card-body">
             <div class="flex items-center justify-between" style="padding: 14px; background: var(--bg-hover); border-radius: var(--radius-sm); margin-bottom: 12px;">
               <div>
-                <div class="font-semibold text-main" style="font-size: 0.95rem;">2026 Annual Appraisal Cycle</div>
+                <div class="font-semibold text-main" style="font-size: 0.95rem;">${new Date().getFullYear()} Annual Appraisal Cycle</div>
                 <div class="text-muted" style="font-size: 0.75rem;">Scorecards, OKRs &amp; Competencies monitored by Team Leader</div>
               </div>
               <button class="btn btn-primary btn-sm" onclick="Router.navigate('performance')">Open Scorecard</button>

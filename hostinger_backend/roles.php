@@ -1,7 +1,7 @@
 <?php
 require_once 'db.php';
 
-$method = $_SERVER['REQUEST_METHOD'];
+require_authenticated_user($pdo);
 
 // Standard 7 Canonical Roles definitions
 $defaultRoles = [

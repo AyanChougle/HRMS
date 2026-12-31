@@ -45,8 +45,7 @@ const storageService = {
 
       // Update employee record with Hostinger avatar URL
       await db.collection('employees').doc(employeeId).update({
-        avatarUrl: record.fileUrl,
-        updatedAt: new Date().toISOString()
+        profilePhotoUrl: record.fileUrl
       });
 
       return record.fileUrl;

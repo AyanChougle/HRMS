@@ -383,8 +383,8 @@ const SettingsView = {
       return;
     }
 
-    if (newPwd.length < 6) {
-      Toast.warning('New password must be at least 6 characters long.');
+    if (newPwd.length < 8) {
+      Toast.warning('New password must be at least 8 characters long.');
       return;
     }
 
@@ -394,15 +394,7 @@ const SettingsView = {
     }
 
     try {
-      const email = AuthGuard.currentUser?.email || AuthGuard.userProfile?.email;
-      if (email && typeof apiClient !== 'undefined') {
-        try {
-          await apiClient.post('auth.php?action=reset_password', {
-            email: email,
-            password: newPwd
-          });
-        } catch (_) {}
-      }
+      await authService.changePassword(current, newPwd);
       Toast.success('Password updated successfully!');
       document.getElementById('pwd-current').value = '';
       document.getElementById('pwd-new').value = '';

@@ -4,7 +4,7 @@
  */
 
 let employeeId, companyId, deviceId, employeeName, apiEndpoint, token;
-let timer, idleTimer, state = 'ACTIVE', lastState = null;
+let timer, state = 'ACTIVE', lastState = null;
 const IDLE_THRESHOLD = Number(process.env.HRMS_IDLE_THRESHOLD_SECONDS || 300);
 
 function init() {
@@ -50,7 +50,8 @@ async function writePresence(idleSeconds = 0) {
       idleSeconds,
       timestamp: new Date().toISOString()
     };
-    await fetch(apiEndpoint, {
+    await auth();
+    const send = () => fetch(apiEndpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -58,6 +59,11 @@ async function writePresence(idleSeconds = 0) {
       },
       body: JSON.stringify(payload)
     });
+    if ((await send()).status === 401) { // the sign-in ended, so sign in again
+      token = '';
+      await auth();
+      await send();
+    }
     lastState = state;
   } catch (err) {
     // Non-blocking background heartbeat
@@ -82,12 +88,10 @@ async function start(powerMonitor) {
   await auth();
   await heartbeat(powerMonitor);
   timer = setInterval(() => heartbeat(powerMonitor).catch(console.error), 30000);
-  idleTimer = setInterval(() => heartbeat(powerMonitor).catch(console.error), 10000);
 }
 
 function stop() {
   clearInterval(timer);
-  clearInterval(idleTimer);
 }
 
 module.exports = { start, stop, setState };

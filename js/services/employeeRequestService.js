@@ -53,14 +53,15 @@ const employeeRequestService = {
         companyId,
         employeeId,
         employeeName,
-        employeeCode: reqData.employeeCode || 'EMP-001',
-        department: reqData.department || 'Technology',
+        employeeCode: reqData.employeeCode || AuthGuard.userProfile?.employeeCode || '',
+        department: reqData.department || AuthGuard.userProfile?.department || '',
         requestType: typeObj.code,
         requestTypeName: typeObj.name,
         title: reqData.title || typeObj.name,
         description: reqData.description || '',
         currentValue: reqData.currentValue || '',
         requestedValue: reqData.requestedValue || '',
+        fieldName: reqData.fieldName || (typeObj.code === 'ADDRESS_CHANGE' ? 'address' : ''), // applied on approval
         status: 'SUBMITTED', // SUBMITTED, UNDER_REVIEW, ACTION_REQUIRED, APPROVED, REJECTED, COMPLETED
         assignedTo: 'HR Operations',
         attachmentUrl: reqData.attachmentUrl || null,
@@ -116,6 +117,9 @@ const employeeRequestService = {
 
       // If this is a profile update, automatically sync to Employee record!
       if (req.requestType === 'PROFILE_CHANGE' || req.requestType === 'ADDRESS_CHANGE' || req.requestType === 'BANK_DETAILS_CHANGE') {
+        // Only personal details can be changed through a request. Role, code and status never.
+        const allowed = ['phone', 'personalEmail', 'address', 'dateOfBirth', 'emergencyContact', 'emergency_contact_phone', 'bankName', 'bankAccountNumber', 'ifsc', 'pan', 'uan', 'firstName', 'lastName', 'fullName'];
+        if (req.fieldName && !allowed.includes(req.fieldName)) throw new Error(`"${req.fieldName}" cannot be changed through a request.`);
         if (req.fieldName && req.requestedValue) {
           await employeeService.updateEmployee(req.employeeId, {
             [req.fieldName]: req.requestedValue

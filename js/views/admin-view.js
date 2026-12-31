@@ -4,7 +4,7 @@ const AdminView = {
 
   async renderHub() {
     const role = AuthGuard.userProfile?.roleId || 'EMPLOYEE';
-    const isAuthorized = role === 'SUPER_ADMIN' || role === 'COMPANY_ADMIN' || role === 'HR_MANAGER' || role === 'HR';
+    const isAuthorized = role === 'ADMIN' || role === 'COMPANY_ADMIN' || role === 'HR' || role === 'HR';
 
     if (!isAuthorized) {
       return `

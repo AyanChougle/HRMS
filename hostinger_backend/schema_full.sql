@@ -1,399 +1,576 @@
--- ==============================================================================
--- DIALLO HRMS ENTERPRISE CLOUD SUITE — COMPLETE MYSQL DATABASE SCHEMA
--- Target Database: u147377699_HRMS (Hostinger MySQL 8.0+)
--- Character Set: utf8mb4 / Collation: utf8mb4_unicode_ci
--- ==============================================================================
+-- Diallo HRMS: full database for a NEW, empty installation.
+-- An existing database does not need this file. It upgrades itself on the first visit.
+--
+-- After importing, add the first admin (change the three values). The password is encrypted at the first sign-in:
+--   INSERT INTO employees (id, user_id, employee_code, first_name, last_name, full_name, email, work_email, role_id, department, date_of_joining)
+--     VALUES ('D00001', 'D00001', 'D00001', 'First', 'Last', 'First Last', 'you@company.com', 'you@company.com', 'ADMIN', 'Operations', CURDATE());
+--   INSERT INTO users (uid, employee_code, email, display_name, role_id, department, password_hash, must_change_password)
+--     VALUES ('D00001', 'D00001', 'you@company.com', 'First Last', 'ADMIN', 'Operations', 'A-temporary-password', 1);
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
--- ------------------------------------------------------------------------------
--- 1. USERS & AUTHENTICATION TABLE
--- Stores login credentials, roles, and account security states
--- ------------------------------------------------------------------------------
-DROP TABLE IF EXISTS `users`;
-CREATE TABLE `users` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `uid` VARCHAR(128) UNIQUE NOT NULL,
-    `employee_code` VARCHAR(50) DEFAULT NULL,
-    `email` VARCHAR(120) UNIQUE NOT NULL,
-    `password_hash` VARCHAR(255) DEFAULT NULL,
-    `display_name` VARCHAR(150) NOT NULL,
-    `first_name` VARCHAR(80) DEFAULT NULL,
-    `last_name` VARCHAR(80) DEFAULT NULL,
-    `phone` VARCHAR(30) DEFAULT NULL,
-    `role_id` ENUM(
-        'SUPER_ADMIN',
-        'HR_MANAGER',
-        'MANAGER',
-        'OPERATIONS_MANAGER',
-        'TEAM_LEAD',
-        'RELATIONSHIP_MANAGER',
-        'MENTOR_TRAINER',
-        'TRAINEE',
-        'EMPLOYEE'
-    ) NOT NULL DEFAULT 'EMPLOYEE',
-    `company_id` VARCHAR(80) DEFAULT 'comp_diallo_india',
-    `company_name` VARCHAR(150) DEFAULT 'Diallo India Private Limited',
-    `branch_id` VARCHAR(80) DEFAULT 'branch_mumbai',
-    `branch_name` VARCHAR(150) DEFAULT 'Ghansoli - Navi Mumbai, Maharashtra',
-    `department` VARCHAR(100) DEFAULT 'Operations',
-    `designation` VARCHAR(100) DEFAULT 'Associate',
-    `status` ENUM('ACTIVE', 'PENDING', 'SUSPENDED', 'INACTIVE') NOT NULL DEFAULT 'ACTIVE',
-    `last_login_at` DATETIME DEFAULT NULL,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_users_email` (`email`),
-    INDEX `idx_users_role` (`role_id`),
-    INDEX `idx_users_status` (`status`)
+CREATE TABLE IF NOT EXISTS `announcements` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `company_id` varchar(100) DEFAULT 'comp_diallo_india',
+  `title` varchar(255) NOT NULL,
+  `content` text NOT NULL,
+  `type` varchar(50) DEFAULT 'GENERAL',
+  `priority` varchar(50) DEFAULT 'NORMAL',
+  `target_audience` varchar(100) DEFAULT 'ALL',
+  `target_department` varchar(100) DEFAULT NULL,
+  `author_name` varchar(150) DEFAULT NULL,
+  `author_id` varchar(100) DEFAULT NULL,
+  `expires_at` date DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ------------------------------------------------------------------------------
--- 2. EMPLOYEES & PERSONNEL MASTER TABLE
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `employees` (
-    `id` VARCHAR(128) PRIMARY KEY,
-    `user_id` VARCHAR(128) DEFAULT NULL,
-    `employee_code` VARCHAR(50) UNIQUE NOT NULL,
-    `first_name` VARCHAR(80) NOT NULL,
-    `middle_name` VARCHAR(80) DEFAULT NULL,
-    `last_name` VARCHAR(80) NOT NULL,
-    `full_name` VARCHAR(160) NOT NULL,
-    `email` VARCHAR(120) DEFAULT NULL,
-    `work_email` VARCHAR(120) DEFAULT NULL,
-    `personal_email` VARCHAR(120) DEFAULT NULL,
-    `phone` VARCHAR(30) DEFAULT NULL,
-    `profile_photo_url` TEXT DEFAULT NULL,
-    `company_id` VARCHAR(80) DEFAULT 'comp_diallo_india',
-    `company_name` VARCHAR(150) DEFAULT 'Diallo India Private Limited',
-    `branch_id` VARCHAR(80) DEFAULT 'branch_mumbai',
-    `branch_name` VARCHAR(150) DEFAULT 'Ghansoli - Navi Mumbai, Maharashtra',
-    `location` VARCHAR(150) DEFAULT 'Ghansoli - Navi Mumbai, Maharashtra',
-    `department_id` VARCHAR(80) DEFAULT NULL,
-    `department` VARCHAR(100) NOT NULL DEFAULT 'Operations',
-    `designation_id` VARCHAR(80) DEFAULT NULL,
-    `designation` VARCHAR(100) NOT NULL DEFAULT 'Associate',
-    `grade_id` VARCHAR(30) DEFAULT 'G2',
-    `role_id` VARCHAR(50) DEFAULT 'EMPLOYEE',
-    `manager_id` VARCHAR(128) DEFAULT NULL,
-    `manager` VARCHAR(150) DEFAULT NULL,
-    `mentor` VARCHAR(150) DEFAULT NULL,
-    `date_of_joining` DATE DEFAULT NULL,
-    `date_of_birth` DATE DEFAULT NULL,
-    `gender` ENUM('MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY') DEFAULT 'PREFER_NOT_TO_SAY',
-    `marital_status` ENUM('SINGLE', 'MARRIED', 'DIVORCED', 'WIDOWED') DEFAULT 'SINGLE',
-    `blood_group` VARCHAR(10) DEFAULT NULL,
-    `emergency_contact_name` VARCHAR(120) DEFAULT NULL,
-    `emergency_contact_phone` VARCHAR(30) DEFAULT NULL,
-    `emergency_contact_relation` VARCHAR(50) DEFAULT NULL,
-    `pan` VARCHAR(30) DEFAULT NULL,
-    `aadhar` VARCHAR(30) DEFAULT NULL,
-    `uan` VARCHAR(30) DEFAULT NULL,
-    `pf_number` VARCHAR(50) DEFAULT NULL,
-    `esi_number` VARCHAR(50) DEFAULT NULL,
-    `bank_name` VARCHAR(100) DEFAULT NULL,
-    `bank_account_number` VARCHAR(50) DEFAULT NULL,
-    `bank_ifsc` VARCHAR(30) DEFAULT NULL,
-    `bank_branch` VARCHAR(100) DEFAULT NULL,
-    `current_address` TEXT DEFAULT NULL,
-    `permanent_address` TEXT DEFAULT NULL,
-    `employment_status` ENUM('ACTIVE', 'PROBATION', 'NOTICE_PERIOD', 'SUSPENDED', 'RESIGNED', 'TERMINATED') NOT NULL DEFAULT 'ACTIVE',
-    `status` VARCHAR(50) DEFAULT 'ACTIVE',
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_emp_code` (`employee_code`),
-    INDEX `idx_emp_dept` (`department`),
-    INDEX `idx_emp_manager` (`manager_id`),
-    INDEX `idx_emp_status` (`employment_status`)
+CREATE TABLE IF NOT EXISTS `app_documents` (
+  `collection` varchar(64) NOT NULL,
+  `doc_id` varchar(190) NOT NULL,
+  `owner_id` varchar(128) DEFAULT NULL,
+  `data` longtext NOT NULL,
+  `created_by` varchar(128) DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`collection`,`doc_id`),
+  KEY `collection` (`collection`,`owner_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ------------------------------------------------------------------------------
--- 3. ATTENDANCE DAILY RECORDS TABLE
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `attendance_records` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `record_key` VARCHAR(150) UNIQUE DEFAULT NULL, -- e.g. EMP123_2026-10-22
-    `employee_id` VARCHAR(128) NOT NULL,
-    `employee_code` VARCHAR(50) NOT NULL,
-    `employee_name` VARCHAR(150) NOT NULL,
-    `company_id` VARCHAR(80) DEFAULT 'comp_diallo_india',
-    `branch_name` VARCHAR(150) DEFAULT 'Ghansoli - Navi Mumbai, Maharashtra',
-    `department` VARCHAR(100) DEFAULT 'Operations',
-    `manager_id` VARCHAR(128) DEFAULT NULL,
-    `manager` VARCHAR(150) DEFAULT NULL,
-    `date` DATE NOT NULL,
-    `check_in` VARCHAR(20) DEFAULT NULL,
-    `check_out` VARCHAR(20) DEFAULT NULL,
-    `check_in_iso` DATETIME DEFAULT NULL,
-    `check_out_iso` DATETIME DEFAULT NULL,
-    `status` ENUM('PRESENT', 'LATE', 'HALF_DAY', 'ABSENT', 'ON_LEAVE', 'WEEKLY_OFF', 'HOLIDAY', 'ON_BREAK') NOT NULL DEFAULT 'PRESENT',
-    `late_minutes` INT DEFAULT 0,
-    `gross_minutes` INT DEFAULT 0,
-    `gross_hours_formatted` VARCHAR(30) DEFAULT '0h 00m',
-    `total_break_seconds` INT DEFAULT 0,
-    `total_break_minutes` INT DEFAULT 0,
-    `break_formatted` VARCHAR(30) DEFAULT '0h 00m',
-    `is_on_break` TINYINT(1) DEFAULT 0,
-    `last_break_start_iso` DATETIME DEFAULT NULL,
-    `last_break_end_iso` DATETIME DEFAULT NULL,
-    `location` TEXT DEFAULT NULL,
-    `latitude` DECIMAL(10, 8) DEFAULT NULL,
-    `longitude` DECIMAL(11, 8) DEFAULT NULL,
-    `distance_meters` DECIMAL(10, 2) DEFAULT NULL,
-    `device` VARCHAR(100) DEFAULT 'Web Attendance Terminal',
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_att_emp_date` (`employee_id`, `date`),
-    INDEX `idx_att_date` (`date`),
-    INDEX `idx_att_status` (`status`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ------------------------------------------------------------------------------
--- 4. ATTENDANCE PUNCH AUDIT LOGS TABLE
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `punch_logs` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `employee_id` VARCHAR(128) NOT NULL,
-    `punch_type` VARCHAR(50) NOT NULL, -- 'In', 'Out', 'Break In', 'Break Out'
-    `time` VARCHAR(30) NOT NULL,
-    `date` DATE NOT NULL,
-    `status` VARCHAR(50) DEFAULT 'Logged',
-    `location` TEXT DEFAULT NULL,
-    `latitude` DECIMAL(10, 8) DEFAULT NULL,
-    `longitude` DECIMAL(11, 8) DEFAULT NULL,
-    `distance_meters` DECIMAL(10, 2) DEFAULT NULL,
-    `device` VARCHAR(100) DEFAULT 'ESS Web Terminal',
-    `break_duration` INT DEFAULT 0,
-    `timestamp` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    INDEX `idx_punch_emp` (`employee_id`),
-    INDEX `idx_punch_date` (`date`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ------------------------------------------------------------------------------
--- 5. LEAVE APPLICATIONS & BALANCES TABLE
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `leave_applications` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `employee_id` VARCHAR(128) NOT NULL,
-    `employee_code` VARCHAR(50) DEFAULT NULL,
-    `employee_name` VARCHAR(150) NOT NULL,
-    `department` VARCHAR(100) DEFAULT NULL,
-    `leave_type` VARCHAR(50) NOT NULL, -- Casual Leave, Sick Leave, Earned Leave
-    `start_date` DATE NOT NULL,
-    `end_date` DATE NOT NULL,
-    `days_count` DECIMAL(4, 1) NOT NULL DEFAULT 1.0,
-    `is_half_day` TINYINT(1) DEFAULT 0,
-    `half_day_type` VARCHAR(20) DEFAULT NULL,
-    `reason` TEXT NOT NULL,
-    `status` ENUM('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED') NOT NULL DEFAULT 'PENDING',
-    `approved_by_id` VARCHAR(128) DEFAULT NULL,
-    `approved_by_name` VARCHAR(150) DEFAULT NULL,
-    `rejection_reason` TEXT DEFAULT NULL,
-    `reviewed_at` DATETIME DEFAULT NULL,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_leave_emp` (`employee_id`),
-    INDEX `idx_leave_status` (`status`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS `leave_balances` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `employee_id` VARCHAR(128) NOT NULL,
-    `leave_type` VARCHAR(50) NOT NULL,
-    `year` INT NOT NULL,
-    `total_credited` DECIMAL(5, 1) NOT NULL DEFAULT 12.0,
-    `used` DECIMAL(5, 1) NOT NULL DEFAULT 0.0,
-    `available` DECIMAL(5, 1) NOT NULL DEFAULT 12.0,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    UNIQUE KEY `uk_emp_leave_year` (`employee_id`, `leave_type`, `year`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ------------------------------------------------------------------------------
--- 6. DEPARTMENTS, BRANCHES & ORGANIZATION CONFIG
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `departments` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `name` VARCHAR(100) UNIQUE NOT NULL,
-    `code` VARCHAR(30) DEFAULT NULL,
-    `head_employee_id` VARCHAR(128) DEFAULT NULL,
-    `head_name` VARCHAR(150) DEFAULT NULL,
-    `description` TEXT DEFAULT NULL,
-    `status` ENUM('ACTIVE', 'INACTIVE') DEFAULT 'ACTIVE',
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS `branches` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `name` VARCHAR(150) NOT NULL,
-    `code` VARCHAR(50) UNIQUE DEFAULT NULL,
-    `address` TEXT NOT NULL,
-    `city` VARCHAR(80) DEFAULT 'Navi Mumbai',
-    `state` VARCHAR(80) DEFAULT 'Maharashtra',
-    `is_hq` TINYINT(1) DEFAULT 0,
-    `latitude` DECIMAL(10, 8) DEFAULT 19.075975,
-    `longitude` DECIMAL(11, 8) DEFAULT 72.87738,
-    `status` ENUM('ACTIVE', 'INACTIVE') DEFAULT 'ACTIVE',
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ------------------------------------------------------------------------------
--- 7. EXPENSES & CLAIMS TABLE
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `expenses` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `employee_id` VARCHAR(128) NOT NULL,
-    `employee_name` VARCHAR(150) NOT NULL,
-    `category` VARCHAR(80) NOT NULL,
-    `amount` DECIMAL(10, 2) NOT NULL,
-    `currency` VARCHAR(10) DEFAULT 'INR',
-    `expense_date` DATE NOT NULL,
-    `merchant` VARCHAR(150) DEFAULT NULL,
-    `description` TEXT NOT NULL,
-    `receipt_url` TEXT DEFAULT NULL,
-    `status` ENUM('DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'PAID') NOT NULL DEFAULT 'SUBMITTED',
-    `approved_by_name` VARCHAR(150) DEFAULT NULL,
-    `rejection_reason` TEXT DEFAULT NULL,
-    `settled_at` DATETIME DEFAULT NULL,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_exp_emp` (`employee_id`),
-    INDEX `idx_exp_status` (`status`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ------------------------------------------------------------------------------
--- 8. IT ASSETS MANAGEMENT TABLE
--- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `assets` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `asset_tag` VARCHAR(50) UNIQUE NOT NULL,
-    `name` VARCHAR(150) NOT NULL,
-    `category` VARCHAR(80) NOT NULL, -- Laptop, Monitor, Keyboard, SIM, Mobile
-    `model` VARCHAR(120) DEFAULT NULL,
-    `serial_number` VARCHAR(100) DEFAULT NULL,
-    `purchase_date` DATE DEFAULT NULL,
-    `status` ENUM('AVAILABLE', 'ASSIGNED', 'MAINTENANCE', 'RETIRED') NOT NULL DEFAULT 'AVAILABLE',
-    `assigned_employee_id` VARCHAR(128) DEFAULT NULL,
-    `assigned_employee_name` VARCHAR(150) DEFAULT NULL,
-    `assigned_date` DATE DEFAULT NULL,
-    `notes` TEXT DEFAULT NULL,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_asset_status` (`status`)
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `asset_tag` varchar(50) NOT NULL,
+  `name` varchar(150) NOT NULL,
+  `category` varchar(80) NOT NULL,
+  `model` varchar(120) DEFAULT NULL,
+  `serial_number` varchar(100) DEFAULT NULL,
+  `purchase_date` date DEFAULT NULL,
+  `status` enum('AVAILABLE','ASSIGNED','MAINTENANCE','RETIRED') NOT NULL DEFAULT 'AVAILABLE',
+  `assigned_employee_id` varchar(128) DEFAULT NULL,
+  `assigned_employee_name` varchar(150) DEFAULT NULL,
+  `assigned_date` date DEFAULT NULL,
+  `notes` text DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `asset_tag` (`asset_tag`),
+  KEY `idx_asset_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ------------------------------------------------------------------------------
--- 9. 7-DAY TRAINING CURRICULUM PROGRESS TABLE
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `training_progress` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `employee_id` VARCHAR(128) UNIQUE NOT NULL,
-    `employee_name` VARCHAR(150) NOT NULL,
-    `mentor_name` VARCHAR(150) DEFAULT NULL,
-    `current_day` INT DEFAULT 1,
-    `day1_status` ENUM('NOT_STARTED', 'IN_PROGRESS', 'COMPLETED') DEFAULT 'IN_PROGRESS',
-    `day2_status` ENUM('NOT_STARTED', 'IN_PROGRESS', 'COMPLETED') DEFAULT 'NOT_STARTED',
-    `day3_status` ENUM('NOT_STARTED', 'IN_PROGRESS', 'COMPLETED') DEFAULT 'NOT_STARTED',
-    `day4_status` ENUM('NOT_STARTED', 'IN_PROGRESS', 'COMPLETED') DEFAULT 'NOT_STARTED',
-    `day5_status` ENUM('NOT_STARTED', 'IN_PROGRESS', 'COMPLETED') DEFAULT 'NOT_STARTED',
-    `day6_status` ENUM('NOT_STARTED', 'IN_PROGRESS', 'COMPLETED') DEFAULT 'NOT_STARTED',
-    `day7_status` ENUM('NOT_STARTED', 'IN_PROGRESS', 'COMPLETED') DEFAULT 'NOT_STARTED',
-    `certified_at` DATETIME DEFAULT NULL,
-    `certificate_url` TEXT DEFAULT NULL,
-    `status` ENUM('IN_TRAINING', 'CERTIFIED', 'DROPPED') DEFAULT 'IN_TRAINING',
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+CREATE TABLE IF NOT EXISTS `attendance_records` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `record_key` varchar(150) DEFAULT NULL,
+  `employee_id` varchar(128) NOT NULL,
+  `employee_code` varchar(50) NOT NULL,
+  `employee_name` varchar(150) NOT NULL,
+  `company_id` varchar(80) DEFAULT 'comp_diallo_india',
+  `branch_name` varchar(150) DEFAULT 'Ghansoli - Navi Mumbai, Maharashtra',
+  `department` varchar(100) DEFAULT 'Operations',
+  `manager_id` varchar(128) DEFAULT NULL,
+  `manager` varchar(150) DEFAULT NULL,
+  `date` date NOT NULL,
+  `check_in` varchar(20) DEFAULT NULL,
+  `check_out` varchar(20) DEFAULT NULL,
+  `check_in_iso` datetime DEFAULT NULL,
+  `check_out_iso` datetime DEFAULT NULL,
+  `status` varchar(30) NOT NULL DEFAULT 'PRESENT',
+  `late_minutes` int(11) DEFAULT 0,
+  `gross_minutes` int(11) DEFAULT 0,
+  `gross_hours_formatted` varchar(30) DEFAULT '0h 00m',
+  `total_break_seconds` int(11) DEFAULT 0,
+  `total_break_minutes` int(11) DEFAULT 0,
+  `break_formatted` varchar(30) DEFAULT '0h 00m',
+  `is_on_break` tinyint(1) DEFAULT 0,
+  `last_break_start_iso` datetime DEFAULT NULL,
+  `last_break_end_iso` datetime DEFAULT NULL,
+  `location` text DEFAULT NULL,
+  `latitude` decimal(10,8) DEFAULT NULL,
+  `longitude` decimal(11,8) DEFAULT NULL,
+  `distance_meters` decimal(10,2) DEFAULT NULL,
+  `device` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `work_mode` varchar(30) DEFAULT 'OFFICE',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `record_key` (`record_key`),
+  KEY `idx_att_emp_date` (`employee_id`,`date`),
+  KEY `idx_att_date` (`date`),
+  KEY `idx_att_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ------------------------------------------------------------------------------
--- 10. RECRUITMENT & CANDIDATE PIPELINE TABLE
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `candidates` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `full_name` VARCHAR(150) NOT NULL,
-    `email` VARCHAR(120) NOT NULL,
-    `phone` VARCHAR(30) DEFAULT NULL,
-    `applied_role` VARCHAR(100) NOT NULL,
-    `department` VARCHAR(100) DEFAULT 'Operations',
-    `experience_years` DECIMAL(3, 1) DEFAULT 0.0,
-    `current_stage` ENUM('APPLIED', 'SCREENING', 'INTERVIEW', 'OFFER', 'HIRED', 'REJECTED') DEFAULT 'APPLIED',
-    `resume_url` TEXT DEFAULT NULL,
-    `rating` INT DEFAULT 0,
-    `notes` TEXT DEFAULT NULL,
-    `applied_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+CREATE TABLE IF NOT EXISTS `attendance_regularizations` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `company_id` varchar(100) DEFAULT 'comp_diallo_india',
+  `employee_id` varchar(100) NOT NULL,
+  `employee_code` varchar(50) DEFAULT NULL,
+  `employee_name` varchar(150) DEFAULT NULL,
+  `date` date NOT NULL,
+  `check_in` varchar(20) DEFAULT NULL,
+  `check_out` varchar(20) DEFAULT NULL,
+  `reason` text DEFAULT NULL,
+  `type` varchar(50) DEFAULT 'MISSED_PUNCH',
+  `status` varchar(20) DEFAULT 'PENDING',
+  `reviewed_by` varchar(150) DEFAULT NULL,
+  `reviewed_by_id` varchar(100) DEFAULT NULL,
+  `reviewed_at` datetime DEFAULT NULL,
+  `rejection_reason` text DEFAULT NULL,
+  `created_at` datetime DEFAULT current_timestamp(),
+  `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_reg_emp` (`employee_id`),
+  KEY `idx_reg_date` (`date`),
+  KEY `idx_reg_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ------------------------------------------------------------------------------
--- 11. AUDIT LOGS & SYSTEM CONFIGURATION TABLE
--- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `audit_logs` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `operation_id` VARCHAR(100) DEFAULT NULL,
-    `actor_user_id` VARCHAR(128) DEFAULT NULL,
-    `actor_email` VARCHAR(120) DEFAULT NULL,
-    `actor_name` VARCHAR(150) DEFAULT NULL,
-    `actor_role` VARCHAR(50) DEFAULT NULL,
-    `action` VARCHAR(100) NOT NULL,
-    `resource_type` VARCHAR(80) NOT NULL,
-    `resource_id` VARCHAR(128) DEFAULT NULL,
-    `severity` ENUM('INFO', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL') DEFAULT 'INFO',
-    `result` ENUM('SUCCESS', 'FAILED', 'DENIED') DEFAULT 'SUCCESS',
-    `metadata_json` LONGTEXT DEFAULT NULL,
-    `user_agent` TEXT DEFAULT NULL,
-    `ip_address` VARCHAR(45) DEFAULT NULL,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    INDEX `idx_audit_action` (`action`),
-    INDEX `idx_audit_actor` (`actor_user_id`)
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `operation_id` varchar(100) DEFAULT NULL,
+  `actor_user_id` varchar(128) DEFAULT NULL,
+  `actor_email` varchar(120) DEFAULT NULL,
+  `actor_name` varchar(150) DEFAULT NULL,
+  `actor_role` varchar(50) DEFAULT NULL,
+  `action` varchar(100) NOT NULL,
+  `resource_type` varchar(80) NOT NULL,
+  `resource_id` varchar(128) DEFAULT NULL,
+  `severity` enum('INFO','LOW','MEDIUM','HIGH','CRITICAL') DEFAULT 'INFO',
+  `result` enum('SUCCESS','FAILED','DENIED') DEFAULT 'SUCCESS',
+  `metadata_json` longtext DEFAULT NULL,
+  `user_agent` text DEFAULT NULL,
+  `ip_address` varchar(45) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_audit_action` (`action`),
+  KEY `idx_audit_actor` (`actor_user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS `system_config` (
-    `config_key` VARCHAR(100) PRIMARY KEY,
-    `config_value` LONGTEXT NOT NULL,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+CREATE TABLE IF NOT EXISTS `auth_tokens` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `token` varchar(128) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `user_uid` varchar(128) DEFAULT NULL,
+  `user_email` varchar(120) NOT NULL,
+  `role_id` varchar(50) NOT NULL,
+  `ip_address` varchar(45) DEFAULT NULL,
+  `user_agent` text DEFAULT NULL,
+  `expires_at` datetime NOT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `token` (`token`),
+  KEY `idx_token_lookup` (`token`),
+  KEY `idx_token_user` (`user_id`),
+  KEY `idx_token_expires` (`expires_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ------------------------------------------------------------------------------
--- TABLE: documents
--- Official Employee & Company Document Store
--- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `branches` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(150) NOT NULL,
+  `code` varchar(50) DEFAULT NULL,
+  `address` text NOT NULL,
+  `city` varchar(80) DEFAULT 'Navi Mumbai',
+  `state` varchar(80) DEFAULT 'Maharashtra',
+  `is_hq` tinyint(1) DEFAULT 0,
+  `latitude` decimal(10,8) DEFAULT 19.07597500,
+  `longitude` decimal(11,8) DEFAULT 72.87738000,
+  `status` enum('ACTIVE','INACTIVE') DEFAULT 'ACTIVE',
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `code` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `breaks` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `attendance_record_id` int(11) DEFAULT NULL,
+  `employee_id` varchar(128) NOT NULL,
+  `date` date NOT NULL,
+  `start_time_iso` datetime NOT NULL,
+  `end_time_iso` datetime DEFAULT NULL,
+  `duration_seconds` int(11) DEFAULT 0,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_break_emp_date` (`employee_id`,`date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `candidates` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `full_name` varchar(150) NOT NULL,
+  `email` varchar(120) NOT NULL,
+  `phone` varchar(30) DEFAULT NULL,
+  `applied_role` varchar(100) NOT NULL,
+  `department` varchar(100) DEFAULT 'Operations',
+  `experience_years` decimal(3,1) DEFAULT 0.0,
+  `current_stage` enum('APPLIED','SCREENING','INTERVIEW','OFFER','HIRED','REJECTED') DEFAULT 'APPLIED',
+  `resume_url` text DEFAULT NULL,
+  `rating` int(11) DEFAULT 0,
+  `notes` text DEFAULT NULL,
+  `applied_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `departments` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) NOT NULL,
+  `code` varchar(30) DEFAULT NULL,
+  `head_employee_id` varchar(128) DEFAULT NULL,
+  `head_name` varchar(150) DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `status` enum('ACTIVE','INACTIVE') DEFAULT 'ACTIVE',
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `documents` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `company_id` VARCHAR(100) NOT NULL DEFAULT 'comp_diallo_india',
-    `employee_id` VARCHAR(128) NOT NULL,
-    `employee_code` VARCHAR(50) DEFAULT NULL,
-    `title` VARCHAR(200) NOT NULL,
-    `category` VARCHAR(80) NOT NULL DEFAULT 'GENERAL',
-    `file_name` VARCHAR(255) NOT NULL,
-    `file_path` TEXT NOT NULL,
-    `file_url` TEXT DEFAULT NULL,
-    `file_size` INT DEFAULT 0,
-    `file_type` VARCHAR(100) DEFAULT NULL,
-    `uploaded_by` VARCHAR(128) DEFAULT NULL,
-    `status` ENUM('ACTIVE', 'ARCHIVED') NOT NULL DEFAULT 'ACTIVE',
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_doc_emp` (`employee_id`),
-    INDEX `idx_doc_cat` (`category`),
-    INDEX `idx_doc_status` (`status`)
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `company_id` varchar(100) NOT NULL DEFAULT 'comp_diallo_india',
+  `employee_id` varchar(128) NOT NULL,
+  `employee_code` varchar(50) DEFAULT NULL,
+  `title` varchar(200) NOT NULL,
+  `category` varchar(80) NOT NULL DEFAULT 'GENERAL',
+  `file_name` varchar(255) NOT NULL,
+  `file_path` text NOT NULL,
+  `file_url` text DEFAULT NULL,
+  `file_size` int(11) DEFAULT 0,
+  `file_type` varchar(100) DEFAULT NULL,
+  `uploaded_by` varchar(128) DEFAULT NULL,
+  `status` varchar(30) NOT NULL DEFAULT 'ACTIVE',
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_doc_emp` (`employee_id`),
+  KEY `idx_doc_cat` (`category`),
+  KEY `idx_doc_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ------------------------------------------------------------------------------
--- SEED INITIAL DATA: Standard Departments & Super Admin Profile
--- ------------------------------------------------------------------------------
-INSERT IGNORE INTO `departments` (`name`, `code`, `description`) VALUES
-('Digital Team', 'DIGITAL', 'Digital Marketing, Media, & Lead Operations'),
-('Operations', 'OPS', 'Core Day-to-Day Operations & Roster Execution'),
-('Sales', 'SALES', 'Business Development & Client Acquisition'),
-('Real Estate', 'REAL_ESTATE', 'Property Brokerage, Leasing & Portfolio'),
-('Car Rental', 'CAR_RENTAL', 'Fleet Operations, Logistics & Dispatch'),
-('Compliance', 'COMPLIANCE', 'Statutory, Legal, Labor & Governance'),
-('Training', 'TRAINING', 'New Hire Onboarding & 7-Day Curriculum'),
-('Human Resources', 'HR', 'People Operations, Attendance, Leave & Payroll');
-
-INSERT IGNORE INTO `branches` (`name`, `code`, `address`, `city`, `state`, `is_hq`, `latitude`, `longitude`) VALUES
-('HQ - Navi Mumbai', 'HQ_MUMBAI', 'Ghansoli, Navi Mumbai, Maharashtra 400701', 'Navi Mumbai', 'Maharashtra', 1, 19.075975, 72.87738);
-
--- Default Super Admin account seed (Password: Diallo@2026)
-INSERT IGNORE INTO `users` (`uid`, `employee_code`, `email`, `password_hash`, `display_name`, `first_name`, `last_name`, `role_id`, `department`, `designation`, `status`) VALUES
-('super_admin_ayan', 'D00001', 'ayanislight@gmail.com', '$2y$10$wZk0oZ7u5Zc9WfIu8U3G8uL8G5P1lK2pQ0Z9Y8X7V6U5T4S3R2Q1P', 'Ayan', 'Ayan', 'Admin', 'SUPER_ADMIN', 'Human Resources', 'Super Administrator', 'ACTIVE');
+CREATE TABLE IF NOT EXISTS `employee_old_ids` (
+  `old_id` varchar(128) NOT NULL,
+  `employee_id` varchar(128) NOT NULL,
+  PRIMARY KEY (`old_id`),
+  KEY `employee_id` (`employee_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `employees` (
+  `id` varchar(128) NOT NULL,
+  `user_id` varchar(128) DEFAULT NULL,
+  `employee_code` varchar(50) NOT NULL,
+  `first_name` varchar(80) NOT NULL,
+  `middle_name` varchar(80) DEFAULT NULL,
+  `last_name` varchar(80) NOT NULL,
+  `full_name` varchar(160) NOT NULL,
+  `email` varchar(120) DEFAULT NULL,
+  `work_email` varchar(120) DEFAULT NULL,
+  `personal_email` varchar(120) DEFAULT NULL,
+  `phone` varchar(30) DEFAULT NULL,
+  `profile_photo_url` text DEFAULT NULL,
+  `company_id` varchar(80) DEFAULT 'comp_diallo_india',
+  `company_name` varchar(150) DEFAULT 'Diallo India Private Limited',
+  `branch_id` varchar(80) DEFAULT 'branch_mumbai',
+  `branch_name` varchar(150) DEFAULT 'Ghansoli - Navi Mumbai, Maharashtra',
+  `location` varchar(150) DEFAULT 'Ghansoli - Navi Mumbai, Maharashtra',
+  `department_id` varchar(80) DEFAULT NULL,
+  `department` varchar(100) NOT NULL DEFAULT 'Operations',
+  `team_id` int(11) DEFAULT NULL,
+  `team_name` varchar(120) DEFAULT NULL,
+  `designation_id` varchar(80) DEFAULT NULL,
+  `designation` varchar(100) NOT NULL DEFAULT 'Associate',
+  `grade_id` varchar(30) DEFAULT 'G2',
+  `role_id` varchar(50) DEFAULT 'EMPLOYEE',
+  `manager_id` varchar(128) DEFAULT NULL,
+  `manager` varchar(150) DEFAULT NULL,
+  `team_lead_id` varchar(128) DEFAULT NULL,
+  `team_lead` varchar(150) DEFAULT NULL,
+  `mentor` varchar(150) DEFAULT NULL,
+  `date_of_joining` date DEFAULT NULL,
+  `date_of_birth` date DEFAULT NULL,
+  `gender` enum('MALE','FEMALE','OTHER','PREFER_NOT_TO_SAY') DEFAULT 'PREFER_NOT_TO_SAY',
+  `marital_status` enum('SINGLE','MARRIED','DIVORCED','WIDOWED') DEFAULT 'SINGLE',
+  `blood_group` varchar(10) DEFAULT NULL,
+  `emergency_contact_name` varchar(120) DEFAULT NULL,
+  `emergency_contact_phone` varchar(30) DEFAULT NULL,
+  `emergency_contact_relation` varchar(50) DEFAULT NULL,
+  `pan` varchar(30) DEFAULT NULL,
+  `aadhar` varchar(30) DEFAULT NULL,
+  `uan` varchar(30) DEFAULT NULL,
+  `pf_number` varchar(50) DEFAULT NULL,
+  `esi_number` varchar(50) DEFAULT NULL,
+  `bank_name` varchar(100) DEFAULT NULL,
+  `bank_account_number` varchar(50) DEFAULT NULL,
+  `bank_ifsc` varchar(30) DEFAULT NULL,
+  `bank_branch` varchar(100) DEFAULT NULL,
+  `current_address` text DEFAULT NULL,
+  `permanent_address` text DEFAULT NULL,
+  `employment_status` varchar(30) NOT NULL DEFAULT 'ACTIVE',
+  `status` varchar(50) DEFAULT 'ACTIVE',
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `initial_password` varchar(255) DEFAULT NULL,
+  `extra_json` longtext DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `employee_code` (`employee_code`),
+  KEY `idx_emp_code` (`employee_code`),
+  KEY `idx_emp_dept` (`department`),
+  KEY `idx_emp_manager` (`manager_id`),
+  KEY `idx_emp_status` (`employment_status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `expenses` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `employee_id` varchar(128) NOT NULL,
+  `employee_name` varchar(150) NOT NULL,
+  `category` varchar(80) NOT NULL,
+  `amount` decimal(10,2) NOT NULL,
+  `currency` varchar(10) DEFAULT 'INR',
+  `expense_date` date NOT NULL,
+  `merchant` varchar(150) DEFAULT NULL,
+  `description` text NOT NULL,
+  `receipt_url` text DEFAULT NULL,
+  `status` enum('DRAFT','SUBMITTED','APPROVED','REJECTED','PAID') NOT NULL DEFAULT 'SUBMITTED',
+  `approved_by_name` varchar(150) DEFAULT NULL,
+  `rejection_reason` text DEFAULT NULL,
+  `settled_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_exp_emp` (`employee_id`),
+  KEY `idx_exp_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `holidays` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `company_id` varchar(100) DEFAULT 'comp_diallo_india',
+  `branch_id` varchar(100) DEFAULT 'All',
+  `name` varchar(255) NOT NULL,
+  `date` date NOT NULL,
+  `type` varchar(50) DEFAULT 'NATIONAL',
+  `status` varchar(50) DEFAULT 'ACTIVE',
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_holiday` (`date`,`name`(150))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `leave_applications` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `employee_id` varchar(128) NOT NULL,
+  `employee_code` varchar(50) DEFAULT NULL,
+  `employee_name` varchar(150) NOT NULL,
+  `department` varchar(100) DEFAULT NULL,
+  `leave_type` varchar(50) NOT NULL,
+  `start_date` date NOT NULL,
+  `end_date` date NOT NULL,
+  `days_count` decimal(4,1) NOT NULL DEFAULT 1.0,
+  `is_half_day` tinyint(1) DEFAULT 0,
+  `half_day_type` varchar(20) DEFAULT NULL,
+  `reason` text NOT NULL,
+  `status` enum('PENDING','APPROVED','REJECTED','CANCELLED') NOT NULL DEFAULT 'PENDING',
+  `approved_by_id` varchar(128) DEFAULT NULL,
+  `approved_by_name` varchar(150) DEFAULT NULL,
+  `rejection_reason` text DEFAULT NULL,
+  `reviewed_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `company_id` varchar(100) DEFAULT 'comp_diallo_india',
+  `balance_id` int(11) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_leave_emp` (`employee_id`),
+  KEY `idx_leave_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `leave_balances` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `employee_id` varchar(128) NOT NULL,
+  `leave_type` varchar(50) NOT NULL,
+  `year` int(11) NOT NULL,
+  `total_credited` decimal(5,1) NOT NULL DEFAULT 12.0,
+  `used` decimal(5,1) NOT NULL DEFAULT 0.0,
+  `available` decimal(5,1) NOT NULL DEFAULT 12.0,
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `source` varchar(10) NOT NULL DEFAULT 'MANUAL',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_emp_leave_year` (`employee_id`,`leave_type`,`year`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `login_attempts` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `login_key` varchar(190) NOT NULL,
+  `ip_address` varchar(45) NOT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `login_key` (`login_key`,`created_at`),
+  KEY `ip_address` (`ip_address`,`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `password_resets` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `email` varchar(120) NOT NULL,
+  `token` varchar(128) NOT NULL,
+  `expires_at` datetime NOT NULL,
+  `used` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `token` (`token`),
+  KEY `idx_pwd_reset_token` (`token`),
+  KEY `idx_pwd_reset_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `punch_logs` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `employee_id` varchar(128) NOT NULL,
+  `punch_type` varchar(50) NOT NULL,
+  `time` varchar(30) NOT NULL,
+  `date` date NOT NULL,
+  `status` varchar(50) DEFAULT 'Logged',
+  `location` text DEFAULT NULL,
+  `latitude` decimal(10,8) DEFAULT NULL,
+  `longitude` decimal(11,8) DEFAULT NULL,
+  `distance_meters` decimal(10,2) DEFAULT NULL,
+  `device` varchar(100) DEFAULT 'ESS Web Terminal',
+  `break_duration` int(11) DEFAULT 0,
+  `timestamp` timestamp NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_punch_emp` (`employee_id`),
+  KEY `idx_punch_date` (`date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `roles` (
+  `id` varchar(50) NOT NULL,
+  `name` varchar(80) NOT NULL,
+  `description` text DEFAULT NULL,
+  `permissions` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`permissions`)),
+  `status` enum('ACTIVE','INACTIVE') NOT NULL DEFAULT 'ACTIVE',
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `shifts` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `company_id` varchar(100) DEFAULT 'comp_diallo_india',
+  `name` varchar(255) NOT NULL,
+  `start_time` varchar(20) DEFAULT '10:00',
+  `end_time` varchar(20) DEFAULT '19:00',
+  `break_minutes` int(11) DEFAULT 60,
+  `grace_minutes` int(11) DEFAULT 15,
+  `status` varchar(50) DEFAULT 'ACTIVE',
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `system_config` (
+  `config_key` varchar(100) NOT NULL,
+  `config_value` longtext NOT NULL,
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`config_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `teams` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `department_id` int(11) DEFAULT NULL,
+  `department_name` varchar(100) DEFAULT 'Sales',
+  `name` varchar(120) NOT NULL,
+  `code` varchar(50) NOT NULL,
+  `lead_employee_id` varchar(128) DEFAULT NULL,
+  `lead_name` varchar(150) DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `status` enum('ACTIVE','INACTIVE') NOT NULL DEFAULT 'ACTIVE',
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `branch_id` int(11) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `code` (`code`),
+  KEY `idx_team_dept` (`department_name`),
+  KEY `idx_team_lead` (`lead_employee_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `training_progress` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `employee_id` varchar(128) NOT NULL,
+  `employee_name` varchar(150) NOT NULL,
+  `mentor_name` varchar(150) DEFAULT NULL,
+  `current_day` int(11) DEFAULT 1,
+  `day1_status` enum('NOT_STARTED','IN_PROGRESS','COMPLETED') DEFAULT 'IN_PROGRESS',
+  `day2_status` enum('NOT_STARTED','IN_PROGRESS','COMPLETED') DEFAULT 'NOT_STARTED',
+  `day3_status` enum('NOT_STARTED','IN_PROGRESS','COMPLETED') DEFAULT 'NOT_STARTED',
+  `day4_status` enum('NOT_STARTED','IN_PROGRESS','COMPLETED') DEFAULT 'NOT_STARTED',
+  `day5_status` enum('NOT_STARTED','IN_PROGRESS','COMPLETED') DEFAULT 'NOT_STARTED',
+  `day6_status` enum('NOT_STARTED','IN_PROGRESS','COMPLETED') DEFAULT 'NOT_STARTED',
+  `day7_status` enum('NOT_STARTED','IN_PROGRESS','COMPLETED') DEFAULT 'NOT_STARTED',
+  `certified_at` datetime DEFAULT NULL,
+  `certificate_url` text DEFAULT NULL,
+  `status` enum('IN_TRAINING','CERTIFIED','DROPPED') DEFAULT 'IN_TRAINING',
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `employee_id` (`employee_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `users` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `uid` varchar(128) NOT NULL,
+  `employee_code` varchar(50) DEFAULT NULL,
+  `email` varchar(120) NOT NULL,
+  `password_hash` varchar(255) DEFAULT NULL,
+  `initial_password` varchar(255) DEFAULT NULL,
+  `display_name` varchar(150) NOT NULL,
+  `first_name` varchar(80) DEFAULT NULL,
+  `last_name` varchar(80) DEFAULT NULL,
+  `phone` varchar(30) DEFAULT NULL,
+  `role_id` varchar(50) NOT NULL DEFAULT 'EMPLOYEE',
+  `company_id` varchar(80) DEFAULT 'comp_diallo_india',
+  `company_name` varchar(150) DEFAULT 'Diallo India Private Limited',
+  `branch_id` varchar(80) DEFAULT 'branch_mumbai',
+  `branch_name` varchar(150) DEFAULT 'Ghansoli - Navi Mumbai, Maharashtra',
+  `department` varchar(100) DEFAULT 'Operations',
+  `designation` varchar(100) DEFAULT 'Associate',
+  `status` varchar(20) NOT NULL DEFAULT 'ACTIVE',
+  `failed_attempts` int(11) NOT NULL DEFAULT 0,
+  `locked_until` datetime DEFAULT NULL,
+  `last_login_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `must_change_password` tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uid` (`uid`),
+  UNIQUE KEY `email` (`email`),
+  KEY `idx_users_email` (`email`),
+  KEY `idx_users_role` (`role_id`),
+  KEY `idx_users_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+INSERT IGNORE INTO roles (id, name, description, permissions, status) VALUES
+('ADMIN', 'System Administrator', 'Full system configuration, organization structure, audit records, and all administrative governance.', '["*"]', 'ACTIVE'),
+('COMPLIANCE', 'Compliance Workspace', 'Statutory compliance, legal records, audit documentation, policy reviews, and labor governance.', '["compliance.*", "documents.view", "audit.view", "reports.view", "people.view", "ess.view"]', 'ACTIVE'),
+('EMPLOYEE', 'Employee Self-Service (ESS)', 'Self-service web timecard, live clock, punch logs, leave applications, documents, and personal profile.', '["ess.view", "attendance.punch", "attendance.view", "leave.create", "leave.view", "documents.view"]', 'ACTIVE'),
+('HR', 'Human Resources', 'Employee lifecycle management, company directory, attendance administration, leave approvals, documents and HR reporting.', '["people.*", "attendance.*", "leave.*", "payroll.*", "reports.view", "communication.*", "documents.*"]', 'ACTIVE'),
+('MANAGER', 'Manager Portal', 'Reporting team oversight, attendance approvals, leave reviews, and team performance visibility.', '["team.*", "attendance.view", "leave.view", "leave.approve", "performance.view", "reports.view", "ess.view"]', 'ACTIVE'),
+('OPS', 'Operations Portal', 'Operational workflows, shift management, assigned employee rosters, and workflow monitoring.', '["people.view", "attendance.*", "leave.view", "workflows.*", "reports.view", "team.view", "ess.view"]', 'ACTIVE'),
+('TL', 'Team Leader Portal', 'Assigned team attendance tracking, timecards, daily roster execution, and team employee visibility.', '["team.view", "attendance.view", "leave.view", "performance.view", "ess.view"]', 'ACTIVE');
+
+INSERT IGNORE INTO departments (name, code, status) VALUES
+('Digital Team', 'DIGITAL', 'ACTIVE'),
+('Operations', 'OPS', 'ACTIVE'),
+('Sales', 'SALES', 'ACTIVE'),
+('Real Estate', 'REAL_ESTATE', 'ACTIVE'),
+('Car Rental', 'CAR_RENTAL', 'ACTIVE'),
+('Compliance', 'COMPLIANCE', 'ACTIVE'),
+('Training', 'TRAINING', 'ACTIVE'),
+('Human Resources', 'HR', 'ACTIVE');
+
+INSERT IGNORE INTO holidays (name, date, type, status) VALUES
+('Republic Day', '2026-01-26', 'NATIONAL', 'ACTIVE'),
+('Maha Shivratri', '2026-02-15', 'GAZETTED', 'ACTIVE'),
+('Holi', '2026-03-04', 'FESTIVAL', 'ACTIVE'),
+('Id-ul-Fitr (Ramzan)', '2026-03-21', 'GAZETTED', 'ACTIVE'),
+('Mahavir Jayanti', '2026-03-31', 'GAZETTED', 'ACTIVE'),
+('Good Friday', '2026-04-03', 'GAZETTED', 'ACTIVE'),
+('Dr. B.R. Ambedkar Jayanti', '2026-04-14', 'NATIONAL', 'ACTIVE'),
+('Maharashtra Day / May Day', '2026-05-01', 'REGIONAL', 'ACTIVE'),
+('Buddha Purnima', '2026-05-31', 'GAZETTED', 'ACTIVE'),
+('Bakrid / Eid-ul-Adha', '2026-05-27', 'GAZETTED', 'ACTIVE'),
+('Muharram', '2026-06-26', 'GAZETTED', 'ACTIVE'),
+('Independence Day', '2026-08-15', 'NATIONAL', 'ACTIVE'),
+('Milad-un-Nabi', '2026-08-26', 'GAZETTED', 'ACTIVE'),
+('Mahatma Gandhi Jayanti', '2026-10-02', 'NATIONAL', 'ACTIVE'),
+('Dussehra / Vijayadashami', '2026-10-20', 'FESTIVAL', 'ACTIVE'),
+('Diwali / Deepavali (Laxmi Puja)', '2026-11-08', 'FESTIVAL', 'ACTIVE'),
+('Guru Nanak Jayanti', '2026-11-24', 'GAZETTED', 'ACTIVE'),
+('Christmas Day', '2026-12-25', 'GAZETTED', 'ACTIVE'),
+('New Year''s Day', '2027-01-01', 'COMPANY', 'ACTIVE'),
+('Republic Day', '2027-01-26', 'NATIONAL', 'ACTIVE'),
+('Maha Shivratri', '2027-03-06', 'GAZETTED', 'ACTIVE'),
+('Holi', '2027-03-22', 'FESTIVAL', 'ACTIVE'),
+('Good Friday', '2027-03-26', 'GAZETTED', 'ACTIVE'),
+('Id-ul-Fitr', '2027-04-09', 'GAZETTED', 'ACTIVE'),
+('Dr. B.R. Ambedkar Jayanti', '2027-04-14', 'NATIONAL', 'ACTIVE'),
+('Maharashtra Day', '2027-05-01', 'REGIONAL', 'ACTIVE'),
+('Buddha Purnima', '2027-05-20', 'GAZETTED', 'ACTIVE'),
+('Eid-ul-Adha (Bakrid)', '2027-06-16', 'GAZETTED', 'ACTIVE'),
+('Muharram', '2027-07-16', 'GAZETTED', 'ACTIVE'),
+('Independence Day', '2027-08-15', 'NATIONAL', 'ACTIVE'),
+('Janmashtami', '2027-08-25', 'GAZETTED', 'ACTIVE'),
+('Milad-un-Nabi', '2027-09-15', 'GAZETTED', 'ACTIVE'),
+('Mahatma Gandhi Jayanti', '2027-10-02', 'NATIONAL', 'ACTIVE'),
+('Dussehra', '2027-10-10', 'GAZETTED', 'ACTIVE'),
+('Diwali', '2027-10-29', 'FESTIVAL', 'ACTIVE'),
+('Guru Nanak Jayanti', '2027-11-14', 'GAZETTED', 'ACTIVE'),
+('Christmas Day', '2027-12-25', 'GAZETTED', 'ACTIVE');
+
+INSERT INTO system_config (config_key, config_value) VALUES ('db_version', '1') ON DUPLICATE KEY UPDATE config_value = VALUES(config_value);

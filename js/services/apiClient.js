@@ -5,10 +5,8 @@
  */
 
 const apiClient = {
-  // Production Hostinger API Base URL
-  BASE_URL: (window.location.hostname === 'hrmstfw.com' || window.location.hostname.endsWith('hrmstfw.com'))
-    ? '/hostinger_backend'
-    : 'https://hrmstfw.com/hostinger_backend',
+  // The backend always sits next to index.html, on the live site and on a test copy
+  BASE_URL: new URL('hostinger_backend', document.baseURI).href,
 
   // Retrieve stored auth token
   getAuthToken() {
@@ -68,6 +66,7 @@ const apiClient = {
       }
 
       if (!response.ok) {
+        if (response.status === 401 && token && data?.code === 'UNAUTHENTICATED' && !cleanEndpoint.includes('auth.php')) this.onSignedOut();
         const errorMsg = data?.error || data?.message || `Server responded with HTTP ${response.status}`;
         throw new Error(errorMsg);
       }
@@ -77,6 +76,28 @@ const apiClient = {
       console.warn(`[apiClient] Request to ${endpoint} failed:`, err.message);
       throw err;
     }
+  },
+
+  // The server ended this session: go back to the sign-in page
+  onSignedOut() {
+    if (this._leaving) return;
+    this._leaving = true;
+    ['dh_bearer_token', 'dh_user_session'].forEach(k => { sessionStorage.removeItem(k); localStorage.removeItem(k); });
+    window.location.replace('login.html');
+  },
+
+  // Fetch a private file with the sign-in token. Returns { blob, filename }.
+  async download(endpoint) {
+    const url = new URL(endpoint, this.BASE_URL.replace(/\/?$/, '/')).href;
+    const token = this.getAuthToken();
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}`, 'X-Auth-Token': token } });
+    const type = res.headers.get('content-type') || '';
+    if (!res.ok || type.includes('application/json')) {
+      const j = await res.json().catch(() => null);
+      throw new Error(j?.error || 'The file could not be opened.');
+    }
+    const m = /filename="?([^";]+)"?/.exec(res.headers.get('content-disposition') || '');
+    return { blob: await res.blob(), filename: m ? m[1].trim() : '' };
   },
 
   // In-flight GET request deduplication cache to prevent duplicate parallel roundtrips
@@ -125,3 +146,20 @@ const apiClient = {
 };
 
 window.apiClient = apiClient;
+
+// Links to stored files need the sign-in token, so open them through the app
+document.addEventListener('click', async (e) => {
+  const a = e.target.closest && e.target.closest('a[href*="file.php?"]');
+  if (!a) return;
+  e.preventDefault();
+  const tab = window.open('', '_blank');
+  try {
+    const { blob } = await apiClient.download('file.php?' + a.getAttribute('href').split('file.php?')[1]);
+    const url = URL.createObjectURL(blob);
+    if (tab) tab.location = url; else window.location = url;
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (err) {
+    if (tab) tab.close();
+    if (window.Toast) Toast.error(err.message);
+  }
+});

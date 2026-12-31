@@ -579,7 +579,7 @@ const TrainingView = {
         status: "IN_TRAINING",
         batchName: "Diallo Trainee Cohort 2026",
         startDate: new Date().toISOString().slice(0, 10),
-        targetEndDate: "2026-12-31",
+        targetEndDate: `${new Date().getFullYear()}-12-31`,
       };
 
     const curDay = Number(myTraineeRecord.currentDay) || 1;
@@ -966,7 +966,7 @@ const TrainingView = {
           </div>
           <div class="form-group">
             <label class="form-label">Batch Name</label>
-            <input type="text" id="trn-batch" class="form-control" value="Cohort 2026-Q3" />
+            <input type="text" id="trn-batch" class="form-control" value="" />
           </div>
         </div>
         <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
@@ -976,7 +976,7 @@ const TrainingView = {
           </div>
           <div class="form-group">
             <label class="form-label">Target Completion</label>
-            <input type="date" id="trn-end" class="form-control" value="2026-12-31" />
+            <input type="date" id="trn-end" class="form-control" value="${new Date().getFullYear()}-12-31" />
           </div>
         </div>
         <div style="display: flex; justify-content: flex-end; gap: 10px;">
@@ -2092,7 +2092,7 @@ Module 4: Practical Capstone Evaluation</textarea>
         email: "jane.doe@company.com",
         department: "Operations",
         track: "7-Day Core Training Modules",
-        batchName: "Batch 2026-Q3",
+        batchName: "",
       },
       prepare: async () => {
         const snap = await db

@@ -6,8 +6,8 @@ const leaveService = {
     if (!startDateStr || !endDateStr) return 0;
     if (isHalfDay) return 0.5;
 
-    const start = new Date(startDateStr);
-    const end = new Date(endDateStr);
+    const start = new Date(startDateStr + 'T00:00:00');
+    const end = new Date(endDateStr + 'T00:00:00');
     if (start > end) return 0;
 
     try {
@@ -23,7 +23,7 @@ const leaveService = {
       const cur = new Date(start);
 
       while (cur <= end) {
-        const dateString = cur.toISOString().slice(0, 10);
+        const dateString = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
         const dayName = cur.toLocaleDateString('en-US', { weekday: 'long' });
 
         // If not a weekly off and not a registered holiday, count as working leave day
@@ -60,36 +60,14 @@ const leaveService = {
     }
   },
 
-  // Calculate Tenure-Based Paid Leave (PL) Quota according to Diallo HR Policy:
-  // - Below 6 months tenure: 0 Paid Leaves total (0 PL/month)
-  // - 6 months and above: 12 Total Paid Leaves max (1 PL/month max)
-  // - Maximum Paid Leave (PL) entitlement is 12 days per calendar year.
-  // - Leaves CANNOT be carried forward to next year.
+  // Paid leave by time worked: under 6 months 0, up to a year 12 (1 a month), after that 18 (3 a month). No carry forward.
   calculatePaidLeaveQuota(joiningDate, asOfDate = new Date()) {
-    if (!joiningDate) {
-      return {
-        allocated: 18,
-        monthlyQuota: 3,
-        monthlyCredit: 1.5,
-        tenureMonths: 24,
-        carryForwardAllowed: false,
-        maxCarryForward: 0,
-        ruleBadge: '18 Paid Leaves (3/mo)',
-        ruleExplanation: '<6m: 0 PL • 6m–1y: 12 PL (1/mo) • >1y: 18 PL (3/mo, 1.5/mo credit)'
-      };
-    }
-
-    const join = new Date(joiningDate);
+    const join = new Date(joiningDate || '');
     if (isNaN(join.getTime())) {
       return {
-        allocated: 18,
-        monthlyQuota: 3,
-        monthlyCredit: 1.5,
-        tenureMonths: 24,
-        carryForwardAllowed: false,
-        maxCarryForward: 0,
-        ruleBadge: '18 Paid Leaves (3/mo)',
-        ruleExplanation: '<6m: 0 PL • 6m–1y: 12 PL (1/mo) • >1y: 18 PL (3/mo, 1.5/mo credit)'
+        allocated: 0, monthlyQuota: 0, monthlyCredit: 0, tenureMonths: 0, carryForwardAllowed: false, maxCarryForward: 0,
+        ruleBadge: 'Joining date missing',
+        ruleExplanation: 'Your joining date is not in the system. Ask HR to add it so your paid leave can be worked out.'
       };
     }
 
@@ -154,20 +132,13 @@ const leaveService = {
   },
 
   // 3. GET DYNAMIC EMPLOYEE LEAVE BALANCES FOR A GIVEN YEAR (SINGLE PAID LEAVE SCHEME)
-  async getEmployeeBalances(employeeId, year = 2026, companyId = 'comp_diallo_india') {
+  async getEmployeeBalances(employeeId, year = new Date().getFullYear(), companyId = 'comp_diallo_india') {
     try {
-      let joiningDate = AuthGuard.userProfile?.dateOfJoining || AuthGuard.userProfile?.joiningDate || '2025-01-15';
-      if (employeeId) {
-        try {
-          const emp = await employeeService.getEmployee(employeeId);
-          if (emp && (emp.dateOfJoining || emp.joiningDate || emp.createdAt)) {
-            joiningDate = emp.dateOfJoining || emp.joiningDate || emp.createdAt;
-          }
-        } catch (_) {}
-      }
+      const person = await employeeService.getEmployee(employeeId || AuthGuard.userProfile?.employeeId).catch(() => null);
+      const joiningDate = person?.dateOfJoining || '';
 
-      let plAllocated = 18.0;
-      let monthlyQuota = 3.0;
+      let plAllocated = 0;
+      let monthlyQuota = 0;
       let quotaInfo = null;
 
       try {
@@ -212,6 +183,8 @@ const leaveService = {
       if (hasMysqlPL) {
         plAllocated = Number(mysqlPL.total_credited ?? 18.0);
         plUsed = Number(mysqlPL.used ?? 0.0);
+        // HR may have set a balance by hand, so the monthly limit follows the balance
+        monthlyQuota = plAllocated > 12 ? 3 : (plAllocated > 0 ? 1 : 0);
       }
 
       // Query leaveApplications to compute dynamic counters
@@ -273,7 +246,7 @@ const leaveService = {
           maxCarryForward: 0,
           quotaInfo: {
             ...(quotaInfo || {}),
-            ruleBadge: `${plAllocated} Paid Leaves (${monthlyQuota}/mo)`,
+            ruleBadge: (!joiningDate && !plAllocated) ? 'Joining date missing' : `${plAllocated} Paid Leaves (${monthlyQuota}/mo)`,
             ruleExplanation: (quotaInfo && quotaInfo.tenureMonths > 12)
               ? 'Tenure > 1 Year: Official policy 18 PL/year (1.5 PL/month credit, max 3 PL/month)'
               : (quotaInfo?.ruleExplanation || 'Official Paid Leave Policy')
@@ -309,12 +282,8 @@ const leaveService = {
 
       return balances;
     } catch (e) {
-      console.warn('Could not fetch leave balances:', e);
-      return {
-        PL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 18, monthlyQuota: 3, used: 0, pending: 0, available: 18, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '18 Paid Leaves (3/mo)', ruleExplanation: 'Official Paid Leave Policy' } },
-        AL: { code: 'PL', name: 'Paid Leave (PL)', allocated: 18, monthlyQuota: 3, used: 0, pending: 0, available: 18, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: '18 Paid Leaves (3/mo)', ruleExplanation: 'Official Paid Leave Policy' } },
-        LWP: { code: 'LWP', name: 'Unpaid Leave (Loss of Pay)', allocated: 0, used: 0, pending: 0, available: 0, carryForwardAllowed: false, maxCarryForward: 0, quotaInfo: { ruleBadge: 'Unpaid Leave', ruleExplanation: 'Salary deduction applies for unpaid absences' } }
-      };
+      console.error('Could not fetch leave balances:', e);
+      throw new Error('Leave balance could not be loaded. Please try again.');
     }
   },
 
@@ -323,7 +292,7 @@ const leaveService = {
     try {
       const employeeId = leaveData.employeeId || AuthGuard.userProfile?.employeeId || AuthGuard.currentUser?.uid;
       const companyId = leaveData.companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
-      const year = new Date(leaveData.startDate).getFullYear() || 2026;
+      const year = new Date(leaveData.startDate).getFullYear() || new Date().getFullYear();
 
       // Verify active employee
       const emp = await employeeService.getEmployee(employeeId);
@@ -385,7 +354,7 @@ const leaveService = {
 
       const payload = {
         employeeId,
-        employeeCode: emp?.employeeCode || 'EMP-0001',
+        employeeCode: emp?.employeeCode || employeeId,
         employeeName: emp?.fullName || emp?.name || leaveData.employeeName || 'Staff',
         companyId,
         branchId: emp?.branchId || 'branch_mumbai',
@@ -412,7 +381,7 @@ const leaveService = {
       // 1. Authoritative Save to Hostinger MySQL
       let insertedId = null;
       if (typeof apiClient !== 'undefined') {
-        try {
+        {
           const res = await apiClient.post('leaves.php', {
             employee_id: employeeId,
             employee_code: payload.employeeCode,
@@ -423,15 +392,14 @@ const leaveService = {
             end_date: payload.endDate,
             days_count: payload.numberOfDays,
             reason: payload.reason,
-            is_half_day: payload.halfDay ? 1 : 0
+            is_half_day: payload.halfDay ? 1 : 0,
+            half_day_type: payload.halfDayType
           });
           if (res && res.id) insertedId = res.id;
-        } catch (sqlErr) {
-          console.warn('[leaveService] Hostinger MySQL leave save notice:', sqlErr.message || sqlErr);
         }
       }
 
-      const docRefId = String(insertedId || `leave_${Date.now()}`);
+      const docRefId = String(insertedId);
       payload.id = docRefId;
 
       // Register in approvalRequests queue
@@ -522,7 +490,7 @@ const leaveService = {
   async cancelLeave(leaveId) {
     try {
       if (typeof apiClient !== 'undefined') {
-        await apiClient.post('leaves.php?action=cancel', { id: leaveId }).catch(() => {});
+        await apiClient.post('leaves.php?action=cancel', { id: leaveId });
       }
 
       if (typeof auditService !== 'undefined' && auditService.log) {
@@ -579,8 +547,6 @@ const leaveService = {
       }
 
       return records;
-
-      return records;
     } catch (err) {
       console.error('Error getting leave requests:', err);
       return [];
@@ -622,7 +588,7 @@ const leaveService = {
   },
 
   // 10. GET ALL LEAVE BALANCES ACROSS WORKFORCE (MySQL Authoritative)
-  async getAllEmployeeBalances(year = 2026, department = '') {
+  async getAllEmployeeBalances(year = new Date().getFullYear(), department = '') {
     try {
       if (typeof apiClient !== 'undefined') {
         const resp = await apiClient.get('leaves.php', { action: 'all_balances', year, department });
@@ -638,23 +604,8 @@ const leaveService = {
   },
 
   // 11. INITIALIZE ALL BALANCES FOR ACTIVE WORKFORCE
-  async initAllBalances(year = 2026, standardQuota = 12.0, leaveType = 'Paid Leave (PL)') {
-    if (typeof apiClient !== 'undefined') {
-      return await apiClient.post('leaves.php?action=init_all_balances', {
-        year,
-        standard_quota: standardQuota,
-        leave_type: leaveType
-      });
-    }
-    throw new Error('API client unavailable.');
-  },
-
-  // 11B. SEED OFFICIAL 12-EMPLOYEE PL TRACKER INTO DATABASE
-  async seedOfficialPLTracker() {
-    if (typeof apiClient !== 'undefined') {
-      return await apiClient.post('leaves.php?action=seed_official_pl_tracker', {});
-    }
-    throw new Error('API client unavailable.');
+  async initAllBalances(year = new Date().getFullYear()) {
+    return apiClient.post('leaves.php?action=init_all_balances', { year });
   },
 
   // 12. SET OR ADJUST AN EMPLOYEE LEAVE BALANCE
@@ -682,14 +633,14 @@ const leaveService = {
   },
 
   // 15. GET ELIGIBLE EMPLOYEES PAID LEAVE HISTORY & REMAINING BALANCES
-  async getEligibleEmployeesPLHistory(year = 2026, department = '') {
+  async getEligibleEmployeesPLHistory(year = new Date().getFullYear(), department = '') {
     if (typeof apiClient !== 'undefined') {
       try {
         const resp = await apiClient.get('leaves.php', { action: 'eligible_pl_history', year, department });
         return resp.eligible_employees || [];
       } catch (e) {
-        console.warn('Error fetching eligible employees PL history:', e);
-        return [];
+        console.error('Error fetching eligible employees PL history:', e);
+        throw e;
       }
     }
     return [];

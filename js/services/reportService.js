@@ -53,98 +53,21 @@ const reportService = {
 
   // Authoritative Backend Export: Direct XLSX / CSV from Hostinger MySQL
   async downloadBackendExport(type = 'attendance', format = 'xlsx', extraParams = {}) {
-    const baseUrl = 'https://hrmstfw.com/hostinger_backend/export.php';
-    const token = localStorage.getItem('auth_token') || sessionStorage.getItem('auth_token') || '';
-    const user = (typeof AuthGuard !== 'undefined' && AuthGuard.userProfile) ? AuthGuard.userProfile : {};
-    
-    // Resolve canonical role accurately
-    let activeRole = 'OPS';
-    if (typeof AuthGuard !== 'undefined' && typeof AuthGuard.resolveCanonicalRole === 'function') {
-      activeRole = AuthGuard.resolveCanonicalRole(
-        AuthGuard._previewRoleId || user.roleId || user.role || user.role_id || '',
-        user.designation,
-        user.email
-      );
-    } else if (user.roleId || user.role) {
-      activeRole = user.roleId || user.role;
-    }
-
-    const params = new URLSearchParams();
-    params.set('type', type);
-    params.set('format', format);
-    if (token) params.set('token', token);
-    params.set('role', activeRole);
-    
-    // Pass caller identity metadata so backend knows caller without filtering target workforce
-    if (user.employeeId || user.id) params.set('current_user_id', user.employeeId || user.id);
-    if (user.employeeCode) params.set('current_user_code', user.employeeCode);
-    if (user.department) params.set('current_user_dept', user.department);
-
-    // Apply explicit extra parameters (such as department filter, target_employee_id, date range, etc.)
-    Object.entries(extraParams || {}).forEach(([k, v]) => {
-      if (v !== undefined && v !== null && v !== '') {
-        params.set(k, v);
-      }
-    });
-
-    const downloadUrl = `${baseUrl}?${params.toString()}`;
-    
-    if (typeof Toast !== 'undefined') {
-      Toast.info(`Generating ${format.toUpperCase()} export...`);
-    }
-
+    const params = new URLSearchParams({ type, format });
+    Object.entries(extraParams || {}).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') params.set(k, v); });
+    Toast.info(`Preparing the ${format.toUpperCase()} file...`);
     try {
-      const headers = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(downloadUrl, { method: 'GET', headers });
-      const contentType = response.headers.get('content-type') || '';
-
-      if (!response.ok || contentType.includes('application/json')) {
-        let errMessage = 'Export failed on server.';
-        try {
-          const errJson = await response.json();
-          if (errJson && errJson.error) errMessage = errJson.error;
-        } catch (_) {}
-        if (typeof Toast !== 'undefined') {
-          Toast.error(errMessage);
-        } else {
-          console.error('[Export Error]', errMessage);
-        }
-        return;
-      }
-
-      // Download file stream (Excel / CSV)
-      const blob = await response.blob();
-      let filename = `Diallo_${type}_export.${format}`;
-      const disposition = response.headers.get('content-disposition');
-      if (disposition && disposition.indexOf('filename=') !== -1) {
-        const matches = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(disposition);
-        if (matches != null && matches[1]) {
-          filename = matches[1].replace(/['"]/g, '').trim();
-        }
-      }
-
-      const blobUrl = window.URL.createObjectURL(blob);
+      const { blob, filename } = await apiClient.download(`export.php?${params}`);
       const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = filename;
+      link.href = URL.createObjectURL(blob);
+      link.download = filename || `Diallo_${type}.${format}`;
       document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(blobUrl);
-
-      if (typeof Toast !== 'undefined') {
-        Toast.success(`Downloaded "${filename}" successfully.`);
-      }
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      Toast.success(`Downloaded ${link.download}`);
     } catch (err) {
-      console.warn('Fetch download failed, falling back to direct navigation:', err);
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.setAttribute('download', '');
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      Toast.error(err.message);
     }
   },
 

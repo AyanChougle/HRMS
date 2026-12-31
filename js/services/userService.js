@@ -46,91 +46,21 @@ const userService = {
 
   // Update user profile in Hostinger MySQL
   async updateUserProfile(uid, updateData) {
-    try {
-      if (typeof apiClient !== 'undefined') {
-        await apiClient.post('users.php?action=update', {
-          uid,
-          ...updateData
-        });
-      }
-      if (typeof auditService !== 'undefined' && auditService.log) {
-        await auditService.log('USER_UPDATED', 'USERS', 'users', uid, updateData).catch(() => {});
-      }
-      return true;
-    } catch (err) {
-      console.error('Error updating user profile:', err);
-      throw err;
-    }
+    await apiClient.post('users.php?action=update', { ...updateData, uid });
+    if (typeof employeeService !== 'undefined') employeeService.invalidateCache();
+    return true;
   },
 
   // Comprehensive User & Role Update: Syncs MySQL 'users' and 'employees' records
-  async updateUserAndRole(uid, { displayName, roleId, department, designation, phone, status, employeeCode, initialPassword }) {
-    try {
-      const payload = {
-        uid,
-        display_name: displayName,
-        role_id: roleId,
-        department,
-        designation,
-        phone,
-        status: status || 'ACTIVE',
-        employee_code: employeeCode,
-        initialPassword
-      };
-
-      // 1. Update Hostinger MySQL users record
-      if (typeof apiClient !== 'undefined') {
-        await apiClient.post('users.php?action=update_role', payload);
-
-        // 2. Cross-sync to MySQL employees table
-        await apiClient.post('employees.php', {
-          id: uid,
-          employee_code: employeeCode,
-          full_name: displayName,
-          role_id: roleId,
-          department,
-          designation,
-          phone,
-          status: status || 'ACTIVE'
-        }).catch(() => {});
-      }
-
-      // 3. If current logged-in user modified themselves, update AuthGuard in memory
-      if (window.AuthGuard && (AuthGuard.currentUser?.uid === uid || AuthGuard.userProfile?.id === uid) && AuthGuard.userProfile) {
-        AuthGuard.userProfile.displayName = displayName;
-        AuthGuard.userProfile.roleId = roleId;
-        if (department) AuthGuard.userProfile.department = department;
-        if (designation) AuthGuard.userProfile.designation = designation;
-        if (AuthGuard.refreshNavbar) AuthGuard.refreshNavbar();
-      }
-
-      if (typeof auditService !== 'undefined' && auditService.log) {
-        await auditService.log('USER_ROLE_CHANGED', 'USERS', 'users', uid, {
-          displayName,
-          newRole: roleId,
-          status
-        }).catch(() => {});
-      }
-
-      return { success: true, message: `Successfully updated ${displayName}'s role to ${roleId}` };
-    } catch (err) {
-      console.error('Error updating user and role:', err);
-      throw err;
-    }
+  async updateUserAndRole(uid, { displayName, roleId, department, designation, phone, status, employeeCode }) {
+    await apiClient.post('users.php?action=update', { uid, display_name: displayName, role_id: roleId, department, designation, phone, status, employee_code: employeeCode });
+    if (typeof employeeService !== 'undefined') employeeService.invalidateCache();
+    return { success: true, message: `${displayName} was updated.` };
   },
 
-  // Send Password Reset Link to user's login ID
-  async sendPasswordReset(email) {
-    if (!email) throw new Error('Email address is required.');
-    if (typeof apiClient !== 'undefined') {
-      try {
-        const res = await apiClient.post('auth.php?action=reset_password', { email });
-        return { success: true, message: res.message || `Password reset processed for ${email}` };
-      } catch (e) {
-        console.warn('[userService] Backend reset error:', e);
-      }
-    }
-    return { success: true, message: `Password reset link requested for ${email}` };
+  // Gives the person a new temporary password. HR shares it with them, and they must change it at sign-in.
+  async resetPassword(uid) {
+    return (await apiClient.post('auth.php?action=admin_reset_password', { uid })).temporary_password;
   },
 
   // Fetch all users dynamically from Hostinger MySQL

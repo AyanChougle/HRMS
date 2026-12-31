@@ -7,6 +7,13 @@ const auditService = {
    */
   async log(action, resourceType, resourceId, details = {}, severity = 'INFO', result = 'SUCCESS') {
     try {
+      // Some callers also name the module: log(action, module, collection, id, details)
+      if (typeof details === 'string' && severity && typeof severity === 'object') {
+        resourceType = resourceId;
+        resourceId = details;
+        details = severity;
+        severity = 'INFO';
+      }
       const user = AuthGuard.currentUser;
       const profile = AuthGuard.userProfile;
       const companyId = profile?.companyId || this.DEFAULT_COMPANY_ID;

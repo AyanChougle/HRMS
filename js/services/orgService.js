@@ -103,36 +103,8 @@ const orgService = {
   },
 
   // 4. BRANCHES
-  async getBranches(companyId = null) {
-    try {
-      const targetCompany = companyId || AuthGuard.userProfile?.companyId || 'comp_diallo_india';
-      let query = db.collection('branches').where('companyId', '==', targetCompany);
-      const snapshot = await query.get();
-      if (!snapshot.empty) {
-        return snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-      }
-
-      // Seed initial default branches if empty
-      const defaultBranches = [
-        { code: 'GNS-01', name: 'Ghansoli - Navi Mumbai', city: 'Navi Mumbai', state: 'Maharashtra', country: 'India', companyId: targetCompany, status: 'ACTIVE' }
-      ];
-
-      for (const b of defaultBranches) {
-        await db.collection('branches').add({
-          ...b,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        });
-      }
-
-      const freshSnapshot = await db.collection('branches').where('companyId', '==', targetCompany).get();
-      return freshSnapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-    } catch (e) {
-      console.warn('Error fetching branches, using fallback:', e);
-      return [
-        { id: 'b_gns', code: 'GNS-01', name: 'Ghansoli - Navi Mumbai', city: 'Navi Mumbai', state: 'Maharashtra' }
-      ];
-    }
+  async getBranches() {
+    return (await db.collection('branches').get()).docs.map(d => d.data());
   },
 
   async createBranch(data) {
