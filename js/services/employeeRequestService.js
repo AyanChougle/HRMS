@@ -49,6 +49,8 @@ const employeeRequestService = {
 
       const typeObj = this.REQUEST_TYPES.find(t => t.code === reqData.requestType) || this.REQUEST_TYPES[0];
 
+      const attachments = Array.isArray(reqData.attachments) ? reqData.attachments : [];
+
       const payload = {
         companyId,
         employeeId,
@@ -64,7 +66,8 @@ const employeeRequestService = {
         fieldName: reqData.fieldName || (typeObj.code === 'ADDRESS_CHANGE' ? 'address' : ''), // applied on approval
         status: 'SUBMITTED', // SUBMITTED, UNDER_REVIEW, ACTION_REQUIRED, APPROVED, REJECTED, COMPLETED
         assignedTo: 'HR Operations',
-        attachmentUrl: reqData.attachmentUrl || null,
+        attachments,
+        attachmentUrl: reqData.attachmentUrl || (attachments[0]?.url || null),
         comments: '',
         resolutionNotes: '',
         generatedDocumentUrl: null,

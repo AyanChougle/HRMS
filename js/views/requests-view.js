@@ -1,5 +1,6 @@
 
 const RequestsView = {
+  _selectedFiles: [],
   currentFilters: {
     status: 'All',
     requestType: 'All',
@@ -267,6 +268,10 @@ const RequestsView = {
                         </div>
                       ` : ''}
                       ${r.description ? `<div class="text-muted text-truncate" style="font-size: 0.75rem; margin-top: 2px;">${r.description}</div>` : ''}
+                      ${(() => {
+                        const docCount = RequestsView.getRequestAttachments(r).length;
+                        return docCount > 0 ? `<div style="margin-top: 4px;"><span class="badge badge-neutral" style="font-size: 0.7rem; padding: 2px 7px;">📎 ${docCount} Document${docCount > 1 ? 's' : ''}</span></div>` : '';
+                      })()}
                     </td>
                     <td>${r.createdAt ? new Date(r.createdAt.seconds ? r.createdAt.seconds * 1000 : r.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Recent'}</td>
                     <td>
@@ -439,10 +444,14 @@ const RequestsView = {
                       <div class="font-semibold text-main" style="font-size: 0.85rem;">${r.title}</div>
                       ${r.requestedValue ? `
                         <div style="font-size: 0.75rem; color: var(--primary);">
-                          <strong>Requested Value:</strong> ${r.requestedValue}
+                          <strong>Requested Details:</strong> ${r.requestedValue}
                         </div>
                       ` : ''}
                       ${r.description ? `<div class="text-muted text-truncate" style="font-size: 0.75rem;">${r.description}</div>` : ''}
+                      ${(() => {
+                        const docCount = RequestsView.getRequestAttachments(r).length;
+                        return docCount > 0 ? `<div style="margin-top: 4px;"><span class="badge badge-neutral" style="font-size: 0.7rem; padding: 2px 7px;">📎 ${docCount} Document${docCount > 1 ? 's' : ''}</span></div>` : '';
+                      })()}
                     </td>
                     <td>${r.createdAt ? new Date(r.createdAt.seconds ? r.createdAt.seconds * 1000 : r.createdAt).toLocaleDateString() : 'Recent'}</td>
                     <td>
@@ -523,6 +532,8 @@ const RequestsView = {
       `;
     }
 
+    this._selectedFiles = [];
+
     ModalManager.openModal({
       id: 'new-request-modal',
       title: 'Raise New HR Request',
@@ -545,11 +556,11 @@ const RequestsView = {
         <div id="nr-change-fields" style="display: none;">
           <div class="form-row">
             <div class="col-6 form-group">
-              <label class="form-label">Current Value (on record)</label>
+              <label class="form-label">Current Details (on record)</label>
               <input type="text" id="nr-current-val" class="form-control" placeholder="e.g. Old Address or Old Account No." />
             </div>
             <div class="col-6 form-group">
-              <label class="form-label required">New / Requested Value</label>
+              <label class="form-label required">New / Requested Details</label>
               <input type="text" id="nr-requested-val" class="form-control" placeholder="e.g. New Address / New Bank IFSC & A/C" />
             </div>
           </div>
@@ -558,6 +569,23 @@ const RequestsView = {
         <div class="form-group">
           <label class="form-label required">Detailed Reason / Purpose</label>
           <textarea id="nr-desc" class="form-control" rows="3" placeholder="Please specify details (e.g. Required for Bank Home Loan application, urgent processing requested)..." required></textarea>
+        </div>
+
+        <div class="form-group" id="nr-docs-group" style="display: none;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+            <label class="form-label required" style="margin-bottom: 0;">Supporting Documents</label>
+            <span id="nr-docs-count" class="badge badge-warning" style="font-size: 0.72rem;">0 / 3 selected (min 1 required)</span>
+          </div>
+          <label for="nr-docs" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 14px 12px; border: 1.5px dashed var(--border-color, #cbd5e1); border-radius: 8px; background: var(--bg-hover, #f8fafc); cursor: pointer; text-align: center; transition: border-color 0.2s;">
+            <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="color: var(--primary);">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+            <span style="font-size: 0.82rem; font-weight: 600; color: var(--text-main);">Click to upload documents</span>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">Min 1 compulsory, max 3 files &bull; PDF, JPG, PNG, WEBP, DOC, DOCX, XLS, XLSX (max 10 MB each)</span>
+          </label>
+          <input type="file" id="nr-docs" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx" style="display: none;" onchange="RequestsView.handleDocSelection(this)" />
+          <div id="nr-docs-error" style="display: none; font-size: 0.76rem; color: var(--danger, #dc2626); margin-top: 6px; font-weight: 500;"></div>
+          <div id="nr-docs-list" style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px;"></div>
         </div>
 
         <div class="card" style="padding: 12px; background: var(--bg-hover); font-size: 0.8rem; color: var(--text-secondary); display: flex; align-items: center; gap: 8px;">
@@ -577,10 +605,13 @@ const RequestsView = {
     setTimeout(() => this.handleTypeChange(preselectedType), 50);
   },
 
+  DOC_REQUIRED_TYPES: ['ADDRESS_CHANGE', 'BANK_DETAILS_CHANGE'],
+
   handleTypeChange(typeCode) {
     const titleInput = document.getElementById('nr-title');
     const descInput = document.getElementById('nr-desc');
     const changeFields = document.getElementById('nr-change-fields');
+    const docsGroup = document.getElementById('nr-docs-group');
 
     const typeObj = employeeRequestService.REQUEST_TYPES.find(t => t.code === typeCode);
     if (titleInput && typeObj) {
@@ -610,6 +641,148 @@ const RequestsView = {
         changeFields.style.display = 'none';
       }
     }
+
+    if (docsGroup) {
+      const needsDocs = this.DOC_REQUIRED_TYPES.includes(typeCode);
+      docsGroup.style.display = needsDocs ? 'block' : 'none';
+      if (!needsDocs && this._selectedFiles.length > 0) {
+        this._selectedFiles = [];
+        this.renderSelectedDocs();
+      }
+    }
+  },
+
+  handleDocSelection(input) {
+    const errEl = document.getElementById('nr-docs-error');
+    const showError = (msg) => {
+      if (errEl) {
+        errEl.textContent = msg;
+        errEl.style.display = msg ? 'block' : 'none';
+      }
+    };
+
+    const incoming = Array.from(input?.files || []);
+    if (incoming.length === 0) return;
+
+    showError('');
+    for (const file of incoming) {
+      if (this._selectedFiles.length >= 3) {
+        const msg = 'Maximum 3 documents are allowed per request.';
+        showError(msg);
+        Toast.warning(msg);
+        break;
+      }
+
+      try {
+        hostingerStorageService.validateFile(file, 'HR_REQUEST_DOC');
+      } catch (e) {
+        showError(e.message);
+        Toast.warning(e.message);
+        continue;
+      }
+
+      const duplicate = this._selectedFiles.some(f => f.name === file.name && f.size === file.size);
+      if (duplicate) {
+        Toast.warning(`"${file.name}" is already selected.`);
+        continue;
+      }
+
+      this._selectedFiles.push(file);
+    }
+
+    if (input) input.value = '';
+    this.renderSelectedDocs();
+  },
+
+  removeSelectedDoc(index) {
+    if (index >= 0 && index < this._selectedFiles.length) {
+      this._selectedFiles.splice(index, 1);
+      this.renderSelectedDocs();
+    }
+  },
+
+  renderSelectedDocs() {
+    const listEl = document.getElementById('nr-docs-list');
+    const countEl = document.getElementById('nr-docs-count');
+    const errEl = document.getElementById('nr-docs-error');
+    const count = this._selectedFiles.length;
+
+    if (countEl) {
+      countEl.textContent = count === 0 ? '0 / 3 selected (min 1 required)' : `${count} / 3 selected`;
+      countEl.className = `badge ${count >= 1 ? 'badge-success' : 'badge-warning'}`;
+    }
+
+    if (errEl && count >= 1 && errEl.textContent.toLowerCase().includes('at least 1')) {
+      errEl.style.display = 'none';
+      errEl.textContent = '';
+    }
+
+    if (!listEl) return;
+    if (count === 0) {
+      listEl.innerHTML = '';
+      return;
+    }
+
+    listEl.innerHTML = this._selectedFiles.map((file, idx) => `
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--border-color, #e2e8f0); border-radius: 6px; background: var(--bg-surface, #fff); font-size: 0.8rem;">
+        <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="color: var(--primary); flex-shrink: 0;">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          <span style="font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${this.escapeHtml(file.name)}</span>
+          <span style="color: var(--text-muted); font-size: 0.72rem; flex-shrink: 0;">${this.formatFileSize(file.size)}</span>
+        </div>
+        <button type="button" class="btn btn-soft btn-xs" style="color: var(--danger, #dc2626); padding: 2px 7px;" onclick="RequestsView.removeSelectedDoc(${idx})" title="Remove document">&times;</button>
+      </div>
+    `).join('');
+  },
+
+  formatFileSize(bytes) {
+    const b = Number(bytes || 0);
+    if (b < 1024) return `${b} B`;
+    if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+    return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+  },
+
+  escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  },
+
+  getRequestAttachments(req) {
+    if (!req) return [];
+    if (Array.isArray(req.attachments) && req.attachments.length > 0) {
+      return req.attachments.filter(a => a && a.url);
+    }
+    if (req.attachmentUrl) {
+      return [{ id: '', name: 'Supporting Document', url: req.attachmentUrl, size: 0, type: '' }];
+    }
+    return [];
+  },
+
+  async openAttachment(url, fileName = 'document', download = false) {
+    try {
+      const rel = String(url || '').replace(/^\/?hostinger_backend\//, '');
+      const { blob, filename } = await apiClient.download(rel);
+      const objUrl = URL.createObjectURL(blob);
+      if (download) {
+        const a = document.createElement('a');
+        a.href = objUrl;
+        a.download = filename || fileName || 'document';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } else {
+        window.open(objUrl, '_blank', 'noopener');
+      }
+      setTimeout(() => URL.revokeObjectURL(objUrl), 60000);
+    } catch (err) {
+      Toast.error(err.message || 'Could not open document.');
+    }
   },
 
   async submitNewRequest() {
@@ -638,13 +811,53 @@ const RequestsView = {
       return;
     }
 
+    const needsDocs = this.DOC_REQUIRED_TYPES.includes(requestType);
+    const errEl = document.getElementById('nr-docs-error');
+    if (needsDocs) {
+      if (this._selectedFiles.length < 1) {
+        const msg = 'Please upload at least 1 supporting document (compulsory).';
+        if (errEl) {
+          errEl.textContent = msg;
+          errEl.style.display = 'block';
+        }
+        Toast.warning(msg);
+        return;
+      }
+      if (this._selectedFiles.length > 3) {
+        Toast.warning('Maximum 3 documents are allowed.');
+        return;
+      }
+    }
+
     const btn = document.getElementById('btn-submit-req');
     if (btn) {
       btn.disabled = true;
-      btn.innerText = 'Submitting...';
+      btn.innerText = needsDocs ? 'Uploading...' : 'Submitting...';
     }
 
     try {
+      const attachments = [];
+      if (needsDocs) {
+        for (let i = 0; i < this._selectedFiles.length; i++) {
+          const file = this._selectedFiles[i];
+          if (btn) btn.innerText = `Uploading ${i + 1}/${this._selectedFiles.length}...`;
+          const uploadRecord = await hostingerStorageService.uploadFile(file, {
+            category: 'HR_REQUEST_DOC',
+            employeeId,
+            title: `${title} - ${file.name}`
+          });
+          attachments.push({
+            id: uploadRecord.id || '',
+            name: uploadRecord.originalName || file.name,
+            url: uploadRecord.fileUrl,
+            size: uploadRecord.fileSize || file.size,
+            type: uploadRecord.mimeType || file.type || ''
+          });
+        }
+      }
+
+      if (btn) btn.innerText = 'Submitting...';
+
       await employeeRequestService.createRequest({
         employeeId,
         employeeName,
@@ -652,9 +865,12 @@ const RequestsView = {
         title,
         description,
         currentValue,
-        requestedValue
+        requestedValue,
+        attachments,
+        attachmentUrl: attachments[0]?.url || null
       });
 
+      this._selectedFiles = [];
       Toast.success('HR Request submitted successfully!');
       ModalManager.closeModal();
       Router.mountView('requests');
@@ -679,6 +895,8 @@ const RequestsView = {
     }
 
     const timeline = await employeeRequestService.getRequestTimeline(requestId);
+    const attachments = this.getRequestAttachments(req);
+    this._currentViewAttachments = attachments;
 
     ModalManager.openModal({
       id: 'req-details-modal',
@@ -701,8 +919,31 @@ const RequestsView = {
 
         ${req.requestedValue ? `
           <div class="card" style="padding: 12px; margin-bottom: 16px; border-left: 3px solid var(--primary);">
-            <div style="font-size: 0.8rem; color: var(--text-secondary);">Requested Value Change:</div>
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">Requested Details Change:</div>
             <strong style="font-size: 0.95rem; color: var(--primary);">${req.requestedValue}</strong>
+          </div>
+        ` : ''}
+
+        ${attachments.length > 0 ? `
+          <div class="form-group">
+            <label class="form-label">Supporting Documents (${attachments.length})</label>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              ${attachments.map((doc, idx) => `
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--border-color, #e2e8f0); border-radius: 6px; background: var(--bg-hover, #f8fafc); font-size: 0.82rem;">
+                  <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="color: var(--primary); flex-shrink: 0;">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    <span style="font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${this.escapeHtml(doc.name || 'Document')}</span>
+                    ${doc.size ? `<span style="color: var(--text-muted); font-size: 0.72rem; flex-shrink: 0;">${this.formatFileSize(doc.size)}</span>` : ''}
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                    <button type="button" class="btn btn-soft btn-xs" onclick="RequestsView.openAttachment(RequestsView._currentViewAttachments[${idx}].url, RequestsView._currentViewAttachments[${idx}].name, false)">View</button>
+                    <button type="button" class="btn btn-secondary btn-xs" onclick="RequestsView.openAttachment(RequestsView._currentViewAttachments[${idx}].url, RequestsView._currentViewAttachments[${idx}].name, true)">Download</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
           </div>
         ` : ''}
 

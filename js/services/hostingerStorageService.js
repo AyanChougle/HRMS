@@ -7,6 +7,7 @@ const hostingerStorageService = {
       IDENTITY_DOC: 10 * 1024 * 1024,     // 10 MB
       CONTRACT_LETTER: 15 * 1024 * 1024,  // 15 MB
       EXPENSE_RECEIPT: 5 * 1024 * 1024,   // 5 MB
+      HR_REQUEST_DOC: 10 * 1024 * 1024,   // 10 MB
       COMPANY_POLICY: 25 * 1024 * 1024,   // 25 MB
       GENERAL: 10 * 1024 * 1024           // 10 MB default
     },
@@ -73,7 +74,7 @@ const hostingerStorageService = {
       fileUrl: saved.url, mimeType: file.type || 'application/octet-stream', fileSize: file.size,
       uploadedBy: profile.displayName || '', uploadedByUserId: profile.employeeId || '', status: 'ACTIVE', createdAt: new Date().toISOString()
     };
-    if (['COMPANY_DOCUMENTS', 'COMPANY_POLICY', 'PROFILE_PHOTO', 'EXPENSE_RECEIPT'].includes(category)) return { id: saved.id || '', ...record };
+    if (['COMPANY_DOCUMENTS', 'COMPANY_POLICY', 'PROFILE_PHOTO', 'EXPENSE_RECEIPT', 'HR_REQUEST_DOC'].includes(category)) return { id: saved.id || '', ...record };
     const ref = await db.collection('employeeDocuments').add(record);
     return { id: ref.id, ...record };
   },
